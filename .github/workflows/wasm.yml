@@ -196,7 +196,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: wasm-native-*
           path: native-archives
@@ -205,7 +205,7 @@ jobs:
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-wasm
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Create NuGet packages
         id: pack
@@ -292,12 +292,12 @@ jobs:
           fi
           echo "WASM toolchain: ${packs[0]}"
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: artifacts_wasm
           path: wasm-test-feed
 
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: wasm-managed-test-package
           path: wasm-test-feed

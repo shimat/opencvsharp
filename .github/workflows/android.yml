@@ -139,7 +139,7 @@ jobs:
           path: packaging/nuget/android/arm64-v8a
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - name: Pack and inspect packages
         id: version
@@ -189,7 +189,7 @@ jobs:
           path: artifacts
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Install .NET Android workload
         run: dotnet workload install android
       - name: Enable KVM group permissions
