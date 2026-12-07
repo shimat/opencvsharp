@@ -24,11 +24,11 @@
     <PackageReference Include="Avalonia.Headless" Version="12.2.1" />
     <!-- Real Skia-backed WriteableBitmap storage for the tests; not needed by the library itself. -->
     <PackageReference Include="Avalonia.Skia" Version="12.2.1" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="xunit.v3" Version="4.0.3" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 
   <PropertyGroup>
