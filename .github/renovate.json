@@ -14,7 +14,24 @@
       "versioningTemplate": "semver"
     }
   ],
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": null
+  },
   "packageRules": [
+    {
+      "description": "Wait seven days before proposing NuGet updates",
+      "matchDatasources": ["nuget"],
+      "minimumReleaseAge": "7 days",
+      "minimumReleaseAgeBehaviour": "timestamp-required",
+      "internalChecksFilter": "strict"
+    },
+    {
+      "description": "Skip the release age check for OpenCvSharp packages from this project",
+      "matchDatasources": ["nuget"],
+      "matchPackageNames": ["OpenCvSharp*"],
+      "matchSourceUrls": ["https://github.com/shimat/opencvsharp", "https://github.com/shimat/opencvsharp.git"],
+      "minimumReleaseAge": null
+    },
     {
       "description": "Keep the shipped analyzer compatible with the Roslyn version in .NET 8 SDK 8.0.100",
       "matchPackageNames": ["Microsoft.CodeAnalysis.CSharp", "Microsoft.CodeAnalysis.Analyzers"],
