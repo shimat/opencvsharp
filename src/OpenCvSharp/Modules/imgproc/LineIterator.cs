@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -98,7 +99,9 @@ public sealed class LineIterator : CvObject, IEnumerable<LineIterator.Pixel>
     /// safe to use after enumeration (unlike the raw <see cref="Pixel.Ptr"/>).
     /// </summary>
     /// <typeparam name="T">Pixel type (e.g. <see cref="Vec3b"/>).</typeparam>
-    public IEnumerable<T> AsValues<T>() where T : struct
+    public IEnumerable<T> AsValues<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>()
+        where T : struct
     {
         foreach (var pixel in this)
         {
@@ -283,7 +286,9 @@ public sealed class LineIterator : CvObject, IEnumerable<LineIterator.Pixel>
         /// </summary>
         /// <typeparam name="T"></typeparam>
         /// <returns></returns>
-        public T GetValue<T>() where T : struct
+        public T GetValue<
+            [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>()
+            where T : struct
             => Marshal.PtrToStructure<T>(Ptr);
 
         /// <summary>
