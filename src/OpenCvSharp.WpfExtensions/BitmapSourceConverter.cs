@@ -200,7 +200,9 @@ public static class BitmapSourceConverter
             // 24bpp, 32bpp, ...
             else
             {
-                int stride = w * ((bpp + 7) / 8);
+                if (bpp != dst.ElemSize() * 8)
+                    throw new ArgumentException("Pixel size does not match the destination Mat.", nameof(dst));
+                int stride = checked(w * dst.ElemSize());
                 if (!submat && continuous)
                 {
                     long imageSize = dst.DataEnd.ToInt64() - dst.Data.ToInt64();
@@ -214,12 +216,10 @@ public static class BitmapSourceConverter
                 {
                     // Copy one 1px-tall rect at a time (≈ one row at a time)
                     var roi = new Int32Rect { X = 0, Y = 0, Width = w, Height = 1 };
-                    IntPtr dstData = dst.Data;
                     for (int y = 0; y < h; y++)
                     {
                         roi.Y = y;
-                        src.CopyPixels(roi, dstData, stride, stride);
-                        dstData = new IntPtr(dstData.ToInt64() + stride);
+                        src.CopyPixels(roi, (IntPtr)(p + y * step), stride, stride);
                     }
                 }
             }
