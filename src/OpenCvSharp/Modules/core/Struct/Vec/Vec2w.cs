@@ -56,9 +56,7 @@ public record struct Vec2w(ushort Item0, ushort Item1)
     /// </summary>
     /// <param name="alpha"></param>
     /// <returns></returns>
-    public readonly Vec2w Divide(double alpha) => new(
-        SaturateCast.ToUInt16(Item0 / alpha),
-        SaturateCast.ToUInt16(Item1 / alpha));
+    public readonly Vec2w Divide(double alpha) => Multiply(1.0 / alpha);
 
 #pragma warning disable 1591
     public static Vec2w operator +(Vec2w a, Vec2w b) => a.Add(b);
