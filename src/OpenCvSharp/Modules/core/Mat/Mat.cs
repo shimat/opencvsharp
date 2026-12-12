@@ -208,9 +208,9 @@ public partial class Mat : CvObject
     {
         ArgumentNullException.ThrowIfNull(m);
         ArgumentNullException.ThrowIfNull(ranges);
-        if (ranges.Length == 0)
-            throw new ArgumentException("empty ranges", nameof(ranges));
         m.ThrowIfDisposed();
+        if (ranges.Length == 0 || ranges.Length != m.Dims)
+            throw new ArgumentException("Expected one range per dimension.", nameof(ranges));
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_new6(m.ptr, ranges, out var p));
@@ -298,11 +298,21 @@ public partial class Mat : CvObject
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
     protected Mat(int rows, int cols, MatType type, Array data, long step = 0)
     {
-        pinLifetime = new ArrayPinningLifetime(data);
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_new8(rows, cols, type,
-                pinLifetime.DataPtr, new IntPtr(step), out var p));
-        InitSafeHandle(p);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentOutOfRangeException.ThrowIfNegative(step);
+        var bytes = RequiredBytes([rows, cols], type, step == 0 ? [] : [checked((nint)step)]);
+        pinLifetime = new ArrayPinningLifetime(data, bytes);
+        try
+        {
+            NativeMethods.HandleException(
+                NativeMethods.core_Mat_new8(rows, cols, type, pinLifetime.DataPtr, new IntPtr(step), out var p));
+            InitSafeHandle(p);
+        }
+        catch
+        {
+            pinLifetime.Dispose();
+            throw;
+        }
     }
 
     /// <summary>
@@ -334,27 +344,27 @@ public partial class Mat : CvObject
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
     public static Mat FromPixelData(IEnumerable<int> sizes, MatType type, IntPtr data, IEnumerable<long>? steps = null)
+        => new(CreatePixelHeader(sizes, type, data, steps));
+
+    internal static IntPtr CreatePixelHeader(IEnumerable<int> sizes, MatType type, IntPtr data, IEnumerable<long>? steps)
     {
         ArgumentNullException.ThrowIfNull(sizes);
         if (data == IntPtr.Zero)
             throw new ArgumentNullException(nameof(data));
-#pragma warning disable CA1508
-        var sizesArray = sizes as int[] ?? sizes.ToArray();
-#pragma warning restore CA1508
+        var shape = sizes.ToArray();
+        var strides = GetPixelSteps(shape, steps);
+        RequiredBytes(shape, type, strides);
+        return CreatePixelHeader(shape, type, data, strides);
+    }
 
-        IntPtr ptr;
-        if (steps is null)
-        {
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray, type, data, IntPtr.Zero, out ptr));
-        }
+    private static IntPtr CreatePixelHeader(int[] shape, MatType type, IntPtr data, IntPtr[]? strides)
+    {
+        IntPtr p;
+        if (strides is null)
+            NativeMethods.HandleException(NativeMethods.core_Mat_new9(shape.Length, shape, type, data, IntPtr.Zero, out p));
         else
-        {
-            var stepsArray = steps.Select(s => new IntPtr(s)).ToArray();
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray, type, data, stepsArray, out ptr));
-        }
-        return new Mat(ptr);
+            NativeMethods.HandleException(NativeMethods.core_Mat_new9(shape.Length, shape, type, data, strides, out p));
+        return p;
     }
 
     /// <summary>
@@ -374,25 +384,18 @@ public partial class Mat : CvObject
         ArgumentNullException.ThrowIfNull(sizes);
         ArgumentNullException.ThrowIfNull(data);
 
-        pinLifetime = new ArrayPinningLifetime(data);
-#pragma warning disable CA1508
-        var sizesArray = sizes as int[] ?? sizes.ToArray();
-#pragma warning restore CA1508
-        IntPtr p;
-        if (steps is null)
+        var shape = sizes.ToArray();
+        var strides = GetPixelSteps(shape, steps);
+        pinLifetime = new ArrayPinningLifetime(data, RequiredBytes(shape, type, strides));
+        try
         {
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray,
-                    type, pinLifetime.DataPtr, IntPtr.Zero, out p));
+            InitSafeHandle(CreatePixelHeader(shape, type, pinLifetime.DataPtr, strides));
         }
-        else
+        catch
         {
-            var stepsArray = steps.Select(s => new IntPtr(s)).ToArray();
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray,
-                    type, pinLifetime.DataPtr, stepsArray, out p));
+            pinLifetime.Dispose();
+            throw;
         }
-        InitSafeHandle(p);
     }
 
     /// <summary>
@@ -2117,9 +2120,9 @@ public partial class Mat : CvObject
     public Mat SubMat(Range[] ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
-        if (ranges.Length == 0)
-            throw new ArgumentException("empty ranges", nameof(ranges));
         ThrowIfDisposed();
+        if (ranges.Length == 0 || ranges.Length != Dims)
+            throw new ArgumentException("Expected one range per dimension.", nameof(ranges));
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat2(Handle, ranges.Length, ranges, out var ret));

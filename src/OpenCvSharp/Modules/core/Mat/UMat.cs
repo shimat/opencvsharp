@@ -176,9 +176,9 @@ public class UMat : CvObject
     {
         ArgumentNullException.ThrowIfNull(m);
         ArgumentNullException.ThrowIfNull(ranges);
-        if (ranges.Length == 0)
-            throw new ArgumentException("empty ranges", nameof(ranges));
         m.ThrowIfDisposed();
+        if (ranges.Length == 0 || ranges.Length != m.Dims)
+            throw new ArgumentException("Expected one range per dimension.", nameof(ranges));
 
         NativeMethods.HandleException(
             NativeMethods.core_UMat_new9(m.ptr, ranges, out var p));
@@ -1020,10 +1020,9 @@ public class UMat : CvObject
     public UMat SubMat(Range[] ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
-        if (ranges.Length == 0)
-            throw new ArgumentException("empty ranges", nameof(ranges));
-
         ThrowIfDisposed();
+        if (ranges.Length == 0 || ranges.Length != Dims)
+            throw new ArgumentException("Expected one range per dimension.", nameof(ranges));
 
         NativeMethods.HandleException(
             NativeMethods.core_UMat_subMat2(Handle, ranges.Length, ranges, out var ret));
