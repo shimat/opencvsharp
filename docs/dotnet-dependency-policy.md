@@ -14,7 +14,7 @@ Use a supported LTS SDK and runtime for normal development, packaging, and CI. A
 
 Keep Blazor WebAssembly and DevServer package majors aligned with each consumer target framework. In a project tested with multiple framework overrides, preserve the conditional package references for each framework.
 
-Private build tooling such as `Microsoft.SourceLink.GitHub` may update independently after checking build compatibility. Keep SourceLink private and in its own Renovate group so tooling upgrades do not pull public dependencies into the same major-version update.
+Private build tooling may update independently after checking build compatibility. Use the Source Link tooling bundled with the .NET SDK for GitHub source mapping and keep `PublishRepositoryUrl` enabled for packages that publish repository metadata.
 
 ## Renovate and lifecycle reviews
 
