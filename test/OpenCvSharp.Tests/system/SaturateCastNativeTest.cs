@@ -74,6 +74,7 @@ public class SaturateCastNativeTest
     [InlineData(65535.5f)]
     [InlineData(2147483520f)]
     [InlineData(2147483648f)]
+    [InlineData(3e9f)]
     [InlineData(4294967040f)]
     [InlineData(4294967296f)]
     [InlineData(float.MaxValue)]
@@ -88,22 +89,8 @@ public class SaturateCastNativeTest
         Assert.Equal(ReadNativeCast<sbyte>(source, destination, MatType.CV_8SC1), SaturateCast.ToSByte(value));
         Assert.Equal(ReadNativeCast<ushort>(source, destination, MatType.CV_16UC1), SaturateCast.ToUInt16(value));
         Assert.Equal(ReadNativeCast<short>(source, destination, MatType.CV_16SC1), SaturateCast.ToInt16(value));
+        Assert.Equal(ReadNativeCast<int>(source, destination, MatType.CV_32SC1), SaturateCast.ToInt32(value));
         Assert.Equal(ReadNativeCast<uint>(source, destination, MatType.CV_32UC1), SaturateCast.ToUInt32(value));
-
-        const int largestSingleBelowIntMax = 2147483520;
-        int native = ReadNativeCast<int>(source, destination, MatType.CV_32SC1);
-        int managed = SaturateCast.ToInt32(value);
-        if (value > largestSingleBelowIntMax)
-        {
-            // Some native backends (including SSE2) cap cvRound(float) at the largest
-            // float below int.MaxValue. The managed API saturates to the integer bound.
-            Assert.Contains(native, new[] { largestSingleBelowIntMax, int.MaxValue });
-            Assert.Equal(int.MaxValue, managed);
-        }
-        else
-        {
-            Assert.Equal(native, managed);
-        }
     }
 
     [Theory]

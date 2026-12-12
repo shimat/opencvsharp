@@ -1,10 +1,18 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal.Util;
 #pragma warning disable 1591
 
 public static class SaturateCast
 {
+    private const int LargestSingleBelowInt32Max = 2_147_483_520;
+
+    // The bundled OpenCV uses a single-precision clamp before rounding on x86/x64
+    // and in its WASM fallback. ARM64 rounds with an instruction that saturates to INT_MAX.
+    private static readonly int SingleToInt32UpperBound = RuntimeInformation.ProcessArchitecture
+        is Architecture.X86 or Architecture.X64 or Architecture.Wasm ? LargestSingleBelowInt32Max : int.MaxValue;
+
     // ReSharper disable UnusedMember.Global
 
     public static byte ToByte(sbyte v) => byte.CreateSaturating(v);
@@ -47,7 +55,7 @@ public static class SaturateCast
     public static int ToInt32(uint v) => int.CreateSaturating(v);
     public static int ToInt32(long v) => int.CreateSaturating(v);
     public static int ToInt32(ulong v) => int.CreateSaturating(v);
-    public static int ToInt32(float v) => ToInt32((double)v);
+    public static int ToInt32(float v) => v > LargestSingleBelowInt32Max ? SingleToInt32UpperBound : ToInt32((double)v);
     public static int ToInt32(double v) => RoundToInteger<int>(v);
 
     public static uint ToUInt32(sbyte v) => uint.CreateSaturating(v);

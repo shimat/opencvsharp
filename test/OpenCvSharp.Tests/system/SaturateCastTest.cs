@@ -31,7 +31,7 @@ public class SaturateCastTest
         Assert.Equal(sbyte.MaxValue, SaturateCast.ToSByte(3e9));
         Assert.Equal(short.MinValue, SaturateCast.ToInt16(-3e9f));
         Assert.Equal(ushort.MaxValue, SaturateCast.ToUInt16(3e9));
-        Assert.Equal(int.MaxValue, SaturateCast.ToInt32(3e9f));
+        Assert.Equal(int.MaxValue, SaturateCast.ToInt32(3e9));
         Assert.Equal(int.MinValue, SaturateCast.ToInt32(-3e9));
         Assert.Equal(uint.MaxValue, SaturateCast.ToUInt32(4294967296.0));
         Assert.Equal(int.MaxValue, SaturateCast.ToInt32(double.PositiveInfinity));

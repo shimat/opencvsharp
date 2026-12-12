@@ -1,4 +1,5 @@
 using System.Reflection;
+using OpenCvSharp.Internal.Util;
 using Xunit;
 
 #pragma warning disable CA5394 // Do not use insecure randomness
@@ -274,7 +275,7 @@ public class VecTest
         // float
         var vf = new Vec2f(1.5f, 2.5f);
         Assert.Equal(new Vec2i(2, 2), vf.ToVec2i());
-        Assert.Equal(new Vec4i(-2, -2, int.MinValue, int.MaxValue), new Vec4f(-1.5f, -2.5f, -3e9f, 3e9f).ToVec4i());
+        Assert.Equal(new Vec4i(-2, -2, int.MinValue, SaturateCast.ToInt32(3e9f)), new Vec4f(-1.5f, -2.5f, -3e9f, 3e9f).ToVec4i());
         Assert.Equal(new Vec2d(1.5, 2.5), vf.ToVec2d());
     }
 
