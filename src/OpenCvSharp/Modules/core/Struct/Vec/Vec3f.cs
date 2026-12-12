@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using OpenCvSharp.Internal.Util;
 
 #pragma warning disable CA1051
 
@@ -128,7 +129,10 @@ public struct Vec3f : IEquatable<Vec3f>
 
 #pragma warning disable 1591
     // ReSharper disable InconsistentNaming
-    public Vec3i ToVec3i() => new((int)Item0, (int)Item1, (int)Item2);
+    public Vec3i ToVec3i() => new(
+        SaturateCast.ToInt32(Item0),
+        SaturateCast.ToInt32(Item1),
+        SaturateCast.ToInt32(Item2));
     public Vec3d ToVec3d() => new(Item0, Item1, Item2);
     // ReSharper restore InconsistentNaming
 #pragma warning restore 1591

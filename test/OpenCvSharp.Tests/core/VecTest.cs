@@ -164,6 +164,15 @@ public class VecTest
     }
 
     [Fact]
+    public void IntegerVectorScalingRoundsAndSaturates()
+    {
+        Assert.Equal(new Vec2b(13, 25), new Vec2b(11, 22) / 0.88);
+        Assert.Equal(new Vec2i(13, -13), new Vec2i(11, -11) / 0.88);
+        Assert.Equal(new Vec2i(2, -2), new Vec2i(3, -5) * 0.5);
+        Assert.Equal(new Vec2i(int.MaxValue, int.MinValue), new Vec2i(int.MaxValue, int.MinValue) * 2);
+    }
+
+    [Fact]
     public void ArithmeticFloating()
     {
         Assert.Equal(new Vec2f(4f, 6f), new Vec2f(1f, 2f) + new Vec2f(3f, 4f));
@@ -264,7 +273,8 @@ public class VecTest
 
         // float
         var vf = new Vec2f(1.5f, 2.5f);
-        Assert.Equal(new Vec2i(1, 2), vf.ToVec2i()); // (int) cast truncates, not rounds
+        Assert.Equal(new Vec2i(2, 2), vf.ToVec2i());
+        Assert.Equal(new Vec4i(-2, -2, int.MinValue, int.MaxValue), new Vec4f(-1.5f, -2.5f, -3e9f, 3e9f).ToVec4i());
         Assert.Equal(new Vec2d(1.5, 2.5), vf.ToVec2d());
     }
 

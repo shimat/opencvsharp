@@ -64,10 +64,7 @@ public record struct Vec3b(byte Item0, byte Item1, byte Item2)
     /// </summary>
     /// <param name="alpha"></param>
     /// <returns></returns>
-    public readonly Vec3b Divide(double alpha) => new(
-        SaturateCast.ToByte(Item0 / alpha),
-        SaturateCast.ToByte(Item1 / alpha),
-        SaturateCast.ToByte(Item2 / alpha));
+    public readonly Vec3b Divide(double alpha) => Multiply(1.0 / alpha);
 
 #pragma warning disable 1591
     public static Vec3b operator +(Vec3b a, Vec3b b) => a.Add(b);

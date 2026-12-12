@@ -64,10 +64,7 @@ public record struct Vec3i(int Item0, int Item1, int Item2)
     /// </summary>
     /// <param name="alpha"></param>
     /// <returns></returns>
-    public readonly Vec3i Divide(double alpha) => new(
-        SaturateCast.ToInt32(Item0 / alpha),
-        SaturateCast.ToInt32(Item1 / alpha),
-        SaturateCast.ToInt32(Item2 / alpha));
+    public readonly Vec3i Divide(double alpha) => Multiply(1.0 / alpha);
 
 #pragma warning disable 1591
     public static Vec3i operator +(Vec3i a, Vec3i b) => a.Add(b);
