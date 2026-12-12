@@ -19,10 +19,24 @@ public class UMat : CvObject
     private Mat.HeaderPin? headerPin;
     private Mat.ArrayPinningLifetime? Pin => headerPin?.Lifetime;
 
-    internal UMat(IntPtr header, Mat.ArrayPinningLifetime? pin) : this(header)
-        => Mat.HeaderPin.Set(ref headerPin, Handle, pin);
+    // Identity only. Never dereference this address or map a device buffer to compare it.
+    private IntPtr hostDataStart;
 
-    private UMat CreateView(IntPtr header) => new(header, Pin);
+    internal UMat(IntPtr header, Mat.ArrayPinningLifetime? pin, IntPtr hostDataStart) : this(header)
+    {
+        this.hostDataStart = hostDataStart;
+        Mat.HeaderPin.Set(ref headerPin, Handle, pin);
+    }
+
+    private UMat CreateView(IntPtr header) => new(header, Pin, hostDataStart);
+
+    private void ShareBacking(UMat source)
+    {
+        // A borrowed Mat can have produced a second UMat over the same host allocation.
+        if (source.Pin is not null || hostDataStart == IntPtr.Zero || hostDataStart != source.hostDataStart)
+            Mat.HeaderPin.Set(ref headerPin, Handle, source.Pin);
+        hostDataStart = source.hostDataStart;
+    }
 
     /// <summary>
     /// typeof(T) -> MatType
@@ -83,7 +97,7 @@ public class UMat : CvObject
         if (p == IntPtr.Zero)
             throw new OpenCvSharpException("imread failed.");
         InitSafeHandle(p);
-        Mat.HeaderPin.Set(ref headerPin, Handle, m.Pin);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -170,7 +184,7 @@ public class UMat : CvObject
         NativeMethods.HandleException(NativeMethods.core_UMat_new7(m.ptr, rowRange, colRange, (int)usageFlags, out var p));
         GC.KeepAlive(m);
         InitSafeHandle(p);
-        Mat.HeaderPin.Set(ref headerPin, Handle, m.Pin);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -194,7 +208,7 @@ public class UMat : CvObject
             NativeMethods.core_UMat_new9(m.ptr, ranges, out var p));
         GC.KeepAlive(m);
         InitSafeHandle(p);
-        Mat.HeaderPin.Set(ref headerPin, Handle, m.Pin);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -215,7 +229,7 @@ public class UMat : CvObject
             NativeMethods.core_UMat_new8(m.ptr, roi, out var p));
         GC.KeepAlive(m);
         InitSafeHandle(p);
-        Mat.HeaderPin.Set(ref headerPin, Handle, m.Pin);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -759,7 +773,7 @@ public class UMat : CvObject
         NativeMethods.HandleException(
             NativeMethods.core_UMat_assignTo(Handle, m.CvPtr, depth));
         if (depth < 0 && !ReferenceEquals(this, m))
-            Mat.HeaderPin.Set(ref m.headerPin, m.Handle, Pin);
+            m.ShareBacking(this);
 
         GC.KeepAlive(m);
     }

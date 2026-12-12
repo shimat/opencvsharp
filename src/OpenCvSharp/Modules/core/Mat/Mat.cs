@@ -1104,9 +1104,10 @@ public partial class Mat : CvObject
     public UMat GetUMat(AccessFlag accessFlags, UMatUsageFlags usageFlags)
     {
         ThrowIfDisposed();
+        var hostDataStart = DataStart;
         NativeMethods.HandleException(
             NativeMethods.core_Mat_getUMat(Handle, (int)accessFlags, (int)usageFlags, out var matPtr));
-        return new UMat(matPtr, Pin);
+        return new UMat(matPtr, Pin, hostDataStart);
     }
 
     /// <summary>
