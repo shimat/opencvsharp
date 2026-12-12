@@ -231,29 +231,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
 #pragma warning disable CA1000
     public static Mat<TElem> FromPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
 #pragma warning restore CA1000
-    {
-        ArgumentNullException.ThrowIfNull(sizes);
-        if (data == IntPtr.Zero)
-            throw new ArgumentNullException(nameof(data));
-#pragma warning disable CA1508
-        var sizesArray = sizes as int[] ?? sizes.ToArray();
-#pragma warning restore CA1508
-        var type = GetMatType();
-
-        IntPtr p;
-        if (steps is null)
-        {
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray, type, data, IntPtr.Zero, out p));
-        }
-        else
-        {
-            var stepsArray = steps.Select(s => new IntPtr(s)).ToArray();
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray, type, data, stepsArray, out p));
-        }
-        return new Mat<TElem>(p);
-    }
+        => new(CreatePixelHeader(sizes, GetMatType(), data, steps));
 
     /// <summary>
     /// constructor for matrix headers pointing to user-allocated data

@@ -8,6 +8,47 @@ public partial class Mat
     private HeaderPin? headerPin;
     private ArrayPinningLifetime? Pin => headerPin?.Lifetime;
 
+    private static nint[]? GetPixelSteps(int[] shape, IEnumerable<long>? steps)
+    {
+        if (steps is null)
+            return null;
+        var strides = steps.Select(s => checked((nint)s)).ToArray();
+        if (strides.Length != Math.Max(0, shape.Length - 1))
+            throw new ArgumentException("Expected one step per dimension except the last.", nameof(steps));
+        return strides;
+    }
+
+    // The final row needs only its pixels, even when earlier rows have trailing padding.
+    private static long RequiredBytes(ReadOnlySpan<int> sizes, MatType type, ReadOnlySpan<nint> steps)
+    {
+        var channelBytes = type.Depth switch
+        {
+            MatType.CV_8U or MatType.CV_8S or MatType.CV_Bool or MatType.CV_8F_E4M3FN or MatType.CV_8F_E4M3FNUZ => 1,
+            MatType.CV_16U or MatType.CV_16S or MatType.CV_16F or MatType.CV_16BF => 2,
+            MatType.CV_32U or MatType.CV_32S or MatType.CV_32F => 4,
+            MatType.CV_64U or MatType.CV_64S or MatType.CV_64F => 8,
+            _ => throw new ArgumentOutOfRangeException(nameof(type)),
+        };
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(type.Channels, nameof(type));
+
+        foreach (var size in sizes)
+            ArgumentOutOfRangeException.ThrowIfNegative(size, nameof(sizes));
+
+        // A scalar has one element. A zero extent means no pixels, but explicit steps still need validation.
+        if (steps.IsEmpty && sizes.Contains(0))
+            return 0;
+
+        long bytes = checked(channelBytes * type.Channels);
+        for (var i = sizes.Length - 1; i >= 0; i--)
+        {
+            long stride = i < steps.Length ? steps[i] : bytes;
+            if (stride < bytes || stride % channelBytes != 0)
+                throw new ArgumentException("Steps must fit the inner dimensions and align to the channel size.", nameof(steps));
+            bytes = sizes[i] == 0 || bytes == 0 ? 0 : checked(bytes + (sizes[i] - 1L) * stride);
+        }
+        return bytes;
+    }
+
     private Mat CreateView(IntPtr header) => new(header, Pin);
 
     internal Mat(IntPtr header, ArrayPinningLifetime? pin) : this(header)
@@ -73,10 +114,24 @@ public partial class Mat
         /// <summary>
         /// Creates an instance of the <see cref="ArrayPinningLifetime"/> class.
         /// </summary>
-        /// <param name="array">The array to be pinned.</param>
-        public ArrayPinningLifetime(Array array)
+        /// <param name="data">The array to be pinned.</param>
+        /// <param name="requiredBytes">Minimum pixel buffer size.</param>
+        public ArrayPinningLifetime(Array data, long requiredBytes)
         {
-            handle = GCHandle.Alloc(array, GCHandleType.Pinned);
+            handle = GCHandle.Alloc(data, GCHandleType.Pinned);
+            try
+            {
+                // Measure the managed stride, including for rectangular arrays and structs.
+                // Only compute the address at index 1, never dereference it.
+                long elementBytes = Marshal.UnsafeAddrOfPinnedArrayElement(data, 1) - DataPtr;
+                if (checked(elementBytes * data.LongLength) < requiredBytes)
+                    throw new ArgumentException($"Pixel buffer requires at least {requiredBytes} bytes.", nameof(data));
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
         }
 
         /// <summary>

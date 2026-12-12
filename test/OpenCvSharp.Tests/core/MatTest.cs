@@ -740,9 +740,7 @@ public class MatTest : TestBase
     [Fact]
     public void GetArrayFailure()
     {
-        var data = new byte[] { 0, 128, 255, 1 };
-
-        using var mat = Mat.FromPixelData(2, 2, MatType.CV_64FC4, data);
+        using var mat = new Mat(2, 2, MatType.CV_64FC4);
         Assert.Throws<OpenCvSharpException>(() =>
         {
             mat.GetArray(out byte[] _);
