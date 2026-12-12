@@ -14,6 +14,24 @@ namespace OpenCvSharp.AvaloniaExtensions;
 public static class WriteableBitmapConverter
 {
     /// <summary>
+    /// Borrows the locked BGRA pixels for synchronous, in-place operations.
+    /// Do not retain the Mat, derived views or pointers after the callback, or change its shape or type.
+    /// Clone the Mat inside the callback if an independent result is needed.
+    /// </summary>
+    public static void WithMat(this WriteableBitmap bitmap, Action<Mat> action)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+        ArgumentNullException.ThrowIfNull(action);
+        if (bitmap.Format != PixelFormats.Bgra8888)
+            throw new NotSupportedException("WithMat requires Bgra8888.");
+
+        using var buffer = bitmap.Lock();
+        using var view = Mat.FromPixelData(buffer.Size.Height, buffer.Size.Width, MatType.CV_8UC4,
+            buffer.Address, buffer.RowBytes);
+        action(view);
+    }
+
+    /// <summary>
     /// Converts Mat to WriteableBitmap. 1/3/4-channel Mats are all accepted; 1 and 3-channel Mats
     /// are converted to BGRA first since Bgra8888 is the only format this method creates.
     /// </summary>

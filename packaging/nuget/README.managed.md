@@ -13,6 +13,7 @@ See [OpenCV C++, Python (cv2), and OpenCvSharp](https://shimat.github.io/opencvs
 | Platform | Target Framework |
 |---|---|
 | .NET 8.0 or later | `net8.0` (also AvaloniaExtensions, cross-platform) |
+| TensorExtensions (OpenCvSharp5 only, .NET 10.0 or later) | `net10.0` (cross-platform) |
 | Windows desktop (.NET 8+) | `net8.0-windows` (WpfExtensions) |
 | Android API 24+ | `net10.0-android` (arm64-v8a or x86_64, preview runtime) |
 
@@ -85,6 +86,14 @@ The `slim` runtime packages (`OpenCvSharp5.Windows.Slim`, `OpenCvSharp5.official
 | **Disabled** | `dnn`, `videoio`, `highgui`, `stitching`, and most contrib bindings |
 
 See the [OpenCV module coverage matrix](https://shimat.github.io/opencvsharp/articles/getting-started/module-coverage.html) for full, headless, slim, and Android availability. A listed module does not imply complete API coverage.
+
+## Working with shared buffers
+
+`Mat.FromStream` and the ONNX and TFLite stream readers borrow the remaining bytes of a plain `MemoryStream` with a publicly visible buffer. Other streams are buffered. Use `Cv2.ImEncode(".png", image, outputStream)` or `image.WriteToStream(outputStream)` to write encoded bytes without creating an intermediate managed array in OpenCvSharp.
+
+For a writable tensor view on .NET 10 or later, install `OpenCvSharp5.TensorExtensions` and import `OpenCvSharp.TensorExtensions`. For example, `image.WithTensorSpan<byte>(pixels => pixels[stackalloc nint[] { 0, 0, 0 }] = 255);` changes the first channel of the first pixel in an 8-bit unsigned image. The final axis holds channels, including for grayscale images. Do not dispose or reallocate the Mat during the callback.
+
+WPF and Avalonia extensions provide `bitmap.WithMat(view => view.SetTo(Scalar.All(0)))` for synchronous edits to a locked WriteableBitmap. WPF supports Gray8, Bgr24 and Bgra32. Avalonia supports Bgra8888. Use only in-place operations and clone any data you need to keep before the callback returns. Never retain a borrowed view, ROI or pointer.
 
 ## Usage
 
