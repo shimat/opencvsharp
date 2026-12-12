@@ -169,6 +169,40 @@ public class MatPinningTest
         return array;
     }
 
+    [Fact]
+    public void UMatAssignmentRetainsOnlyAliasedStorage()
+    {
+        var enabled = Cv2.Ocl.UseOpenCL();
+        try
+        {
+            Cv2.Ocl.SetUseOpenCL(false);
+            using var parent = CreateParent(out var array);
+            using var destination = parent.GetUMat(AccessFlag.RW, UMatUsageFlags.None);
+            using (var borrowed = Mat.FromPixelData(4, 4, MatType.CV_8UC1, parent.Data))
+            using (var alias = borrowed.GetUMat(AccessFlag.RW, UMatUsageFlags.None))
+            using (var roi = alias.SubMat(1, 3, 1, 3))
+            {
+                parent.Dispose();
+                roi.AssignTo(destination);
+            }
+
+            Collect();
+            Assert.True(array.IsAlive);
+            using (var mapped = destination.GetMat(AccessFlag.RW))
+                VerifyWrite(mapped, array, 5);
+
+            using var other = new UMat(2, 2, MatType.CV_8UC1);
+            other.AssignTo(destination);
+            Collect();
+            Assert.False(array.IsAlive);
+            GC.KeepAlive(destination);
+        }
+        finally
+        {
+            Cv2.Ocl.SetUseOpenCL(enabled);
+        }
+    }
+
     private static void Collect()
     {
         GC.Collect();
