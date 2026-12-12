@@ -123,6 +123,25 @@ public class MatPixelCopyTest
     }
 
     [Fact]
+    public void ScalarCopyPreservesRankAndOwnsItsData()
+    {
+        byte[] pixels = [7];
+        using var source = Mat.FromPixelData([], MatType.CV_8UC1, pixels);
+        using var array = Mat.CopyFromPixelData([], MatType.CV_8UC1, pixels);
+        using var typedArray = Mat<byte>.CopyFromPixelData([], pixels, steps: []);
+        using var pointer = Mat.CopyFromPixelData([], MatType.CV_8UC1, source.Data, steps: []);
+        using var typedPointer = Mat<byte>.CopyFromPixelData([], source.Data);
+        pixels[0] = 42;
+        foreach (var copy in new Mat[] { array, typedArray, pointer, typedPointer })
+        {
+            Assert.True(copy.Shape().IsScalar);
+            Assert.Equal(1, copy.Total());
+            Assert.Equal(7, copy.AsSpan<byte>()[0]);
+        }
+        GC.KeepAlive(source);
+    }
+
+    [Fact]
     public void OneDimensionalCopyPreservesRank()
     {
         int[] values = [10, 20, 30];
@@ -142,7 +161,7 @@ public class MatPixelCopyTest
         Assert.Throws<ArgumentException>(() => Mat<ushort>.CopyFromPixelData(2, 1, data, step: 3));
         Assert.Throws<ArgumentException>(() => Mat<byte>.CopyFromPixelData([2, 2, 2], data, steps: [4]));
         Assert.Throws<ArgumentException>(() => Mat<byte>.CopyFromPixelData([2, 2, 2], data, steps: [6, 3]));
-        Assert.Throws<ArgumentException>(() => Mat<byte>.CopyFromPixelData([], data));
+        Assert.Throws<ArgumentException>(() => Mat<byte>.CopyFromPixelData([], Array.Empty<byte>()));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mat<byte>.CopyFromPixelData([2, 0], data));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mat<byte>.CopyFromPixelData(1, 1, data, step: -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => Mat.CopyFromPixelData(1, 1, new MatType(31), data));

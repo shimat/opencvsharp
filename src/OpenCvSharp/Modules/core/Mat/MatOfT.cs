@@ -277,7 +277,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// Copies an N-dimensional pixel buffer into independent, contiguous OpenCV storage.
     /// The array is pinned only during the copy and can be reused immediately afterwards.
     /// </summary>
-    /// <param name="sizes">Positive size of each dimension.</param>
+    /// <param name="sizes">Positive size of each dimension, or an empty sequence for a scalar.</param>
     /// <param name="data">Pinnable array containing raw pixel bytes in the specified layout.</param>
     /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
     /// <returns>A copy of the pixels without padding or format conversion.</returns>
@@ -288,7 +288,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// Copies an N-dimensional pixel buffer into independent, contiguous OpenCV storage.
     /// The caller owns the buffer and must keep it readable until this method returns.
     /// </summary>
-    /// <param name="sizes">Positive size of each dimension.</param>
+    /// <param name="sizes">Positive size of each dimension, or an empty sequence for a scalar.</param>
     /// <param name="data">Address of the first pixel. The caller must supply enough bytes for the specified layout.</param>
     /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
     /// <returns>A copy of the pixels without padding or format conversion.</returns>

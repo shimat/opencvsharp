@@ -16,6 +16,42 @@ public class MatPixelBufferTest
     }
 
     [Fact]
+    public void ScalarSharesOneCompleteElement()
+    {
+        var data = new byte[] { 7 };
+        using var scalar = Mat.FromPixelData([], MatType.CV_8UC1, data);
+        Assert.True(scalar.Shape().IsScalar);
+        Assert.Equal(1, scalar.Total());
+        data[0] = 42;
+        Assert.Equal(42, System.Runtime.InteropServices.Marshal.ReadByte(scalar.Data));
+        using var borrowed = Mat.FromPixelData([], MatType.CV_8UC1, scalar.Data, []);
+        Assert.Equal(scalar.Data, borrowed.Data);
+        Assert.Throws<ArgumentException>(() => Mat.FromPixelData([], MatType.CV_8UC3, new byte[2]));
+        Assert.Throws<ArgumentException>(() => Mat.FromPixelData([], MatType.CV_8UC1, data, [1]));
+    }
+
+    [Fact]
+    public void ZeroExtentAvoidsOverflowRegardlessOfAxis()
+    {
+        const int n = 1 << 21;
+        var data = new byte[1];
+        using var outer = Mat.FromPixelData([0, n, n, n], MatType.CV_8UC1, data);
+        using var inner = Mat.FromPixelData([n, n, n, 0], MatType.CV_8UC1, data);
+        Assert.Equal(0, outer.Total());
+        Assert.Equal(0, inner.Total());
+        Assert.Throws<OverflowException>(() => Mat.FromPixelData([n, n, n], MatType.CV_8UC1, data));
+    }
+
+    [Fact]
+    public void ZeroExtentStillValidatesSizesAndSteps()
+    {
+        var data = new byte[1];
+        Assert.Throws<ArgumentOutOfRangeException>(() => Mat.FromPixelData([0, -1], MatType.CV_8UC1, data));
+        Assert.Throws<ArgumentException>(() => Mat.FromPixelData([0, 2], MatType.CV_8UC1, data, [1]));
+        Assert.Throws<ArgumentException>(() => Mat.FromPixelData([0, 2], MatType.CV_16UC1, data, [5]));
+    }
+
+    [Fact]
     public void AcceptsExactBufferAndPaddingBetweenRows()
     {
         using var single = Mat.FromPixelData(1, 1, MatType.CV_8UC3, new Vec3b[1]);
