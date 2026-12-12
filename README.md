@@ -21,7 +21,7 @@ OpenCvSharp is published in two parallel package families:
 | **OpenCvSharp5** | 5.1.x | .NET 8+ | Active development — recommended for new projects |
 | **OpenCvSharp4** | 4.13.0 | .NET Framework 4.6.1+, .NET Standard 2.0/2.1, .NET 8+ | Maintenance — for .NET Framework or older runtimes |
 
-Both families share the same package layout: every `OpenCvSharp5.*` package has an `OpenCvSharp4.*` counterpart. The examples below use **OpenCvSharp5**; replace `5` with `4` for the OpenCvSharp4 family.
+The examples below use **OpenCvSharp5**. For packages available in both families, replace the `OpenCvSharp5` prefix with `OpenCvSharp4`. `TensorExtensions` is available only for OpenCvSharp5.
 
 > 🔄 **Already using OpenCvSharp4?** See the **[Migration Guide (4 → 5)](docs/migration-4-to-5.md)** for target framework changes, package/namespace renames, and OpenCV 5 API changes.
 
@@ -212,7 +212,7 @@ https://shimat.github.io/opencvsharp/
 
 ## NuGet
 
-> Packages are published in two parallel families: **`OpenCvSharp5.*`** (OpenCV 5.x, .NET 8+) and **`OpenCvSharp4.*`** (OpenCV 4.13.0; also supports .NET Framework / .NET Standard). The tables below list the OpenCvSharp5 packages — each has an identically-named `OpenCvSharp4.*` counterpart.
+> The tables below list **OpenCvSharp5** packages for OpenCV 5.x. `OpenCvSharp5.TensorExtensions` requires .NET 10 or later and is exclusive to OpenCvSharp5. For OpenCV 4.13.0, see the [OpenCvSharp4 package list](https://github.com/shimat/opencvsharp/blob/4.x/README.md).
 
 ### Managed libraries
 

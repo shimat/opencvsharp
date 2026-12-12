@@ -13,7 +13,7 @@ See [OpenCV C++, Python (cv2), and OpenCvSharp](https://shimat.github.io/opencvs
 | Platform | Target Framework |
 |---|---|
 | .NET 8.0 or later | `net8.0` (also AvaloniaExtensions, cross-platform) |
-| TensorExtensions (.NET 10.0 or later) | `net10.0` (cross-platform) |
+| TensorExtensions (OpenCvSharp5 only, .NET 10.0 or later) | `net10.0` (cross-platform) |
 | Windows desktop (.NET 8+) | `net8.0-windows` (WpfExtensions) |
 | Android API 24+ | `net10.0-android` (arm64-v8a or x86_64, preview runtime) |
 
