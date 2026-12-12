@@ -44,7 +44,7 @@ jobs:
           echo "Publishing only $package"
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       # Exchange the GitHub OIDC token for a short-lived (1 hour) nuget.org API key.
       # Requires a trusted publishing policy on nuget.org for this repo, workflow
       # file (publish_android_preview.yml) and environment (nuget-production).

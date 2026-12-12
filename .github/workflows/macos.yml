@@ -5,6 +5,11 @@ permissions:
 
 on:
   workflow_dispatch:
+    inputs:
+      clean_build:
+        description: Build vcpkg and OpenCV without restoring caches
+        type: boolean
+        default: false
 
   pull_request:
     types: [synchronize, opened, reopened]
@@ -31,6 +36,7 @@ concurrency:
 
 env:
   OPENCV_VERSION: 5.1.0
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
   CACHE_VERSION: "1"
   MEDIAMTX_VERSION: 1.19.3
 
@@ -70,6 +76,7 @@ jobs:
           /tmp/vcpkg/bootstrap-vcpkg.sh -disableMetrics
 
       - name: Restore vcpkg package cache
+        if: ${{ !inputs.clean_build }}
         id: vcpkg-cache
         uses: actions/cache/restore@v6
         with:
@@ -83,6 +90,9 @@ jobs:
             --triplet x64-osx-static \
             --overlay-triplets=${GITHUB_WORKSPACE}/cmake/triplets \
             --overlay-ports=${GITHUB_WORKSPACE}/cmake/vcpkg-overlay-ports
+
+      - name: Verify vcpkg deployment targets
+        run: python3 cmake/verify_macos_deployment_target.py "$MACOSX_DEPLOYMENT_TARGET" vcpkg_installed/x64-osx-static/lib
 
       - name: Save vcpkg package cache
         if: github.ref == 'refs/heads/main' && steps.vcpkg-cache.outputs.cache-hit != 'true'
@@ -99,6 +109,7 @@ jobs:
           echo "contrib=$(git -C opencv_contrib rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Restore OpenCV cache
+        if: ${{ !inputs.clean_build }}
         id: opencv-cache
         uses: actions/cache/restore@v6
         with:
@@ -148,6 +159,9 @@ jobs:
           find ${GITHUB_WORKSPACE}/opencv_artifacts -name 'OpenCVConfig.cmake' -o -name '*.pc' | head -20
           du -sh ${GITHUB_WORKSPACE}/opencv_artifacts/*/
 
+      - name: Verify OpenCV deployment targets
+        run: python3 cmake/verify_macos_deployment_target.py "$MACOSX_DEPLOYMENT_TARGET" opencv_artifacts/lib
+
       - name: Save OpenCV cache
         if: github.ref == 'refs/heads/main' && steps.opencv-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -158,6 +172,7 @@ jobs:
       # -- OpenCvSharpExtern ---------------------------------------------------
       - name: Build OpenCvSharpExtern
         run: |
+          set -euo pipefail
           cmake \
             -G Ninja \
             -S src \
@@ -165,10 +180,23 @@ jobs:
             -D CMAKE_BUILD_TYPE=Release \
             -D CMAKE_PREFIX_PATH="${GITHUB_WORKSPACE}/opencv_artifacts;${GITHUB_WORKSPACE}/vcpkg_installed/x64-osx-static" \
             -D CMAKE_OSX_ARCHITECTURES=x86_64 \
-            -D CMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
-            -D CMAKE_SHARED_LINKER_FLAGS="-L${GITHUB_WORKSPACE}/vcpkg_installed/x64-osx-static/lib -llzma -lzstd -lsharpyuv -lwebp -lwebpmux -lwebpdemux -lwebpdecoder -ljpeg -lpng16 -ltiff -ltesseract -lleptonica -lgif -lfreetype -lharfbuzz -llz4 -framework AudioToolbox -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework CoreAudio -framework AVFoundation -framework OpenGL -framework IOSurface -framework QuartzCore -framework CoreFoundation"
-          cmake --build src/build -j
+            -D CMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET"
+          cmake --build src/build -j 2>&1 | tee /tmp/extern-build.log | python3 cmake/summarize_macos_linker_warnings.py
+          if grep -E "was built for newer .* version .* than being linked" /tmp/extern-build.log; then
+            echo "A dependency exceeds the macOS deployment target"
+            exit 1
+          fi
           cp src/build/OpenCvSharpExtern/libOpenCvSharpExtern.dylib ${GITHUB_WORKSPACE}/libOpenCvSharpExtern.dylib
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: extern-linker-log-osx-x64
+          path: /tmp/extern-build.log
+          if-no-files-found: ignore
+
+      - name: Verify Extern deployment target
+        run: python3 cmake/verify_macos_deployment_target.py "$MACOSX_DEPLOYMENT_TARGET" libOpenCvSharpExtern.dylib
 
       - name: Check dylib architecture
         run: |
@@ -182,7 +210,7 @@ jobs:
       - name: Install .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Test AVIF image I/O
         run: |
@@ -229,6 +257,7 @@ jobs:
           /tmp/vcpkg/bootstrap-vcpkg.sh -disableMetrics
 
       - name: Restore vcpkg package cache
+        if: ${{ !inputs.clean_build }}
         id: vcpkg-cache
         uses: actions/cache/restore@v6
         with:
@@ -242,6 +271,9 @@ jobs:
             --triplet arm64-osx-static \
             --overlay-triplets=${GITHUB_WORKSPACE}/cmake/triplets \
             --overlay-ports=${GITHUB_WORKSPACE}/cmake/vcpkg-overlay-ports
+
+      - name: Verify vcpkg deployment targets
+        run: python3 cmake/verify_macos_deployment_target.py "$MACOSX_DEPLOYMENT_TARGET" vcpkg_installed/arm64-osx-static/lib
 
       - name: Save vcpkg package cache
         if: github.ref == 'refs/heads/main' && steps.vcpkg-cache.outputs.cache-hit != 'true'
@@ -258,6 +290,7 @@ jobs:
           echo "contrib=$(git -C opencv_contrib rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Restore OpenCV cache
+        if: ${{ !inputs.clean_build }}
         id: opencv-cache
         uses: actions/cache/restore@v6
         with:
@@ -307,6 +340,9 @@ jobs:
           find ${GITHUB_WORKSPACE}/opencv_artifacts -name 'OpenCVConfig.cmake' -o -name '*.pc' | head -20
           du -sh ${GITHUB_WORKSPACE}/opencv_artifacts/*/
 
+      - name: Verify OpenCV deployment targets
+        run: python3 cmake/verify_macos_deployment_target.py "$MACOSX_DEPLOYMENT_TARGET" opencv_artifacts/lib
+
       - name: Save OpenCV cache
         if: github.ref == 'refs/heads/main' && steps.opencv-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
@@ -317,6 +353,7 @@ jobs:
       # -- OpenCvSharpExtern ---------------------------------------------------
       - name: Build OpenCvSharpExtern
         run: |
+          set -euo pipefail
           cmake \
             -G Ninja \
             -S src \
@@ -324,10 +361,23 @@ jobs:
             -D CMAKE_BUILD_TYPE=Release \
             -D CMAKE_PREFIX_PATH="${GITHUB_WORKSPACE}/opencv_artifacts;${GITHUB_WORKSPACE}/vcpkg_installed/arm64-osx-static" \
             -D CMAKE_OSX_ARCHITECTURES=arm64 \
-            -D CMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
-            -D CMAKE_SHARED_LINKER_FLAGS="-L${GITHUB_WORKSPACE}/vcpkg_installed/arm64-osx-static/lib -llzma -lzstd -lsharpyuv -lwebp -lwebpmux -lwebpdemux -lwebpdecoder -ljpeg -lpng16 -ltiff -ltesseract -lleptonica -lgif -lfreetype -lharfbuzz -llz4 -framework AudioToolbox -framework VideoToolbox -framework CoreMedia -framework CoreVideo -framework CoreAudio -framework AVFoundation -framework OpenGL -framework IOSurface -framework QuartzCore -framework CoreFoundation"
-          cmake --build src/build -j
+            -D CMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET"
+          cmake --build src/build -j 2>&1 | tee /tmp/extern-build.log | python3 cmake/summarize_macos_linker_warnings.py
+          if grep -E "was built for newer .* version .* than being linked" /tmp/extern-build.log; then
+            echo "A dependency exceeds the macOS deployment target"
+            exit 1
+          fi
           cp src/build/OpenCvSharpExtern/libOpenCvSharpExtern.dylib ${GITHUB_WORKSPACE}/libOpenCvSharpExtern.dylib
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: extern-linker-log-osx-arm64
+          path: /tmp/extern-build.log
+          if-no-files-found: ignore
+
+      - name: Verify Extern deployment target
+        run: python3 cmake/verify_macos_deployment_target.py "$MACOSX_DEPLOYMENT_TARGET" libOpenCvSharpExtern.dylib
 
       - name: Check dylib architecture
         run: |
@@ -349,7 +399,7 @@ jobs:
       - name: Install .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Test
         run: |
@@ -440,7 +490,7 @@ jobs:
       - name: Install .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '11.0.x'
 
       - name: Create NuGet packages
         env:
