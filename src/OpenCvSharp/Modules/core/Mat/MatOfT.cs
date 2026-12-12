@@ -248,6 +248,54 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     {
     }
 
+#pragma warning disable CA1000
+    /// <summary>
+    /// Copies a 2-D pixel buffer into independent, contiguous OpenCV storage.
+    /// The array is pinned only during the copy and can be reused immediately afterwards.
+    /// </summary>
+    /// <param name="rows">Positive number of rows.</param>
+    /// <param name="cols">Positive number of columns.</param>
+    /// <param name="data">Pinnable array containing raw pixel bytes in the specified layout.</param>
+    /// <param name="step">Source row stride in bytes, or zero for tightly packed rows.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(int rows, int cols, Array data, long step = 0)
+        => new(CopyPixelBuffer(CopyLayout(rows, cols, step), GetMatType(), data));
+
+    /// <summary>
+    /// Copies a 2-D pixel buffer into independent, contiguous OpenCV storage.
+    /// The caller owns the buffer and must keep it readable until this method returns.
+    /// </summary>
+    /// <param name="rows">Number of rows.</param>
+    /// <param name="cols">Number of columns.</param>
+    /// <param name="data">Address of the first pixel. The caller must supply enough bytes for the specified layout.</param>
+    /// <param name="step">Source row stride in bytes, or zero for tightly packed rows.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(int rows, int cols, IntPtr data, long step = 0)
+        => new(CopyPixelBuffer(CopyLayout(rows, cols, step), GetMatType(), data));
+
+    /// <summary>
+    /// Copies an N-dimensional pixel buffer into independent, contiguous OpenCV storage.
+    /// The array is pinned only during the copy and can be reused immediately afterwards.
+    /// </summary>
+    /// <param name="sizes">Positive size of each dimension, or an empty sequence for a scalar.</param>
+    /// <param name="data">Pinnable array containing raw pixel bytes in the specified layout.</param>
+    /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(IEnumerable<int> sizes, Array data, IEnumerable<long>? steps = null)
+        => new(CopyPixelBuffer(CopyLayout(sizes, steps), GetMatType(), data));
+
+    /// <summary>
+    /// Copies an N-dimensional pixel buffer into independent, contiguous OpenCV storage.
+    /// The caller owns the buffer and must keep it readable until this method returns.
+    /// </summary>
+    /// <param name="sizes">Positive size of each dimension, or an empty sequence for a scalar.</param>
+    /// <param name="data">Address of the first pixel. The caller must supply enough bytes for the specified layout.</param>
+    /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
+        => new(CopyPixelBuffer(CopyLayout(sizes, steps), GetMatType(), data));
+#pragma warning restore CA1000
+
     /// <summary>
     /// constructs n-dimensional matrix
     /// </summary>
