@@ -38,9 +38,9 @@ public partial class Mat
         var srcPtr = DataPointer;
         var dstPtr = (byte*)dst;
 
-        if (!IsSubmatrix() && IsContinuous() && srcStep == dstStep)
+        if (srcStep == rowBytes && dstStep == rowBytes)
         {
-            Buffer.MemoryCopy(srcPtr, dstPtr, dstStep * rows, srcStep * rows);
+            Buffer.MemoryCopy(srcPtr, dstPtr, rowBytes * rows, rowBytes * rows);
         }
         else
         {
@@ -84,9 +84,9 @@ public partial class Mat
         var srcPtr = (byte*)src;
         var dstPtr = DataPointer;
 
-        if (!IsSubmatrix() && IsContinuous() && dstStep == srcStep)
+        if (srcStep == rowBytes && dstStep == rowBytes)
         {
-            Buffer.MemoryCopy(srcPtr, dstPtr, dstStep * rows, srcStep * rows);
+            Buffer.MemoryCopy(srcPtr, dstPtr, rowBytes * rows, rowBytes * rows);
         }
         else
         {
