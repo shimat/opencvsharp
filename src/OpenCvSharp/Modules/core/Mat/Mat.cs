@@ -2643,7 +2643,9 @@ public partial class Mat : CvObject
     /// <returns></returns>
     [Obsolete("Use At<T>(row, col) for occasional access, or AsRows<T>() for high-performance loops. " +
               "GetGenericIndexer uses Marshal.PtrToStructure which is slower than both alternatives.")]
-    public Indexer<T> GetGenericIndexer<T>() where T : struct
+    public Indexer<T> GetGenericIndexer<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>()
+        where T : struct
     {
         return new Indexer<T>(this);
     }
@@ -2663,7 +2665,9 @@ public partial class Mat : CvObject
     /// <typeparam name="T"></typeparam>
     [Obsolete("Use At<T>(row, col) for occasional access, or AsRows<T>() for high-performance loops. " +
               "This class uses Marshal.PtrToStructure which is slower than both alternatives.")]
-    public sealed class Indexer<T> : MatIndexer<T> where T : struct
+    public sealed class Indexer<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>
+        : MatIndexer<T> where T : struct
     {
         private readonly long ptrVal;
 
@@ -2882,7 +2886,9 @@ public partial class Mat : CvObject
     /// <typeparam name="T"></typeparam>
     /// <param name="i0">Index along the dimension 0</param>
     /// <returns>A value to the specified array element.</returns>
-    public T Get<T>(int i0) where T : struct
+    public T Get<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>(int i0)
+        where T : struct
     {
         var p = Ptr(i0);
         return Marshal.PtrToStructure<T>(p);
@@ -2895,7 +2901,9 @@ public partial class Mat : CvObject
     /// <param name="i0">Index along the dimension 0</param>
     /// <param name="i1">Index along the dimension 1</param>
     /// <returns>A value to the specified array element.</returns>
-    public T Get<T>(int i0, int i1) where T : struct
+    public T Get<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>(int i0, int i1)
+        where T : struct
     {
         var p = Ptr(i0, i1);
         return Marshal.PtrToStructure<T>(p);
@@ -2909,7 +2917,9 @@ public partial class Mat : CvObject
     /// <param name="i1">Index along the dimension 1</param>
     /// <param name="i2">Index along the dimension 2</param>
     /// <returns>A value to the specified array element.</returns>
-    public T Get<T>(int i0, int i1, int i2) where T : struct
+    public T Get<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>(int i0, int i1, int i2)
+        where T : struct
     {
         var p = Ptr(i0, i1, i2);
         return Marshal.PtrToStructure<T>(p);
@@ -2921,7 +2931,9 @@ public partial class Mat : CvObject
     /// <typeparam name="T"></typeparam>
     /// <param name="idx">Array of Mat::dims indices.</param>
     /// <returns>A value to the specified array element.</returns>
-    public T Get<T>(params int[] idx) where T : struct
+    public T Get<
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>(params int[] idx)
+        where T : struct
     {
         var p = Ptr(idx);
         return Marshal.PtrToStructure<T>(p);
@@ -3357,11 +3369,11 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Creates type-specific Mat instance from this.
+    /// Creates a type-specific Mat instance from this matrix.
     /// </summary>
-    /// <typeparam name="TMat"></typeparam>
+    /// <typeparam name="TMat">A Mat type with a public constructor that accepts this matrix.</typeparam>
     /// <returns></returns>
-    public TMat Cast<TMat>()
+    public TMat Cast<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TMat>()
         where TMat : Mat
     {
         var type = typeof(TMat);

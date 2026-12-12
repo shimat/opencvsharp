@@ -88,13 +88,7 @@ public record struct Vec6w(ushort Item0, ushort Item1, ushort Item2, ushort Item
     /// </summary>
     /// <param name="alpha"></param>
     /// <returns></returns>
-    public readonly Vec6w Divide(double alpha) => new(
-        SaturateCast.ToUInt16(Item0 / alpha),
-        SaturateCast.ToUInt16(Item1 / alpha),
-        SaturateCast.ToUInt16(Item2 / alpha),
-        SaturateCast.ToUInt16(Item3 / alpha),
-        SaturateCast.ToUInt16(Item4 / alpha),
-        SaturateCast.ToUInt16(Item5 / alpha));
+    public readonly Vec6w Divide(double alpha) => Multiply(1.0 / alpha);
 
 #pragma warning disable 1591
     public static Vec6w operator +(Vec6w a, Vec6w b) => a.Add(b);
