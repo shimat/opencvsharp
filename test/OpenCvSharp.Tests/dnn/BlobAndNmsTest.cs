@@ -141,5 +141,8 @@ public class BlobAndNmsTest : TestBase
         // not with a P/Invoke EntryPointNotFoundException.
         var garbage = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
         Assert.ThrowsAny<OpenCVException>(() => Cv2.Dnn.ReadNetFromTFLite(garbage));
+        using var stream = new System.IO.MemoryStream(garbage);
+        Assert.ThrowsAny<OpenCVException>(() => Cv2.Dnn.ReadNetFromTFLite(stream));
+        Assert.Equal(stream.Length, stream.Position);
     }
 }

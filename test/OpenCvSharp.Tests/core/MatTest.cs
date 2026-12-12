@@ -740,9 +740,7 @@ public class MatTest : TestBase
     [Fact]
     public void GetArrayFailure()
     {
-        var data = new byte[] { 0, 128, 255, 1 };
-
-        using var mat = Mat.FromPixelData(2, 2, MatType.CV_64FC4, data);
+        using var mat = new Mat(2, 2, MatType.CV_64FC4);
         Assert.Throws<OpenCvSharpException>(() =>
         {
             mat.GetArray(out byte[] _);
@@ -1275,6 +1273,36 @@ public class MatTest : TestBase
     /// <summary>
     /// https://github.com/shimat/opencvsharp/issues/684
     /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FromStreamReadsRemainingSegment(bool publiclyVisible)
+    {
+        using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
+        Cv2.ImEncode(".png", image, out var png);
+        var bytes = new byte[png.Length + 10];
+        png.CopyTo(bytes, 7);
+        using var stream = new System.IO.MemoryStream(bytes, 3, png.Length + 4, false, publiclyVisible);
+        stream.Position = 4;
+
+        using var decoded = Mat.FromStream(stream, ImreadModes.Unchanged);
+
+        Assert.Equal(stream.Length, stream.Position);
+        Assert.Equal(image.Size(), decoded.Size());
+        Assert.Equal((byte)42, decoded.At<byte>(1, 2));
+        Assert.Throws<ArgumentException>(() => Mat.FromStream(stream, ImreadModes.Unchanged));
+    }
+
+    [Fact]
+    public void EncodeWritesOnlyTheEncodedBytes()
+    {
+        using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
+        var expected = image.ToBytes();
+        using var stream = new System.IO.MemoryStream();
+        Assert.True(Cv2.ImEncode(".png", image, stream));
+        Assert.Equal(expected, stream.ToArray());
+    }
+
     [Fact]
     public void TestStreamWriting()
     {

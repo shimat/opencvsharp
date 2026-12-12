@@ -75,7 +75,7 @@ public static partial class Cv2
         public static Net? ReadNetFromONNX(Stream onnxFileStream, EngineType engine = EngineType.Auto)
         {
             ArgumentNullException.ThrowIfNull(onnxFileStream);
-            return ReadNetFromONNX(StreamToArray(onnxFileStream), engine);
+            return ReadNetFromONNX(StreamBuffer.ReadRemaining(onnxFileStream), engine);
         }
 
         /// <summary>
@@ -124,7 +124,7 @@ public static partial class Cv2
         public static Net? ReadNetFromTFLite(Stream bufferModelStream, EngineType engine = EngineType.Auto)
         {
             ArgumentNullException.ThrowIfNull(bufferModelStream);
-            return Net.ReadNetFromTFLite(StreamToArray(bufferModelStream), engine);
+            return Net.ReadNetFromTFLite(StreamBuffer.ReadRemaining(bufferModelStream), engine);
         }
 
         /// <summary>
@@ -511,16 +511,6 @@ public static partial class Cv2
         {
             NativeMethods.HandleException(
                 NativeMethods.dnn_enableModelDiagnostics(isDiagnosticsMode ? 1 : 0));
-        }
-
-        private static byte[] StreamToArray(Stream stream)
-        {
-            if (!stream.CanRead) 
-                throw new ArgumentException("Unreadable stream", nameof(stream));
-            using var memoryStream = new MemoryStream();
-            stream.CopyTo(memoryStream);
-            byte[] byteBlob = memoryStream.ToArray();
-            return byteBlob;
         }
     }
 }

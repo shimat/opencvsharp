@@ -231,29 +231,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
 #pragma warning disable CA1000
     public static Mat<TElem> FromPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
 #pragma warning restore CA1000
-    {
-        ArgumentNullException.ThrowIfNull(sizes);
-        if (data == IntPtr.Zero)
-            throw new ArgumentNullException(nameof(data));
-#pragma warning disable CA1508
-        var sizesArray = sizes as int[] ?? sizes.ToArray();
-#pragma warning restore CA1508
-        var type = GetMatType();
-
-        IntPtr p;
-        if (steps is null)
-        {
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray, type, data, IntPtr.Zero, out p));
-        }
-        else
-        {
-            var stepsArray = steps.Select(s => new IntPtr(s)).ToArray();
-            NativeMethods.HandleException(
-                NativeMethods.core_Mat_new9(sizesArray.Length, sizesArray, type, data, stepsArray, out p));
-        }
-        return new Mat<TElem>(p);
-    }
+        => new(CreatePixelHeader(sizes, GetMatType(), data, steps));
 
     /// <summary>
     /// constructor for matrix headers pointing to user-allocated data
@@ -269,6 +247,54 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         : base(sizes, GetMatType(), data, steps)
     {
     }
+
+#pragma warning disable CA1000
+    /// <summary>
+    /// Copies a 2-D pixel buffer into independent, contiguous OpenCV storage.
+    /// The array is pinned only during the copy and can be reused immediately afterwards.
+    /// </summary>
+    /// <param name="rows">Positive number of rows.</param>
+    /// <param name="cols">Positive number of columns.</param>
+    /// <param name="data">Pinnable array containing raw pixel bytes in the specified layout.</param>
+    /// <param name="step">Source row stride in bytes, or zero for tightly packed rows.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(int rows, int cols, Array data, long step = 0)
+        => new(CopyPixelBuffer(CopyLayout(rows, cols, step), GetMatType(), data));
+
+    /// <summary>
+    /// Copies a 2-D pixel buffer into independent, contiguous OpenCV storage.
+    /// The caller owns the buffer and must keep it readable until this method returns.
+    /// </summary>
+    /// <param name="rows">Number of rows.</param>
+    /// <param name="cols">Number of columns.</param>
+    /// <param name="data">Address of the first pixel. The caller must supply enough bytes for the specified layout.</param>
+    /// <param name="step">Source row stride in bytes, or zero for tightly packed rows.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(int rows, int cols, IntPtr data, long step = 0)
+        => new(CopyPixelBuffer(CopyLayout(rows, cols, step), GetMatType(), data));
+
+    /// <summary>
+    /// Copies an N-dimensional pixel buffer into independent, contiguous OpenCV storage.
+    /// The array is pinned only during the copy and can be reused immediately afterwards.
+    /// </summary>
+    /// <param name="sizes">Positive size of each dimension, or an empty sequence for a scalar.</param>
+    /// <param name="data">Pinnable array containing raw pixel bytes in the specified layout.</param>
+    /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(IEnumerable<int> sizes, Array data, IEnumerable<long>? steps = null)
+        => new(CopyPixelBuffer(CopyLayout(sizes, steps), GetMatType(), data));
+
+    /// <summary>
+    /// Copies an N-dimensional pixel buffer into independent, contiguous OpenCV storage.
+    /// The caller owns the buffer and must keep it readable until this method returns.
+    /// </summary>
+    /// <param name="sizes">Positive size of each dimension, or an empty sequence for a scalar.</param>
+    /// <param name="data">Address of the first pixel. The caller must supply enough bytes for the specified layout.</param>
+    /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
+    /// <returns>A copy of the pixels without padding or format conversion.</returns>
+    public static Mat<TElem> CopyFromPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
+        => new(CopyPixelBuffer(CopyLayout(sizes, steps), GetMatType(), data));
+#pragma warning restore CA1000
 
     /// <summary>
     /// constructs n-dimensional matrix
@@ -526,9 +552,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public Mat<TElem> Reshape(int rows)
     {
-#pragma warning disable CA2000 
-        var result = base.Reshape(0, rows);
-#pragma warning restore CA2000 
+        using var result = base.Reshape(0, rows);
         return Wrap(result);
     }
 
@@ -539,9 +563,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public Mat<TElem> Reshape(int[] newDims)
     {
-#pragma warning disable CA2000 
-        var result = base.Reshape(0, newDims);
-#pragma warning restore CA2000
+        using var result = base.Reshape(0, newDims);
         return Wrap(result);
     }
 
@@ -571,9 +593,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public new Mat<TElem> SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
     {
-#pragma warning disable CA2000 
-        var result = base.SubMat(rowStart, rowEnd, colStart, colEnd);
-#pragma warning restore CA2000 
+        using var result = base.SubMat(rowStart, rowEnd, colStart, colEnd);
         return Wrap(result);
     }
 
@@ -607,9 +627,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public new Mat<TElem> SubMat(Range[] ranges)
     {
-#pragma warning disable CA2000 
-        var result = base.SubMat(ranges);
-#pragma warning restore CA2000 
+        using var result = base.SubMat(ranges);
         return Wrap(result);
     }
 

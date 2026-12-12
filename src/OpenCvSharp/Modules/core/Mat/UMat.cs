@@ -16,6 +16,28 @@ public class UMat : CvObject
 {
     #region Init & Disposal
 
+    private Mat.HeaderPin? headerPin;
+    private Mat.ArrayPinningLifetime? Pin => headerPin?.Lifetime;
+
+    // Identity only. Never dereference this address or map a device buffer to compare it.
+    private IntPtr hostDataStart;
+
+    internal UMat(IntPtr header, Mat.ArrayPinningLifetime? pin, IntPtr hostDataStart) : this(header)
+    {
+        this.hostDataStart = hostDataStart;
+        Mat.HeaderPin.Set(ref headerPin, Handle, pin);
+    }
+
+    private UMat CreateView(IntPtr header) => new(header, Pin, hostDataStart);
+
+    private void ShareBacking(UMat source)
+    {
+        // A borrowed Mat can have produced a second UMat over the same host allocation.
+        if (source.Pin is not null || hostDataStart == IntPtr.Zero || hostDataStart != source.hostDataStart)
+            Mat.HeaderPin.Set(ref headerPin, Handle, source.Pin);
+        hostDataStart = source.hostDataStart;
+    }
+
     /// <summary>
     /// typeof(T) -> MatType
     /// </summary>
@@ -75,6 +97,7 @@ public class UMat : CvObject
         if (p == IntPtr.Zero)
             throw new OpenCvSharpException("imread failed.");
         InitSafeHandle(p);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -161,6 +184,7 @@ public class UMat : CvObject
         NativeMethods.HandleException(NativeMethods.core_UMat_new7(m.ptr, rowRange, colRange, (int)usageFlags, out var p));
         GC.KeepAlive(m);
         InitSafeHandle(p);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -176,14 +200,15 @@ public class UMat : CvObject
     {
         ArgumentNullException.ThrowIfNull(m);
         ArgumentNullException.ThrowIfNull(ranges);
-        if (ranges.Length == 0)
-            throw new ArgumentException("empty ranges", nameof(ranges));
         m.ThrowIfDisposed();
+        if (ranges.Length == 0 || ranges.Length != m.Dims)
+            throw new ArgumentException("Expected one range per dimension.", nameof(ranges));
 
         NativeMethods.HandleException(
             NativeMethods.core_UMat_new9(m.ptr, ranges, out var p));
         GC.KeepAlive(m);
         InitSafeHandle(p);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -204,6 +229,7 @@ public class UMat : CvObject
             NativeMethods.core_UMat_new8(m.ptr, roi, out var p));
         GC.KeepAlive(m);
         InitSafeHandle(p);
+        ShareBacking(m);
     }
 
     /// <summary>
@@ -541,9 +567,10 @@ public class UMat : CvObject
     public Mat GetMat(AccessFlag accessFlags)
     {
         ThrowIfDisposed();
+        using var mapping = Pin is { } pin ? new Mat.ArrayPinningLifetime(pin, CvPtr) : null;
         NativeMethods.HandleException(
             NativeMethods.core_UMat_getMat(Handle, (int)accessFlags, out var matPtr));
-        return new Mat(matPtr);
+        return new Mat(matPtr, mapping);
     }
 
     /// <summary>
@@ -556,7 +583,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_col(Handle, x, out var matPtr));
-        return new UMat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -570,7 +597,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_colRange(Handle, startCol, endCol, out var matPtr));
-        return new UMat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -604,7 +631,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_row(Handle, y, out var matPtr));
-        return new UMat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -618,7 +645,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_rowRange(Handle, startRow, endRow, out var matPtr));
-        return new UMat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -652,8 +679,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_diag(Handle, (int)d, out var ret));
-        var retVal = new UMat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -742,8 +768,12 @@ public class UMat : CvObject
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
 
+        m.ThrowIfDisposed();
+        var depth = type?.Value ?? -1;
         NativeMethods.HandleException(
-            NativeMethods.core_UMat_assignTo(Handle, m.CvPtr, type?.Value ?? -1));
+            NativeMethods.core_UMat_assignTo(Handle, m.CvPtr, depth));
+        if (depth < 0 && !ReferenceEquals(this, m))
+            m.ShareBacking(this);
 
         GC.KeepAlive(m);
     }
@@ -793,9 +823,7 @@ public class UMat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_UMat_reshape1(Handle, cn, rows, out var ret));
-
-        var retVal = new UMat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -812,9 +840,7 @@ public class UMat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_UMat_reshape2(Handle, cn, newDims.Length, newDims, out var ret));
-
-        var retVal = new UMat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -947,8 +973,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_adjustROI(Handle, dtop, dbottom, dleft, dright, out var ret));
-        var retVal = new UMat(ret);
-        return retVal;
+        return CreateView(ret);
     }
     // ReSharper restore IdentifierTypo
 
@@ -970,8 +995,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_UMat_subMat1(Handle, rowStart, rowEnd, colStart, colEnd, out var ret));
-        var retVal = new UMat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -1020,15 +1044,13 @@ public class UMat : CvObject
     public UMat SubMat(Range[] ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
-        if (ranges.Length == 0)
-            throw new ArgumentException("empty ranges", nameof(ranges));
-
         ThrowIfDisposed();
+        if (ranges.Length == 0 || ranges.Length != Dims)
+            throw new ArgumentException("Expected one range per dimension.", nameof(ranges));
 
         NativeMethods.HandleException(
             NativeMethods.core_UMat_subMat2(Handle, ranges.Length, ranges, out var ret));
-        var retVal = new UMat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>

@@ -9,6 +9,7 @@
     <File Path=".editorconfig" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/OpenCvSharp.TensorExtensions/OpenCvSharp.TensorExtensions.csproj" />
     <Project Path="src/OpenCvSharp.AvaloniaExtensions/OpenCvSharp.AvaloniaExtensions.csproj" />
     <Project Path="src/OpenCvSharp.GdipExtensions/OpenCvSharp.GdipExtensions.csproj" />
     <Project Path="src/OpenCvSharp.WpfExtensions/OpenCvSharp.WpfExtensions.csproj" />
