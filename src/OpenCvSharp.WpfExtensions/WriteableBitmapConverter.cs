@@ -147,6 +147,10 @@ public static class WriteableBitmapConverter
         return src;
     }
 
+    // Indexed2/4 store palette indices. Preserve the existing 0/255 convention for 1bpp.
+    internal static bool IsPackedIndex(PixelFormat format)
+        => format == PixelFormats.Indexed2 || format == PixelFormats.Indexed4;
+
     #region ToWriteableBitmap
 
     /// <summary>
@@ -229,51 +233,57 @@ public static class WriteableBitmapConverter
             throw new ArgumentException("channels of dst != channels of PixelFormat", nameof(dst));
         }
 
-        // 1bpp requires manual bit-packing, so copy it by hand
-        if (bpp == 1)
+        if (bpp < 8)
         {
-            if (src.IsSubmatrix())
-                throw new NotImplementedException("submatrix not supported");
-
-            int srcStep = (int)src.Step();
-
-            // Transfer manually
-            int stride = w / 8 + 1;
-            if (stride < 2)
-                stride = 2;
-
-            byte[] pixels = new byte[h * stride];
-
-            unsafe
+            if (src.ElemSize() != 1)
+                throw new ArgumentException("Packed pixels require a byte per sample.", nameof(src));
+            int stride = checked((w * bpp + 7) / 8);
+            var pixels = new byte[checked(h * stride)];
+            int mask = (1 << bpp) - 1;
+            bool indexed = IsPackedIndex(dst.Format);
+            var rows = src.AsRows<byte>();
+            for (int y = 0; y < h; y++)
             {
-                byte* pSrc = (byte*)(src.Data);
-                for (int x = 0, y = 0; y < h; y++)
+                var row = rows[y];
+                for (int x = 0; x < w; x++)
                 {
-                    int offset = y * stride;
-                    for (int bytePos = 0; bytePos < stride; bytePos++)
-                    {
-                        if (x < w)
-                        {
-                            byte b = 0;
-                            // Check whether each of the next 8 pixels' bits is set, and pack them into one byte
-                            for (int i = 0; i < 8; i++)
-                            {
-                                b <<= 1;
-                                if (x < w && pSrc[srcStep * y + x] != 0)
-                                {
-                                    b |= 1;
-                                }
-                                x++;
-                            }
-                            pixels[offset + bytePos] = b;
-                        }
-                    }
-                    x = 0;
+                    int sample = row[x];
+                    if (indexed && sample > mask)
+                        throw new ArgumentException("Palette index exceeds the pixel bit depth.", nameof(src));
+                    if (!indexed)
+                        sample = bpp == 1 ? Math.Min(sample, 1) : (sample * mask + 127) / 255;
+                    int bit = x * bpp;
+                    pixels[y * stride + bit / 8] |= (byte)(sample << (8 - bpp - bit % 8));
                 }
             }
             dst.WritePixels(new Int32Rect(0, 0, w, h), pixels, stride, 0);
+            GC.KeepAlive(src);
             return;
         }
+
+        if (dst.Format == PixelFormats.Rgb128Float)
+        {
+            if (src.Type() != MatType.CV_32FC3)
+                throw new ArgumentException("Rgb128Float requires CV_32FC3.", nameof(src));
+            var pixels = new float[checked(w * 4)];
+            var rows = src.AsRows<float>();
+            for (int y = 0; y < h; y++)
+            {
+                var row = rows[y];
+                for (int x = 0; x < w; x++)
+                {
+                    pixels[4 * x] = row[3 * x + 2];
+                    pixels[4 * x + 1] = row[3 * x + 1];
+                    pixels[4 * x + 2] = row[3 * x];
+                }
+                dst.WritePixels(new Int32Rect(0, y, w, 1), pixels, checked(w * 16), 0);
+            }
+            GC.KeepAlive(src);
+            return;
+        }
+
+        if (bpp != src.ElemSize() * 8)
+            throw new ArgumentException("Pixel size does not match the source Mat.", nameof(src));
 
         try
         {
@@ -324,55 +334,13 @@ public static class WriteableBitmapConverter
         //if (dst.Depth != BitDepth.U8)
         //    throw new ArgumentException("bit depth of dst must be BitDepth.U8", "dst");
 
-        int w = src.PixelWidth;
-        int h = src.PixelHeight;
-        int bpp = src.Format.BitsPerPixel;
-        int channels = GetOptimumChannels(src.Format);
-        if (dst.Channels() != channels)
-            throw new ArgumentException("nChannels of dst is invalid", nameof(dst));
-
-        // 1bpp is bit-packed, so unpack it by hand
-        if (bpp == 1)
+        if (src.Format.BitsPerPixel < 8 || src.Format == PixelFormats.Rgb128Float)
         {
-            int widthStep = (int)dst.Step();
-            // Each element holds data for 8 horizontal pixels
-            int stride = (w / 8) + 1;
-            byte[] pixels = new byte[h * stride];
-            src.CopyPixels(pixels, stride, 0);
-
-            unsafe
-            {
-                byte* p = (byte*)dst.Data.ToPointer();
-                int x = 0;
-                for (int y = 0; y < h; y++)
-                {
-                    int offset = y * stride;
-                    // Inspect each byte of this row
-                    for (int bytePos = 0; bytePos < stride; bytePos++)
-                    {
-                        if (x < w)
-                        {
-                            // Extract each of the 8 bits from the byte at the current position
-                            byte b = pixels[offset + bytePos];
-                            for (int i = 0; i < 8; i++)
-                            {
-                                if (x >= w)
-                                {
-                                    break;
-                                }
-                                // IplImage is 8bit/pixel
-                                p[widthStep * y + x] = ((b & 0x80) == 0x80) ? (byte)255 : (byte)0;
-                                b <<= 1;
-                                x++;
-                            }
-                        }
-                    }
-                    // Move to the next row
-                    x = 0;
-                }
-            }
+            BitmapSourceConverter.ToMat(src, dst);
             return;
         }
+        if (dst.Channels() != GetOptimumChannels(src.Format) || dst.ElemSize() * 8 != src.Format.BitsPerPixel)
+            throw new ArgumentException("Pixel size or channel count does not match the destination Mat.", nameof(dst));
 
         // For 8bpp and above, read directly from the WriteableBitmap's buffer and copy
         try
