@@ -5,6 +5,25 @@ namespace OpenCvSharp.Tests.Core;
 
 public class MatTensorTest
 {
+    [Theory]
+    [InlineData(2, 3, 1)]
+    [InlineData(1, 3, 3)]
+    [InlineData(2, 1, 3)]
+    [InlineData(1, 1, 1)]
+    public void SingletonAxesHaveZeroStride(int rows, int cols, int channels)
+    {
+        using var mat = new Mat(rows, cols, MatType.CV_32FC(channels), Scalar.All(0));
+        mat.WithTensorSpan<float>(tensor =>
+        {
+            Assert.Equal(new nint[] { rows, cols, channels }, tensor.Lengths.ToArray());
+            for (var i = 0; i < tensor.Lengths.Length; i++)
+                Assert.Equal(tensor.Lengths[i] == 1, tensor.Strides[i] == 0);
+
+            tensor[stackalloc nint[] { rows - 1, cols - 1, channels - 1 }] = 42;
+        });
+        Assert.Equal(42f, mat.AsSpan<float>()[^1]);
+    }
+
     [Fact]
     public void TensorWritesThroughStridedRoi()
     {

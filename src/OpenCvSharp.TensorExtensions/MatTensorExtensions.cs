@@ -37,14 +37,14 @@ public static class MatTensorExtensions
         Span<nint> lengths = stackalloc nint[dims + 1];
         Span<nint> strides = stackalloc nint[dims + 1];
         lengths[dims] = mat.Channels();
-        strides[dims] = 1;
+        strides[dims] = lengths[dims] == 1 ? 0 : 1;
         nint extent = lengths[dims];
         checked
         {
             for (var i = 0; i < dims; i++)
             {
                 lengths[i] = mat.Size(i);
-                strides[i] = (nint)mat.Step1(i);
+                strides[i] = lengths[i] == 1 ? 0 : (nint)mat.Step1(i);
                 extent += (lengths[i] - 1) * strides[i];
             }
         }
