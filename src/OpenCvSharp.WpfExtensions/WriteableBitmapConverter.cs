@@ -10,6 +10,40 @@ namespace OpenCvSharp.WpfExtensions;
 /// </summary>
 public static class WriteableBitmapConverter
 {
+    /// <summary>
+    /// Borrows the locked Gray8, Bgr24 or Bgra32 pixels for synchronous, in-place operations.
+    /// Do not retain the Mat, derived views or pointers after the callback, or change its shape or type.
+    /// Clone the Mat inside the callback if an independent result is needed.
+    /// </summary>
+    public static void WithMat(this WriteableBitmap bitmap, Action<Mat> action)
+    {
+        ArgumentNullException.ThrowIfNull(bitmap);
+        ArgumentNullException.ThrowIfNull(action);
+        var type = bitmap.Format == PixelFormats.Gray8 ? MatType.CV_8UC1 :
+            bitmap.Format == PixelFormats.Bgr24 ? MatType.CV_8UC3 :
+            bitmap.Format == PixelFormats.Bgra32 ? MatType.CV_8UC4 :
+            throw new NotSupportedException("WithMat requires Gray8, Bgr24 or Bgra32.");
+
+        bitmap.Lock();
+        try
+        {
+            using var view = Mat.FromPixelData(bitmap.PixelHeight, bitmap.PixelWidth, type,
+                bitmap.BackBuffer, bitmap.BackBufferStride);
+            try
+            {
+                action(view);
+            }
+            finally
+            {
+                bitmap.AddDirtyRect(new Int32Rect(0, 0, bitmap.PixelWidth, bitmap.PixelHeight));
+            }
+        }
+        finally
+        {
+            bitmap.Unlock();
+        }
+    }
+
     private static readonly Dictionary<PixelFormat, int> optimumChannels;
     private static readonly Dictionary<PixelFormat, MatType> optimumTypes;
 

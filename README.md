@@ -150,6 +150,14 @@ This profile is used by:
 - `OpenCvSharp5.official.runtime.linux-x64.slim`
 - `OpenCvSharp5.official.runtime.linux-arm64.slim`
 
+## Working with shared buffers
+
+`Mat.FromStream` and the ONNX and TFLite stream readers borrow the remaining bytes of a plain `MemoryStream` with a publicly visible buffer. Other streams are buffered. Use `Cv2.ImEncode(".png", image, outputStream)` or `image.WriteToStream(outputStream)` to write encoded bytes without creating an intermediate managed array in OpenCvSharp.
+
+For a writable tensor view, install `OpenCvSharp5.TensorExtensions` and import `OpenCvSharp.TensorExtensions`. For example, `image.WithTensorSpan<byte>(pixels => pixels[stackalloc nint[] { 0, 0, 0 }] = 255);` changes the first channel of the first pixel in an 8-bit unsigned image. The final axis holds channels, including for grayscale images. Do not dispose or reallocate the Mat during the callback.
+
+WPF and Avalonia extensions provide `bitmap.WithMat(view => view.SetTo(Scalar.All(0)))` for synchronous edits to a locked WriteableBitmap. WPF supports Gray8, Bgr24 and Bgra32. Avalonia supports Bgra8888. Use only in-place operations and clone any data you need to keep before the callback returns. Never retain a borrowed view, ROI or pointer.
+
 ## Usage
 For step-by-step guides, package selection, and troubleshooting, see the **[OpenCvSharp documentation](https://shimat.github.io/opencvsharp/)**. More complete programs are available in the **[samples repository](https://github.com/shimat/opencvsharp_samples/)**.
 
@@ -212,6 +220,7 @@ https://shimat.github.io/opencvsharp/
 |**[OpenCvSharp5](https://www.nuget.org/packages/OpenCvSharp5/)**| OpenCvSharp core libraries |
 |**[OpenCvSharp5.GdipExtensions](https://www.nuget.org/packages/OpenCvSharp5.GdipExtensions/)**| GDI+ (System.Drawing) Extensions |
 |**[OpenCvSharp5.WpfExtensions](https://www.nuget.org/packages/OpenCvSharp5.WpfExtensions/)**| WPF Extensions |
+|**OpenCvSharp5.TensorExtensions**| Strided tensor views of Mat data (cross-platform) |
 |**[OpenCvSharp5.AvaloniaExtensions](https://www.nuget.org/packages/OpenCvSharp5.AvaloniaExtensions/)**| Avalonia Extensions (cross-platform) |
 |**[OpenCvSharp5.Windows](https://www.nuget.org/packages/OpenCvSharp5.Windows/)**| All-in-one package for Windows |
 |**[OpenCvSharp5.Windows.Slim](https://www.nuget.org/packages/OpenCvSharp5.Windows.Slim/)**| All-in-one slim package for Windows |

@@ -504,22 +504,8 @@ public partial class Mat : CvObject
         if (stream.Length > int.MaxValue)
             throw new ArgumentException("Not supported stream (too long)");
 
-        // Derived streams may customize CopyTo or transform the bytes they expose.
-        if (stream.GetType() == typeof(MemoryStream) &&
-            ((MemoryStream)stream).TryGetBuffer(out var buffer) &&
-            stream.Position < buffer.Count)
-        {
-            var remaining = buffer.AsSpan((int)stream.Position);
-            stream.Position = buffer.Count;
-            return ImDecode(remaining, mode);
-        }
-
-        using var memoryStream = new MemoryStream();
-        stream.CopyTo(memoryStream);
-        if (memoryStream.Length == 0)
-            return ImDecode(Array.Empty<byte>(), mode);
-
-        return ImDecode(memoryStream.GetBuffer().AsSpan(0, (int)memoryStream.Length), mode);
+        var data = StreamBuffer.ReadRemaining(stream);
+        return data.IsEmpty ? ImDecode(Array.Empty<byte>(), mode) : ImDecode(data, mode);
     }
 
     /// <summary>
@@ -3358,8 +3344,7 @@ public partial class Mat : CvObject
     public void WriteToStream(Stream stream, string ext = ".png", ImageEncodingParam[]? prms = null)
     {
         ArgumentNullException.ThrowIfNull(stream);
-        var imageBytes = ToBytes(ext, prms);
-        stream.Write(imageBytes, 0, imageBytes.Length);
+        Cv2.ImEncode(ext, this, stream, prms);
     }
 
     #endregion

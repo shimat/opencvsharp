@@ -1296,6 +1296,16 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void EncodeWritesOnlyTheEncodedBytes()
+    {
+        using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
+        var expected = image.ToBytes();
+        using var stream = new System.IO.MemoryStream();
+        Assert.True(Cv2.ImEncode(".png", image, stream));
+        Assert.Equal(expected, stream.ToArray());
+    }
+
+    [Fact]
     public void TestStreamWriting()
     {
         using var m = new Mat(new Size(87, 92), MatType.CV_8UC1);

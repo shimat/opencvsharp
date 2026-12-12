@@ -447,15 +447,38 @@ static partial class Cv2
     /// <param name="prms">Format-specific parameters.</param>
     public static bool ImEncode(string ext, InputArray img, out byte[] buf, ImageEncodingParam[]? prms = null)
     {
+        using var encoded = new StdVector<byte>();
+        var success = EncodeImage(ext, img, encoded, prms);
+        buf = encoded.ToArray();
+        return success;
+    }
+
+    /// <summary>
+    /// Encodes an image at the current stream position and leaves the stream open.
+    /// Returns false without writing if the encoder fails.
+    /// </summary>
+    public static unsafe bool ImEncode(string ext, InputArray img, Stream stream, ImageEncodingParam[]? prms = null)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        using var encoded = new StdVector<byte>();
+        if (!EncodeImage(ext, img, encoded, prms))
+            return false;
+
+        var length = encoded.Size;
+        if (length > 0)
+            stream.Write(new ReadOnlySpan<byte>(encoded.ElemPtr.ToPointer(), length));
+        return true;
+    }
+
+    private static bool EncodeImage(string ext, InputArray img, StdVector<byte> bufVec, ImageEncodingParam[]? prms)
+    {
         if (string.IsNullOrEmpty(ext))
             throw new ArgumentNullException(nameof(ext));
         var rawPrms = prms is { Length: > 0 } ? ToParamsArray(prms) : [];
 
-        using var bufVec = new StdVector<byte>();
         NativeMethods.HandleException(
             NativeMethods.imgcodecs_imencode_vector(ext, img.Proxy, bufVec.CvPtr, rawPrms, rawPrms.Length, out var ret));
         GC.KeepAlive(img.Source);
-        buf = bufVec.ToArray();
         return ret != 0;
     }
 
