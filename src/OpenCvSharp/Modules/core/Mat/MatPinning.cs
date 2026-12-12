@@ -13,7 +13,7 @@ public partial class Mat
         if (steps is null)
             return null;
         var strides = steps.Select(s => checked((nint)s)).ToArray();
-        if (strides.Length != shape.Length - 1)
+        if (strides.Length != Math.Max(0, shape.Length - 1))
             throw new ArgumentException("Expected one step per dimension except the last.", nameof(steps));
         return strides;
     }
@@ -21,8 +21,6 @@ public partial class Mat
     // The final row needs only its pixels, even when earlier rows have trailing padding.
     private static long RequiredBytes(ReadOnlySpan<int> sizes, MatType type, ReadOnlySpan<nint> steps)
     {
-        if (sizes.IsEmpty)
-            throw new ArgumentException("Expected at least one dimension.", nameof(sizes));
         var channelBytes = type.Depth switch
         {
             MatType.CV_8U or MatType.CV_8S or MatType.CV_Bool or MatType.CV_8F_E4M3FN or MatType.CV_8F_E4M3FNUZ => 1,
@@ -32,10 +30,17 @@ public partial class Mat
             _ => throw new ArgumentOutOfRangeException(nameof(type)),
         };
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(type.Channels, nameof(type));
+
+        foreach (var size in sizes)
+            ArgumentOutOfRangeException.ThrowIfNegative(size, nameof(sizes));
+
+        // A scalar has one element. A zero extent means no pixels, but explicit steps still need validation.
+        if (steps.IsEmpty && sizes.Contains(0))
+            return 0;
+
         long bytes = checked(channelBytes * type.Channels);
         for (var i = sizes.Length - 1; i >= 0; i--)
         {
-            ArgumentOutOfRangeException.ThrowIfNegative(sizes[i], nameof(sizes));
             long stride = i < steps.Length ? steps[i] : bytes;
             if (stride < bytes || stride % channelBytes != 0)
                 throw new ArgumentException("Steps must fit the inner dimensions and align to the channel size.", nameof(steps));
