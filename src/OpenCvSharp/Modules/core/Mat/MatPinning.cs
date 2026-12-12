@@ -6,10 +6,13 @@ public partial class Mat
 {
     private ArrayPinningLifetime? pinLifetime;
 
+    private Mat CreateView(IntPtr header) => new Mat(header) { pinLifetime = pinLifetime?.Ref() };
+
     /// <inheritdoc/>
     protected override void DisposeManaged()
     {
         pinLifetime?.Dispose();
+        pinLifetime = null;
         // Keep the view's owner (if any) alive until this view is disposed.
         GC.KeepAlive(viewOwner);
         base.DisposeManaged();
@@ -21,7 +24,7 @@ public partial class Mat
     private sealed class ArrayPinningLifetime : IDisposable
     {
         private GCHandle handle;
-        private int refCount;
+        private int refCount = 1;
 
         /// <summary>
         /// Creates an instance of the <see cref="ArrayPinningLifetime"/> class.
