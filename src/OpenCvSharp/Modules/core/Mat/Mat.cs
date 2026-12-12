@@ -88,10 +88,10 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_new12(m.ptr, out var p));
-        pinLifetime = m.pinLifetime?.Ref();
         if (p == IntPtr.Zero)
             throw new OpenCvSharpException("imread failed.");
         InitSafeHandle(p);
+        HeaderPin.Set(ref headerPin, Handle, m.Pin);
     }
 
     /// <summary>
@@ -191,6 +191,7 @@ public partial class Mat : CvObject
         else
             NativeMethods.HandleException(NativeMethods.core_Mat_new5(m.ptr, rowRange, out p));
         InitSafeHandle(p);
+        HeaderPin.Set(ref headerPin, Handle, m.Pin);
         GC.KeepAlive(m);
     }
 
@@ -214,6 +215,7 @@ public partial class Mat : CvObject
         NativeMethods.HandleException(
             NativeMethods.core_Mat_new6(m.ptr, ranges, out var p));
         InitSafeHandle(p);
+        HeaderPin.Set(ref headerPin, Handle, m.Pin);
         GC.KeepAlive(m);
     }
 
@@ -234,6 +236,7 @@ public partial class Mat : CvObject
         NativeMethods.HandleException(
             NativeMethods.core_Mat_new7(m.ptr, roi, out var p));
         InitSafeHandle(p);
+        HeaderPin.Set(ref headerPin, Handle, m.Pin);
         GC.KeepAlive(m);
     }
 
@@ -295,11 +298,12 @@ public partial class Mat : CvObject
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
     protected Mat(int rows, int cols, MatType type, Array data, long step = 0)
     {
-        pinLifetime = new ArrayPinningLifetime(data);
+        using var pinLifetime = new ArrayPinningLifetime(data);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_new8(rows, cols, type,
                 pinLifetime.DataPtr, new IntPtr(step), out var p));
         InitSafeHandle(p);
+        HeaderPin.Set(ref headerPin, Handle, pinLifetime);
     }
 
     /// <summary>
@@ -371,7 +375,7 @@ public partial class Mat : CvObject
         ArgumentNullException.ThrowIfNull(sizes);
         ArgumentNullException.ThrowIfNull(data);
 
-        pinLifetime = new ArrayPinningLifetime(data);
+        using var pinLifetime = new ArrayPinningLifetime(data);
 #pragma warning disable CA1508
         var sizesArray = sizes as int[] ?? sizes.ToArray();
 #pragma warning restore CA1508
@@ -390,6 +394,7 @@ public partial class Mat : CvObject
                     type, pinLifetime.DataPtr, stepsArray, out p));
         }
         InitSafeHandle(p);
+        HeaderPin.Set(ref headerPin, Handle, pinLifetime);
     }
 
     /// <summary>
@@ -1110,9 +1115,10 @@ public partial class Mat : CvObject
     public UMat GetUMat(AccessFlag accessFlags, UMatUsageFlags usageFlags)
     {
         ThrowIfDisposed();
+        var hostDataStart = DataStart;
         NativeMethods.HandleException(
             NativeMethods.core_Mat_getUMat(Handle, (int)accessFlags, (int)usageFlags, out var matPtr));
-        return new UMat(matPtr);
+        return new UMat(matPtr, Pin, hostDataStart);
     }
 
     /// <summary>
@@ -1125,7 +1131,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_col(Handle, x, out var matPtr));
-        return new Mat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -1139,7 +1145,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_colRange(Handle, startCol, endCol, out var matPtr));
-        return new Mat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -1171,7 +1177,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_row(Handle, y, out var matPtr));
-        return new Mat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -1185,7 +1191,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_rowRange(Handle, startRow, endRow, out var matPtr));
-        return new Mat(matPtr);
+        return CreateView(matPtr);
     }
 
     /// <summary>
@@ -1217,8 +1223,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_diag(Handle, (int)d, out var ret));
-        var retVal = new Mat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -1311,8 +1316,15 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
 
+        m.ThrowIfDisposed();
+        var depth = type?.Value ?? -1;
+        // A borrowed header can alias the destination without carrying its own pin.
+        var replacePin = depth < 0 && !ReferenceEquals(this, m) &&
+            (Pin is not null || (m.Pin is not null && DataStart != m.DataStart));
         NativeMethods.HandleException(
-            NativeMethods.core_Mat_assignTo(Handle, m.CvPtr, type?.Value ?? -1));
+            NativeMethods.core_Mat_assignTo(Handle, m.CvPtr, depth));
+        if (replacePin)
+            HeaderPin.Set(ref m.headerPin, m.Handle, Pin);
 
         GC.KeepAlive(m);
     }
@@ -1362,9 +1374,7 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reshape1(Handle, cn, rows, out var ret));
-
-        var retVal = new Mat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -1380,9 +1390,7 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reshape2(Handle, cn, newDims.Length, newDims, out var ret));
-
-        var retVal = new Mat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -1398,8 +1406,7 @@ public partial class Mat : CvObject
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reshapeMatShape(
                 Handle, cn, newShape.NativeDims, newShape.NativeSizes, (int)newShape.Layout, newShape.Channels, out var ret));
-
-        return new Mat(ret);
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -2044,8 +2051,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_adjustROI(Handle, dtop, dbottom, dleft, dright, out var ret));
-        var retVal = new Mat(ret);
-        return retVal;
+        return CreateView(ret);
     }
         
     /// <summary>
@@ -2066,11 +2072,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat1(Handle, rowStart, rowEnd, colStart, colEnd, out var ret));
-        var retVal = new Mat(ret);
-
-        // If this is a managed array, keep the array pinned as long as the Mat is alive
-        retVal.pinLifetime = pinLifetime?.Ref();
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>
@@ -2121,8 +2123,7 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat2(Handle, ranges.Length, ranges, out var ret));
-        var retVal = new Mat(ret);
-        return retVal;
+        return CreateView(ret);
     }
 
     /// <summary>

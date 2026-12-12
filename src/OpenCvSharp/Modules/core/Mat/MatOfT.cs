@@ -526,9 +526,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public Mat<TElem> Reshape(int rows)
     {
-#pragma warning disable CA2000 
-        var result = base.Reshape(0, rows);
-#pragma warning restore CA2000 
+        using var result = base.Reshape(0, rows);
         return Wrap(result);
     }
 
@@ -539,9 +537,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public Mat<TElem> Reshape(int[] newDims)
     {
-#pragma warning disable CA2000 
-        var result = base.Reshape(0, newDims);
-#pragma warning restore CA2000
+        using var result = base.Reshape(0, newDims);
         return Wrap(result);
     }
 
@@ -571,9 +567,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public new Mat<TElem> SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
     {
-#pragma warning disable CA2000 
-        var result = base.SubMat(rowStart, rowEnd, colStart, colEnd);
-#pragma warning restore CA2000 
+        using var result = base.SubMat(rowStart, rowEnd, colStart, colEnd);
         return Wrap(result);
     }
 
@@ -607,9 +601,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public new Mat<TElem> SubMat(Range[] ranges)
     {
-#pragma warning disable CA2000 
-        var result = base.SubMat(ranges);
-#pragma warning restore CA2000 
+        using var result = base.SubMat(ranges);
         return Wrap(result);
     }
 
