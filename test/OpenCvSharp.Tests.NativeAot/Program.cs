@@ -2,7 +2,8 @@
 // marshalling as the wasm E2E test (OpenCvSharp.Tests.Wasm/App.razor) - drawing, the ORB/OpenCL-probe
 // path, an ImEncode/ImDecode codec round trip, and the dnn module's native wrapper - but via
 // PublishAot=true (CoreCLR's ILCompiler) instead of Blazor wasm's Mono AOT compiler. Asserts and sets
-// the process exit code instead of rendering to a page, since this is a plain console app.
+// the process exit code instead of rendering to a page, since this is a plain console app. It also
+// covers trimming-sensitive managed code paths.
 using System.Globalization;
 using OpenCvSharp;
 
@@ -21,6 +22,18 @@ try
     using var mat = new Mat(256, 256, MatType.CV_8UC1, Scalar.All(0));
     Cv2.Rectangle(mat, new Rect(40, 40, 120, 120), Scalar.All(255), thickness: -1);
     Cv2.Circle(mat, new Point(180, 180), 30, Scalar.All(200), thickness: -1);
+
+    // Reach the Mat<byte>(Mat) constructor only through Cast so trimming has to preserve it.
+    using var typedMat = mat.Cast<Mat<byte>>();
+    if (typedMat[40, 40] != byte.MaxValue)
+        throw new InvalidOperationException("Mat.Cast<Mat<byte>>() did not preserve the drawn pixel");
+
+    if (mat.Get<byte>(40, 40) != byte.MaxValue)
+        throw new InvalidOperationException("Mat.Get<byte>() did not read the drawn pixel");
+
+    using var line = new LineIterator(mat, new Point(39, 40), new Point(41, 40));
+    if (!line.AsValues<byte>().SequenceEqual(new byte[] { 0, 255, 255 }))
+        throw new InvalidOperationException("LineIterator.AsValues<byte>() did not read the drawn pixels");
 
     using var orb = ORB.Create(500);
     using var descriptors = new Mat();

@@ -62,13 +62,6 @@
       "enabled": false
     },
     {
-      "description": "Update private SourceLink build tooling separately from framework-coupled dependencies",
-      "matchManagers": ["nuget"],
-      "matchPackageNames": ["Microsoft.SourceLink.GitHub"],
-      "groupName": "SourceLink",
-      "groupSlug": "sourcelink"
-    },
-    {
       "description": "Notify about stable OpenCV 5.x releases",
       "matchPackageNames": ["opencv/opencv"],
       "allowedVersions": "/^5\\./",
