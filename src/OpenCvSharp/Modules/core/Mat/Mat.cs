@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
@@ -1135,12 +1134,12 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="x">A 0-based column index.</param>
     /// <returns></returns>
-    public Mat Col(int x)
+    public virtual Mat Col(int x)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_col(Handle, x, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1149,12 +1148,12 @@ public partial class Mat : CvObject
     /// <param name="startCol">An inclusive 0-based start index of the column span.</param>
     /// <param name="endCol"> An exclusive 0-based ending index of the column span.</param>
     /// <returns></returns>
-    public Mat ColRange(int startCol, int endCol)
+    public virtual Mat ColRange(int startCol, int endCol)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_colRange(Handle, startCol, endCol, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1162,7 +1161,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat ColRange(Range range) 
+    public virtual Mat ColRange(Range range)
         => ColRange(range.Start, range.End);
 
     /// <summary>
@@ -1170,7 +1169,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat ColRange(System.Range range)
+    public virtual Mat ColRange(System.Range range)
     {
         var (colStart, colLength) = range.GetOffsetAndLength(Cols);
         return ColRange(colStart, colStart + colLength);
@@ -1181,12 +1180,12 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="y">A 0-based row index.</param>
     /// <returns></returns>
-    public Mat Row(int y)
+    public virtual Mat Row(int y)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_row(Handle, y, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1195,12 +1194,12 @@ public partial class Mat : CvObject
     /// <param name="startRow"></param>
     /// <param name="endRow"></param>
     /// <returns></returns>
-    public Mat RowRange(int startRow, int endRow)
+    public virtual Mat RowRange(int startRow, int endRow)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_rowRange(Handle, startRow, endRow, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1208,7 +1207,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat RowRange(Range range) 
+    public virtual Mat RowRange(Range range)
         => RowRange(range.Start, range.End);
 
     /// <summary>
@@ -1216,7 +1215,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat RowRange(System.Range range)
+    public virtual Mat RowRange(System.Range range)
     {
         var (rowStart, rowLength) = range.GetOffsetAndLength(Rows);
         return RowRange(rowStart, rowStart + rowLength);
@@ -1239,7 +1238,7 @@ public partial class Mat : CvObject
     /// Creates a full copy of the matrix.
     /// </summary>
     /// <returns></returns>
-    public Mat Clone()
+    public virtual Mat Clone()
     {
         ThrowIfDisposed();
             
@@ -1257,7 +1256,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="roi"></param>
     /// <returns></returns>
-    public Mat Clone(Rect roi)
+    public virtual Mat Clone(Rect roi)
     {
         using var part = new Mat(this, roi);
         return part.Clone();
@@ -1266,39 +1265,25 @@ public partial class Mat : CvObject
     /// <summary>
     /// Copies the matrix to another one.
     /// </summary>
-    /// <param name="m">Destination matrix. A typed Mat must match the source depth and channel count.</param>
+    /// <param name="m">Destination matrix. OpenCV may convert the depth for a fixed-type output.</param>
     /// <param name="mask">Operation mask. Its non-zero elements indicate which matrix elements need to be copied.</param>
-    /// <exception cref="OpenCvSharpException">The typed destination requires a different element type.</exception>
     public void CopyTo(OutputArray m, InputArray mask = default)
     {
         ThrowIfDisposed();
-        if (m.Source is Mat destination)
-            CheckDestination(destination, -1);
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_copyTo2(Handle, m.Proxy, mask.Proxy));
-
-        GC.KeepAlive(m.Source);
-        GC.KeepAlive(mask.Source);
+        Cv2.CopyTo(this, m, mask);
     }
 
     /// <summary>
     /// Copies the matrix to another one.
     /// </summary>
-    /// <param name="m">Destination matrix. A typed Mat must match the source depth and channel count.</param>
+    /// <param name="m">Destination matrix. OpenCV may convert the depth for a fixed-type output.</param>
     /// <param name="mask">Operation mask. Its non-zero elements indicate which matrix elements need to be copied.</param>
-    /// <exception cref="OpenCvSharpException">The typed destination requires a different element type.</exception>
     public void CopyTo(Mat m, InputArray mask = default)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
-        CheckDestination(m, -1);
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_copyTo_toMat2(Handle, m.CvPtr, mask.Proxy));
-
-        GC.KeepAlive(m);
-        GC.KeepAlive(mask.Source);
+        m.ThrowIfDisposed();
+        CopyTo((OutputArray)m, mask);
     }
 
     /// <summary>
@@ -1379,51 +1364,46 @@ public partial class Mat : CvObject
         return this;
     }
         
-    /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="rows">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat Reshape(int cn, int rows = 0)
+    /// <summary>Returns a shared 2-D view with the requested positive row count, preserving channels.</summary>
+    public virtual Mat ReshapeRows(int rows)
     {
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape1(Handle, cn, rows, out var ret));
-        return CreateView(ret);
+        var channels = Channels();
+        return ReshapeCore(MatReshape.Rows(Total(), channels, channels, rows), channels);
     }
 
     /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
+    /// Regroups scalar components without copying. By default only the last axis changes.
+    /// Specify a positive row count to obtain a 2-D view with new row boundaries.
     /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="newDims">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat Reshape(int cn, int[] newDims)
+    public Mat ReshapeChannels(int channels, int? rows = null)
     {
-        ArgumentNullException.ThrowIfNull(newDims);
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape2(Handle, cn, newDims.Length, newDims, out var ret));
-        return CreateView(ret);
+        var sourceChannels = Channels();
+        var sizes = rows is { } count
+            ? MatReshape.Rows(Total(), sourceChannels, channels, count)
+            : MatReshape.Channels(Enumerable.Range(0, Dims).Select(Size).ToArray(), sourceChannels, channels);
+        return ReshapeCore(sizes, channels, regroupChannels: rows is null);
     }
 
     /// <summary>
-    /// Changes the shape (and optionally the number of channels) of the matrix without copying the data,
-    /// using a <see cref="MatShape"/> (OpenCV 5).
+    /// Returns a shared view with the exact target dimensions and unchanged channels.
+    /// Use positive axis lengths or a scalar shape. Inferred dimensions and layout metadata are unsupported.
     /// </summary>
-    /// <param name="cn">New number of channels. If 0, the number of channels remains the same.</param>
-    /// <param name="newShape">New shape.</param>
-    public Mat Reshape(int cn, MatShape newShape)
-    {
-        ThrowIfDisposed();
+    public virtual Mat Reshape(MatShape shape)
+        => ReshapeCore(MatReshape.Dimensions(shape), Channels());
 
+    private Mat ReshapeCore(int[] sizes, int channels, bool regroupChannels = false)
+    {
+        var sourceChannels = Channels();
+        var dims = Dims;
+        var continuous = IsContinuous();
+        var preserveStrides = regroupChannels && dims > 2 && !continuous;
+        MatReshape.Validate(sizes, channels, Total(), sourceChannels, dims, Rows, continuous, preserveStrides);
+        // Only reshape(cn, 0) preserves the outer strides of a non-contiguous tensor.
         NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshapeMatShape(
-                Handle, cn, newShape.NativeDims, newShape.NativeSizes, (int)newShape.Layout, newShape.Channels, out var ret));
-        return CreateView(ret);
+            preserveStrides
+                ? NativeMethods.core_Mat_reshape1(Handle, channels, 0, out var ret)
+                : NativeMethods.core_Mat_reshape2(Handle, channels, sizes.Length, sizes, out ret));
+        return channels == sourceChannels ? CreateSlice(ret) : CreateView(ret);
     }
 
     /// <summary>
@@ -1656,7 +1636,7 @@ public partial class Mat : CvObject
     /// <param name="colStart"></param>
     /// <param name="colEnd"></param>
     /// <returns></returns>
-    public Mat SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
+    public virtual Mat SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
     {
         if (rowStart >= rowEnd)
             throw new ArgumentException("rowStart >= rowEnd");
@@ -1666,7 +1646,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat1(Handle, rowStart, rowEnd, colStart, colEnd, out var ret));
-        return CreateView(ret);
+        return CreateSlice(ret);
     }
 
     /// <summary>
@@ -1677,7 +1657,7 @@ public partial class Mat : CvObject
     /// <param name="colRange">Start and end column of the extracted submatrix. The upper boundary is not included.
     /// To select all the columns, use Range::all().</param>
     /// <returns></returns>
-    public Mat SubMat(Range rowRange, Range colRange) 
+    public virtual Mat SubMat(Range rowRange, Range colRange)
         => SubMat(rowRange.Start, rowRange.End, colRange.Start, colRange.End);
 
     /// <summary>
@@ -1688,7 +1668,7 @@ public partial class Mat : CvObject
     /// <param name="colRange">Start and end column of the extracted submatrix. The upper boundary is not included.
     /// To select all the columns, use Range::all().</param>
     /// <returns></returns>
-    public Mat SubMat(System.Range rowRange, System.Range colRange)
+    public virtual Mat SubMat(System.Range rowRange, System.Range colRange)
     {
         var (rowStart, rowLength) = rowRange.GetOffsetAndLength(Rows);
         var (colStart, colLength) = colRange.GetOffsetAndLength(Cols);
@@ -1700,7 +1680,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="roi">Extracted submatrix specified as a rectangle.</param>
     /// <returns></returns>
-    public Mat SubMat(Rect roi) 
+    public virtual Mat SubMat(Rect roi)
         => SubMat(roi.Y, roi.Y + roi.Height, roi.X, roi.X + roi.Width);
 
     /// <summary>
@@ -1708,7 +1688,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="ranges">Array of selected ranges along each array dimension.</param>
     /// <returns></returns>
-    public Mat SubMat(Range[] ranges)
+    public virtual Mat SubMat(Range[] ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
         ThrowIfDisposed();
@@ -1717,7 +1697,7 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat2(Handle, ranges.Length, ranges, out var ret));
-        return CreateView(ret);
+        return CreateSlice(ret);
     }
 
     /// <summary>
@@ -2648,125 +2628,53 @@ public partial class Mat : CvObject
         
     #region Get/SetArray
 
-    private static readonly FrozenDictionary<Type, int> dataDimensionMap = new Dictionary<Type, int>
-    {
-        {typeof(byte), 1},
-        {typeof(sbyte), 1},
-        {typeof(short), 1},
-        {typeof(ushort), 1},
-        {typeof(int), 1},
-        {typeof(float), 1},
-        {typeof(double), 1},
-        {typeof(Point), 2},
-        {typeof(Point2f), 2},
-        {typeof(Point2d), 2},
-        {typeof(Point3i), 3},
-        {typeof(Point3f), 3},
-        {typeof(Point3d), 3},
-        {typeof(Size), 2},
-        {typeof(Size2f), 2},
-        {typeof(Size2d), 2},
-        {typeof(Rect), 4},
-        {typeof(Rect2f), 4},
-        {typeof(Rect2d), 4},
-        //{typeof(DMatch), 4},
-        {typeof(Vec2b), 2},
-        {typeof(Vec2s), 2},
-        {typeof(Vec2w), 2},
-        {typeof(Vec2i), 2},
-        {typeof(Vec2f), 2},
-        {typeof(Vec2d), 2},
-        {typeof(Vec3b), 3},
-        {typeof(Vec3s), 3},
-        {typeof(Vec3w), 3},
-        {typeof(Vec3i), 3},
-        {typeof(Vec3f), 3},
-        {typeof(Vec3d), 3},
-        {typeof(Vec4b), 4},
-        {typeof(Vec4s), 4},
-        {typeof(Vec4w), 4},
-        {typeof(Vec4i), 4},
-        {typeof(Vec4f), 4},
-        {typeof(Vec4d), 4},
-        {typeof(Vec6b), 6},
-        {typeof(Vec6s), 6},
-        {typeof(Vec6w), 6},
-        {typeof(Vec6i), 6},
-        {typeof(Vec6f), 6},
-        {typeof(Vec6d), 6},
-    }.ToFrozenDictionary();
-        
-    private static readonly FrozenDictionary<Type, MatType[]> acceptableTypesMap = new Dictionary<Type, MatType[]>
-    {
-        {typeof(byte), [MatType.CV_8SC1, MatType.CV_8UC1] },
-        {typeof(sbyte), [MatType.CV_8SC1, MatType.CV_8UC1] },
-        {typeof(short), [MatType.CV_16SC1, MatType.CV_16UC1] },
-        {typeof(ushort), [MatType.CV_16SC1, MatType.CV_16UC1] },
-        {typeof(int), [MatType.CV_32SC1] },
-        {typeof(float), [MatType.CV_32FC1] },
-        {typeof(double), [MatType.CV_64FC1] },
-        {typeof(Point), [MatType.CV_32SC2] },
-        {typeof(Point2f), [MatType.CV_32FC2] },
-        {typeof(Point2d), [MatType.CV_64FC2] },
-        {typeof(Point3i), [MatType.CV_32SC3] },
-        {typeof(Point3f), [MatType.CV_32FC3] },
-        {typeof(Point3d), [MatType.CV_64FC3] },
-        {typeof(Size), [MatType.CV_32SC2] },
-        {typeof(Size2f), [MatType.CV_32FC2] },
-        {typeof(Size2d), [MatType.CV_64FC2] },
-        {typeof(Rect), [MatType.CV_32SC4] },
-        {typeof(Rect2f), [MatType.CV_32FC4] },
-        {typeof(Rect2d), [MatType.CV_64FC4] },
-        //{typeof(DMatch), new[]{MatType.CV_32FC4}},
-        {typeof(Vec2b), [MatType.CV_8UC2] },
-        {typeof(Vec2s), [MatType.CV_16SC2] },
-        {typeof(Vec2w), [MatType.CV_16UC2] },
-        {typeof(Vec2i), [MatType.CV_32SC2] },
-        {typeof(Vec2f), [MatType.CV_32FC2] },
-        {typeof(Vec2d), [MatType.CV_64FC2] },
-        {typeof(Vec3b), [MatType.CV_8UC3] },
-        {typeof(Vec3s), [MatType.CV_16SC3] },
-        {typeof(Vec3w), [MatType.CV_16UC3] },
-        {typeof(Vec3i), [MatType.CV_32SC3] },
-        {typeof(Vec3f), [MatType.CV_32FC3] },
-        {typeof(Vec3d), [MatType.CV_64FC3] },
-        {typeof(Vec4b), [MatType.CV_8UC4] },
-        {typeof(Vec4s), [MatType.CV_16SC4] },
-        {typeof(Vec4w), [MatType.CV_16UC4] },
-        {typeof(Vec4i), [MatType.CV_32SC4] },
-        {typeof(Vec4f), [MatType.CV_32FC4] },
-        {typeof(Vec4d), [MatType.CV_64FC4] },
-        {typeof(Vec6b), [MatType.CV_8UC(6)] },
-        {typeof(Vec6s), [MatType.CV_16SC(6)] },
-        {typeof(Vec6w), [MatType.CV_16UC(6)] },
-        {typeof(Vec6i), [MatType.CV_32SC(6)] },
-        {typeof(Vec6f), [MatType.CV_32FC(6)] },
-        {typeof(Vec6d), [MatType.CV_64FC(6)] },
-    }.ToFrozenDictionary();
-
-    private void CheckArgumentsForConvert<T>(Array data)
-        where T : unmanaged
+    private unsafe void CheckArrayType<T>() where T : unmanaged
     {
         ThrowIfDisposed();
-
-        ArgumentNullException.ThrowIfNull(data);
-
-        if (!dataDimensionMap.TryGetValue(typeof(T), out var dataDimension))
-            throw new ArgumentException($"Type argument {typeof(T)} is not supported");
-        if (!acceptableTypesMap.TryGetValue(typeof(T), out var acceptableTypes))
+        if (!TypeMap.TryGetValue(typeof(T), out var expected))
             throw new ArgumentException($"Type argument {typeof(T)} is not supported");
 
-        var t = Type();
-        if (checked(data.LongLength * dataDimension) % t.Channels != 0)
-            throw new OpenCvSharpException(
-                $"Provided data element number ({data.Length}) should be multiple of the Mat channels count ({t.Channels})");
+        var actual = Type();
+        // Preserve the historical signed/unsigned bit copies for 8- and 16-bit arrays.
+        var compatible = ((typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte)) &&
+                          (actual == MatType.CV_8UC1 || actual == MatType.CV_8SC1)) ||
+                         ((typeof(T) == typeof(short) || typeof(T) == typeof(ushort)) &&
+                          (actual == MatType.CV_16UC1 || actual == MatType.CV_16SC1));
+        if ((actual != expected && !compatible) || sizeof(T) != ElemSize())
+            throw new OpenCvSharpException("Mat data type is not compatible: " + actual);
+    }
 
-        if (acceptableTypes.Length > 0)
+    private void RequireRectangularShape()
+    {
+        if (Dims != 2)
+            throw new InvalidOperationException("Rectangular arrays require a two-dimensional Mat.");
+    }
+
+    private unsafe bool CopyFlatArray<T>(T[] data, bool write) where T : unmanaged
+    {
+        if (Empty())
+            return true;
+
+        fixed (T* buffer = data)
         {
-            var isValidDepth = acceptableTypes.Any(type => type == t);
-            if (!isValidDepth)
-                throw new OpenCvSharpException("Mat data type is not compatible: " + t);
+            if (IsContinuous())
+            {
+                var bytes = checked(Total() * sizeof(T));
+                var pixels = DataPointer;
+                Buffer.MemoryCopy(write ? buffer : pixels, write ? pixels : buffer, bytes, bytes);
+                GC.KeepAlive(this);
+            }
+            else
+            {
+                // Let OpenCV traverse the strides of a sliced N-dimensional matrix.
+                using var packed = WrapPixelData(Shape().ToArray(), Type(), (IntPtr)buffer);
+                if (write)
+                    packed.CopyTo(this);
+                else
+                    CopyTo(packed);
+            }
         }
+        return true;
     }
 
     private unsafe void CheckSourceBufferSize<T>(Array data)
@@ -2787,7 +2695,7 @@ public partial class Mat : CvObject
     /// Get the data of this matrix as array
     /// </summary>
     /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
     /// m1.GetArray(out byte[] array);
@@ -2805,26 +2713,16 @@ public partial class Mat : CvObject
     public bool GetArray<T>(out T[] data)
         where T : unmanaged
     {
-        data = new T[(long)Rows * Cols];
-
-        CheckArgumentsForConvert<T>(data);
-
-        unsafe
-        {
-            fixed (T* pData = data)
-            {
-                NativeMethods.HandleException(
-                    NativeMethods.core_Mat_getMatData(Handle, (byte*)pData, out var success));
-                return success != 0;
-            }
-        }
+        CheckArrayType<T>();
+        data = new T[Total()];
+        return CopyFlatArray(data, write: false);
     }
 
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
     /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
     /// m1.GetRectangularArray(out byte[,] array);
@@ -2842,9 +2740,11 @@ public partial class Mat : CvObject
     public bool GetRectangularArray<T>(out T[,] data)
         where T : unmanaged
     {
+        RequireRectangularShape();
+        CheckArrayType<T>();
         data = new T[Rows, Cols];
-
-        CheckArgumentsForConvert<T>(data);
+        if (data.Length == 0)
+            return true;
 
         unsafe
         {
@@ -2861,34 +2761,30 @@ public partial class Mat : CvObject
     /// Set the specified array data to this matrix
     /// </summary>
     /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <returns>True if the copy succeeded.</returns>
     public bool SetArray<T>(T[] data)
         where T : unmanaged
     {
-        CheckArgumentsForConvert<T>(data);
+        ArgumentNullException.ThrowIfNull(data);
+        CheckArrayType<T>();
         CheckSourceBufferSize<T>(data);
-
-        unsafe
-        {
-            fixed (T* pData = data)
-            {
-                NativeMethods.HandleException(
-                    NativeMethods.core_Mat_setMatData(Handle, (byte*)pData, out var success));
-                return success != 0;
-            }
-        }
+        return CopyFlatArray(data, write: true);
     }
 
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
     /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <returns>True if the copy succeeded.</returns>
     public bool SetRectangularArray<T>(T[,] data)
         where T : unmanaged
     {
-        CheckArgumentsForConvert<T>(data);
+        ArgumentNullException.ThrowIfNull(data);
+        RequireRectangularShape();
+        CheckArrayType<T>();
         CheckSourceBufferSize<T>(data);
+        if (Empty())
+            return true;
 
         unsafe
         {

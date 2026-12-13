@@ -395,7 +395,7 @@ public class Calib3DTest(ITestOutputHelper output) : TestBase
         using var projected = new Mat();
         var alpha = cameraMatrix.At<double>(0, 1) / cameraMatrix.At<double>(0, 0);
         Cv2.FishEye.ProjectPoints(contiguousObjectPoints, projected, rotation, translation, cameraMatrix, distCoeffs, alpha);
-        using var projectedColumn = projected.Reshape(2, imagePoints.Rows);
+        using var projectedColumn = projected.ReshapeChannels(2, imagePoints.Rows);
         var reprojectionRms = Cv2.Norm(imagePoints, projectedColumn, NormTypes.L2) / Math.Sqrt(imagePoints.Total());
 
         Assert.True(double.IsFinite(rms), $"rms = {rms}");

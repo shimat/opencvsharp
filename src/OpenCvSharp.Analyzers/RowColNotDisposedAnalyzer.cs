@@ -60,16 +60,20 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
             return;
 
         var symbol = context.SemanticModel.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
+        while (symbol?.OverriddenMethod is { } overridden)
+            symbol = overridden;
         if (symbol?.ContainingType?.ToDisplayString() != "OpenCvSharp.Mat")
             return;
 
-        if (!IsDisposed(invocation))
+        if (!IsDisposed(invocation, context))
             context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.GetLocation(), methodName));
     }
 
-    private static bool IsDisposed(InvocationExpressionSyntax invocation)
+    private static bool IsDisposed(InvocationExpressionSyntax invocation, SyntaxNodeAnalysisContext context)
     {
         var parent = invocation.Parent;
+        while (parent is CastExpressionSyntax or ParenthesizedExpressionSyntax)
+            parent = parent.Parent;
 
         // using var row = mat.Row(i);
         if (parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: LocalDeclarationStatementSyntax localDecl } } }
@@ -84,12 +88,9 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         if (parent is UsingStatementSyntax)
             return true;
 
-        // mat.Row(i).At<T>(col) — OCVS001 already flags this exact pattern; skip here
-        // to avoid a double warning. Only At<T> is exempted; other chains like .Clone()
-        // still leak the submatrix and should be reported.
-        if (parent is MemberAccessExpressionSyntax chainedMa
-            && chainedMa.Parent is InvocationExpressionSyntax
-            && chainedMa.Name.Identifier.Text == "At")
+        // Other views and other At overloads still need an ownership diagnostic.
+        if (parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax chained } &&
+            RowAtAnalyzer.IsDirectRowAtCall(chained, context.SemanticModel))
             return true;
 
         // Passed as argument — caller is responsible
@@ -97,7 +98,12 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
             return true;
 
         // Return statement — caller is responsible
-        if (parent is ReturnStatementSyntax)
+        if (parent is ReturnStatementSyntax ||
+            parent is ArrowExpressionClauseSyntax &&
+            context.SemanticModel.GetEnclosingSymbol(invocation.SpanStart, context.CancellationToken)
+                is IMethodSymbol { ReturnsVoid: false } method &&
+            // An async Task or ValueTask method discards the expression's value.
+            (!method.IsAsync || method.ReturnType is INamedTypeSymbol { Arity: 1 }))
             return true;
 
         return false;

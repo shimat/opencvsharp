@@ -24,7 +24,7 @@ public class ImgHashFunctionsTest : TestBase
 
         using var mismatch = new Mat();
         Cv2.Compare(expected, actual, mismatch, CmpTypes.NE);
-        Assert.Equal(0, Cv2.CountNonZero(mismatch.Reshape(1)));
+        Assert.Equal(0, Cv2.CountNonZero(mismatch.ReshapeChannels(1)));
     }
 
     private static ImgHashBase CreateAlgorithm(string name) => name switch

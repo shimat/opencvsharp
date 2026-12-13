@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace OpenCvSharp.Analyzers;
 
@@ -55,13 +56,9 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
     {
         var atInvocation = (InvocationExpressionSyntax)context.Node;
 
-        if (!IsMatAtIntCall(atInvocation, context.SemanticModel))
+        var receiver = GetAtReceiver(atInvocation, context.SemanticModel);
+        if (receiver is null)
             return;
-
-        if (atInvocation.Expression is not MemberAccessExpressionSyntax memberAccess)
-            return;
-
-        var receiver = memberAccess.Expression;
 
         // Case 1: direct chain — mat.Row(i).At<T>(c)
         if (IsMatRowCall(receiver, context.SemanticModel))
@@ -73,28 +70,47 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
         // Case 2: local variable — var row = mat.Row(i); row.At<T>(c)
         if (receiver is IdentifierNameSyntax identifier &&
             context.SemanticModel.GetSymbolInfo(identifier).Symbol is ILocalSymbol local &&
-            IsLocalDeclaredFromRowCall(local, context.SemanticModel))
+            IsUnchangedRowLocal(local, identifier, context.SemanticModel))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, atInvocation.GetLocation()));
         }
     }
 
-    /// <summary>
-    /// Returns true when <paramref name="expr"/> is a call to <c>OpenCvSharp.Mat.At&lt;T&gt;(int)</c>.
-    /// </summary>
-    private static bool IsMatAtIntCall(InvocationExpressionSyntax expr, SemanticModel model)
+    // OCVS004 defers to OCVS001 only when this exact chain is recognized.
+    internal static bool IsDirectRowAtCall(InvocationExpressionSyntax expr, SemanticModel model)
+        => GetAtReceiver(expr, model) is { } receiver && IsMatRowCall(receiver, model);
+
+    private static ExpressionSyntax? GetAtReceiver(InvocationExpressionSyntax expr, SemanticModel model)
     {
-        if (expr.Expression is not MemberAccessExpressionSyntax ma)
-            return false;
-        if (ma.Name.Identifier.ValueText != "At")
-            return false;
-        if (expr.ArgumentList.Arguments.Count != 1)
-            return false;
+        if (expr.Expression is not MemberAccessExpressionSyntax ma ||
+            ma.Name.Identifier.ValueText != "At" || expr.ArgumentList.Arguments.Count != 1)
+            return null;
 
         var sym = model.GetSymbolInfo(expr).Symbol as IMethodSymbol;
-        return sym is { Parameters.Length: 1 } &&
-               sym.ContainingType?.ToDisplayString() == "OpenCvSharp.Mat" &&
-               sym.Parameters[0].Type.SpecialType == SpecialType.System_Int32;
+        if (sym is not { Parameters.Length: 1 } ||
+            sym.ContainingType?.ToDisplayString() != "OpenCvSharp.Mat" ||
+            sym.Parameters[0].Type.SpecialType != SpecialType.System_Int32)
+            return null;
+
+        return Unwrap(ma.Expression);
+    }
+
+    private static ExpressionSyntax Unwrap(ExpressionSyntax expr)
+    {
+        while (true)
+        {
+            switch (expr)
+            {
+                case ParenthesizedExpressionSyntax parentheses:
+                    expr = parentheses.Expression;
+                    break;
+                case CastExpressionSyntax cast:
+                    expr = cast.Expression;
+                    break;
+                default:
+                    return expr;
+            }
+        }
     }
 
     /// <summary>
@@ -110,19 +126,49 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
             return false;
 
         var sym = model.GetSymbolInfo(inv).Symbol as IMethodSymbol;
+        while (sym?.OverriddenMethod is { } overridden)
+            sym = overridden;
         return sym?.ContainingType?.ToDisplayString() == "OpenCvSharp.Mat";
     }
 
-    /// <summary>
-    /// Returns true when the local variable's declaration initializer is a call to <c>Mat.Row(int)</c>.
-    /// Covers: <c>var row = mat.Row(i);</c>
-    /// </summary>
-    private static bool IsLocalDeclaredFromRowCall(ILocalSymbol local, SemanticModel model)
+    private static bool IsUnchangedRowLocal(ILocalSymbol local, IdentifierNameSyntax use, SemanticModel model)
     {
         var syntaxRef = local.DeclaringSyntaxReferences.FirstOrDefault();
-        if (syntaxRef?.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer })
+        if (syntaxRef?.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer } declaration ||
+            !IsMatRowCall(Unwrap(initializer), model))
             return false;
 
-        return IsMatRowCall(initializer, model);
+        // A using variable cannot be reassigned.
+        if (local.IsUsing)
+            return true;
+
+        if (declaration.Span.End > use.SpanStart)
+            return false;
+
+        // A row local may be declared in a block, a for initializer or top-level code.
+        // Only inspect potential writes between its initializer and this particular use.
+        var span = TextSpan.FromBounds(declaration.Span.End, use.SpanStart);
+        foreach (var node in use.SyntaxTree.GetRoot().DescendantNodes(span))
+        {
+            var target = node switch
+            {
+                AssignmentExpressionSyntax assignment => assignment.Left,
+                ArgumentSyntax arg when arg.RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword
+                    => arg.Expression,
+                RefExpressionSyntax reference => reference.Expression,
+                _ => null
+            };
+            if (target is not null && span.Contains(target.Span) && TargetsLocal(target))
+                return false;
+        }
+        return true;
+
+        bool TargetsLocal(ExpressionSyntax target) => Unwrap(target) switch
+        {
+            IdentifierNameSyntax id => id.Identifier.ValueText == local.Name &&
+                SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(id).Symbol, local),
+            TupleExpressionSyntax tuple => tuple.Arguments.Any(arg => TargetsLocal(arg.Expression)),
+            _ => false
+        };
     }
 }

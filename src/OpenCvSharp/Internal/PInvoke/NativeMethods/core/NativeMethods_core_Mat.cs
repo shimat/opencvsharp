@@ -53,9 +53,6 @@ static partial class NativeMethods
     public static partial ExceptionStatus core_Mat_newFromMatShapeScalar(
         int ndims, [MarshalAs(UnmanagedType.LPArray)] int[] sizes, int layout, int channels, MatType type, Scalar s, out IntPtr returnValue);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_Mat_reshapeMatShape(
-        OpenCvSafeHandle self, int cn, int ndims, [MarshalAs(UnmanagedType.LPArray)] int[] sizes, int layout, int channels, out IntPtr returnValue);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_Mat_zeros_MatShape(
         int ndims, [MarshalAs(UnmanagedType.LPArray)] int[] sizes, int layout, int channels, MatType type, out IntPtr returnValue);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -88,12 +85,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_Mat_clone(OpenCvSafeHandle self, out IntPtr returnValue);
 
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_Mat_copyTo2(OpenCvSafeHandle self, in OutputArrayProxy m, in InputArrayProxy mask);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_Mat_copyTo_toMat2(OpenCvSafeHandle self, IntPtr m, in InputArrayProxy mask);
-        
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_Mat_convertTo(OpenCvSafeHandle self, in OutputArrayProxy m, MatType rtype, double alpha, double beta);
         

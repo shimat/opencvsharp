@@ -75,6 +75,11 @@ public partial class Mat
 
     private Mat CreateView(IntPtr header) => new(header, Pin);
 
+    // Only slices preserve the element type unconditionally. Reshape may change channels.
+    internal virtual Mat CreateSlice(IntPtr header) => CreateView(header);
+
+    internal Mat(IntPtr header, Mat source) : this(header, source.Pin) { }
+
     internal Mat(IntPtr header, ArrayPinningLifetime? pin) : this(header)
         => HeaderPin.Set(ref headerPin, Handle, pin);
 

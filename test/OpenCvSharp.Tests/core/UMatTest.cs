@@ -7,6 +7,18 @@ namespace OpenCvSharp.Tests.Core;
 public class UMatTest
 {
     [Fact]
+    public void ConstructTensorWithAndWithoutInitialValue()
+    {
+        int[] sizes = [2, 3, 4];
+        using var uninitialized = new UMat(sizes, MatType.CV_8UC1);
+        using var filled = new UMat(sizes, MatType.CV_8UC1, Scalar.All(7));
+        Assert.Equal(3, uninitialized.Dims);
+        Assert.Equal(24, uninitialized.Total());
+        using var mapped = filled.GetMat(AccessFlag.READ);
+        Assert.Equal((byte)7, mapped.At<byte>(1, 2, 3));
+    }
+
+    [Fact]
     public void NewAndDispose()
     {
         using var umat = new UMat();

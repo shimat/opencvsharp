@@ -811,35 +811,45 @@ public class UMat : CvObject
         return this;
     }
 
-    /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="rows">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public UMat Reshape(int cn, int rows = 0)
+    /// <summary>Returns a shared 2-D view with the requested positive row count, preserving channels.</summary>
+    public UMat ReshapeRows(int rows)
     {
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_UMat_reshape1(Handle, cn, rows, out var ret));
-        return CreateView(ret);
+        var channels = Channels();
+        return ReshapeCore(MatReshape.Rows(Total(), channels, channels, rows), channels);
     }
 
     /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
+    /// Regroups scalar components without copying. By default only the last axis changes.
+    /// Specify a positive row count to obtain a 2-D view with new row boundaries.
     /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="newDims">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public UMat Reshape(int cn, int[] newDims)
+    public UMat ReshapeChannels(int channels, int? rows = null)
     {
-        ArgumentNullException.ThrowIfNull(newDims);
+        var sourceChannels = Channels();
+        var sizes = rows is { } count
+            ? MatReshape.Rows(Total(), sourceChannels, channels, count)
+            : MatReshape.Channels(Enumerable.Range(0, Dims).Select(Size).ToArray(), sourceChannels, channels);
+        return ReshapeCore(sizes, channels, regroupChannels: rows is null);
+    }
 
-        ThrowIfDisposed();
+    /// <summary>
+    /// Returns a shared view with the exact target dimensions and unchanged channels.
+    /// Use positive axis lengths or a scalar shape. Inferred dimensions and layout metadata are unsupported.
+    /// </summary>
+    public UMat Reshape(MatShape shape)
+        => ReshapeCore(MatReshape.Dimensions(shape), Channels());
 
+    private UMat ReshapeCore(int[] sizes, int channels, bool regroupChannels = false)
+    {
+        var sourceChannels = Channels();
+        var dims = Dims;
+        var continuous = IsContinuous();
+        var preserveStrides = regroupChannels && dims > 2 && !continuous;
+        MatReshape.Validate(sizes, channels, Total(), sourceChannels, dims, Rows, continuous, preserveStrides);
+        // Only reshape(cn, 0) preserves the outer strides of a non-contiguous tensor.
         NativeMethods.HandleException(
-            NativeMethods.core_UMat_reshape2(Handle, cn, newDims.Length, newDims, out var ret));
+            preserveStrides
+                ? NativeMethods.core_UMat_reshape1(Handle, channels, 0, out var ret)
+                : NativeMethods.core_UMat_reshape2(Handle, channels, sizes.Length, sizes, out ret));
         return CreateView(ret);
     }
 
