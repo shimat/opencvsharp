@@ -69,7 +69,7 @@ Keep all row accessors, spans and pixel references inside the view's `using` sco
 
 ## Access raw components
 
-Use `image.AsRawRows<byte>()` to treat a BGR image as separate bytes. For a 640-pixel row, this returns 1920 bytes. A typed `Vec3b` view returns 640 pixels. Raw access skips pixel type validation and performs no numeric conversion. Keep the matrix alive and its storage unchanged throughout access.
+Check `image.Type()` before interpreting raw bytes as color components. For a 640-pixel BGR row of type `CV_8UC3`, `image.AsRawRows<byte>()` returns 1920 bytes, one per component. A typed `Vec3b` view returns 640 pixels. A `CV_16UC3` row of the same width contains 3840 bytes. Use `image.AsRawRows<ushort>()` for its 1920 components. Raw access skips pixel type validation and performs no numeric conversion. Keep the matrix alive and its storage unchanged throughout access.
 
 ## Access a single row
 
