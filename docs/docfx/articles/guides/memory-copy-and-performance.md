@@ -163,6 +163,21 @@ The `IntPtr` overload does not own the pointed-to allocation. The caller must ke
 
 Treat a zero-copy matrix as a view over external storage. If it is passed as an output to a function that changes the size or type, OpenCV may replace its backing allocation, after which it no longer represents the original array or pointer. Use `Clone()` when OpenCV should own independent storage.
 
+## Understand Mat loop diagnostics
+
+OpenCvSharp reports two performance suggestions at Info severity by default. Both remain enabled. They flag costs worth checking in hot loops.
+
+- `OCVS002` flags reads of `Rows`, `Cols`, `Width`, `Height` and `Dims` in loop conditions. Each read calls native code via P/Invoke. Cache the value before the loop only if it stays constant.
+- `OCVS003` flags calls to `Row()` or `Col()` inside a loop. Each call crosses the native boundary and creates a managed wrapper and a native Mat header. The pixels are shared. For direct pixel access to a stable 2-D matrix, use the row accessor shown below. When you need a Mat for another OpenCV call, dispose the view with `using`.
+
+To enforce these suggestions as warnings in your project, add the following to `.editorconfig`.
+
+```ini
+[*.cs]
+dotnet_diagnostic.OCVS002.severity = warning
+dotnet_diagnostic.OCVS003.severity = warning
+```
+
 ## Respect stride and continuity
 
 Rows may contain padding, and a region of interest is not necessarily continuous. Do not calculate every row as `DataPointer + row * width * elementSize` unless continuity is guaranteed.

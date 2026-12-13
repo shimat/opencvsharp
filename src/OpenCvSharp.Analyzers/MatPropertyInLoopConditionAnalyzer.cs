@@ -9,7 +9,7 @@ namespace OpenCvSharp.Analyzers;
 
 /// <summary>
 /// Detects <c>mat.Rows</c>, <c>mat.Cols</c>, <c>mat.Dims</c>, <c>mat.Width</c>, or <c>mat.Height</c>
-/// used in loop conditions, where each access is a P/Invoke call evaluated on every iteration.
+/// used in loop conditions, where each property read requires a P/Invoke call.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MatPropertyInLoopConditionAnalyzer : DiagnosticAnalyzer
@@ -19,13 +19,12 @@ public sealed class MatPropertyInLoopConditionAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
         title: "Mat property accessed in loop condition",
-        messageFormat: "'{0}' is a P/Invoke call on every iteration; cache it before the loop as 'int {1} = mat.{0};'",
+        messageFormat: "Reading Mat.{0} calls native code via P/Invoke. Cache the value before the loop if it stays constant.",
         category: "Performance",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "Mat.Rows, Mat.Cols, Mat.Dims, Mat.Width, and Mat.Height each invoke a native " +
-                     "P/Invoke call. Placing them in a loop condition causes one P/Invoke call per " +
-                     "iteration. Cache the value in a local variable before the loop.",
+        description: "Each evaluation of Mat.Rows, Cols, Dims, Width or Height crosses the managed/native boundary. " +
+                     "If the value can change during the loop, keep reading it in the condition.",
         helpLinkUri: "https://github.com/shimat/opencvsharp/issues/1775");
 
     // Properties on OpenCvSharp.Mat that are P/Invoke calls
@@ -78,8 +77,7 @@ public sealed class MatPropertyInLoopConditionAnalyzer : DiagnosticAnalyzer
             if (symbol?.ContainingType?.ToDisplayString() != "OpenCvSharp.Mat")
                 continue;
 
-            var suggestedName = char.ToLowerInvariant(propName[0]) + propName.Substring(1);
-            context.ReportDiagnostic(Diagnostic.Create(Rule, ma.GetLocation(), propName, suggestedName));
+            context.ReportDiagnostic(Diagnostic.Create(Rule, ma.GetLocation(), propName));
         }
     }
 }

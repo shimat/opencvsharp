@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 using OpenCvSharp.Analyzers;
@@ -30,7 +31,7 @@ public class RowColInLoopBodyAnalyzerTests
     }
 
     [Fact]
-    public Task RowInForLoop_ReportsWarning() => Verify(
+    public Task RowInForLoop_ReportsInfo() => Verify(
         """
         class Test
         {
@@ -44,11 +45,11 @@ public class RowColInLoopBodyAnalyzerTests
             }
         }
         """,
-        DiagnosticResult.CompilerWarning(RowColInLoopBodyAnalyzer.DiagnosticId)
+        new DiagnosticResult(RowColInLoopBodyAnalyzer.DiagnosticId, DiagnosticSeverity.Info)
             .WithLocation(0).WithArguments("Row"));
 
     [Fact]
-    public Task ColInWhileLoop_ReportsWarning() => Verify(
+    public Task ColInWhileLoop_ReportsInfo() => Verify(
         """
         class Test
         {
@@ -62,11 +63,11 @@ public class RowColInLoopBodyAnalyzerTests
             }
         }
         """,
-        DiagnosticResult.CompilerWarning(RowColInLoopBodyAnalyzer.DiagnosticId)
+        new DiagnosticResult(RowColInLoopBodyAnalyzer.DiagnosticId, DiagnosticSeverity.Info)
             .WithLocation(0).WithArguments("Col"));
 
     [Fact]
-    public Task RowOutsideLoop_NoWarning() => Verify(
+    public Task RowOutsideLoop_NoDiagnostic() => Verify(
         """
         class Test
         {
@@ -78,7 +79,7 @@ public class RowColInLoopBodyAnalyzerTests
         """);
 
     [Fact]
-    public Task RowInForLoopCondition_NoWarning() => Verify(
+    public Task RowInForLoopCondition_NoDiagnostic() => Verify(
         """
         class Test
         {
@@ -90,7 +91,7 @@ public class RowColInLoopBodyAnalyzerTests
         """);
 
     [Fact]
-    public Task RowInForLoopInitializer_NoWarning() => Verify(
+    public Task RowInForLoopInitializer_NoDiagnostic() => Verify(
         """
         class Test
         {
@@ -102,7 +103,7 @@ public class RowColInLoopBodyAnalyzerTests
         """);
 
     [Fact]
-    public Task RowInNestedLambda_NoWarning() => Verify(
+    public Task RowInNestedLambda_NoDiagnostic() => Verify(
         """
         class Test
         {

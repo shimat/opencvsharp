@@ -1,3 +1,4 @@
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Testing;
 using Microsoft.CodeAnalysis.Testing;
 using OpenCvSharp.Analyzers;
@@ -32,7 +33,7 @@ public class MatPropertyInLoopConditionAnalyzerTests
     }
 
     [Fact]
-    public Task ForLoop_Rows_ReportsWarning() => Verify(
+    public Task ForLoop_Rows_ReportsInfo() => Verify(
         """
         class Test
         {
@@ -42,11 +43,11 @@ public class MatPropertyInLoopConditionAnalyzerTests
             }
         }
         """,
-        DiagnosticResult.CompilerWarning(MatPropertyInLoopConditionAnalyzer.DiagnosticId)
-            .WithLocation(0).WithArguments("Rows", "rows"));
+        new DiagnosticResult(MatPropertyInLoopConditionAnalyzer.DiagnosticId, DiagnosticSeverity.Info)
+            .WithLocation(0).WithArguments("Rows"));
 
     [Fact]
-    public Task ForLoop_Cols_ReportsWarning() => Verify(
+    public Task ForLoop_Cols_ReportsInfo() => Verify(
         """
         class Test
         {
@@ -56,11 +57,11 @@ public class MatPropertyInLoopConditionAnalyzerTests
             }
         }
         """,
-        DiagnosticResult.CompilerWarning(MatPropertyInLoopConditionAnalyzer.DiagnosticId)
-            .WithLocation(0).WithArguments("Cols", "cols"));
+        new DiagnosticResult(MatPropertyInLoopConditionAnalyzer.DiagnosticId, DiagnosticSeverity.Info)
+            .WithLocation(0).WithArguments("Cols"));
 
     [Fact]
-    public Task WhileLoop_Rows_ReportsWarning() => Verify(
+    public Task WhileLoop_Rows_ReportsInfo() => Verify(
         """
         class Test
         {
@@ -70,11 +71,29 @@ public class MatPropertyInLoopConditionAnalyzerTests
             }
         }
         """,
-        DiagnosticResult.CompilerWarning(MatPropertyInLoopConditionAnalyzer.DiagnosticId)
-            .WithLocation(0).WithArguments("Rows", "rows"));
+        new DiagnosticResult(MatPropertyInLoopConditionAnalyzer.DiagnosticId, DiagnosticSeverity.Info)
+            .WithLocation(0).WithArguments("Rows"));
+
+    [Theory]
+    [InlineData("Dims")]
+    [InlineData("Width")]
+    [InlineData("Height")]
+    public Task DoLoop_ReportsInfo(string property) => Verify(
+        $$$"""
+        class Test
+        {
+            void M(OpenCvSharp.Mat mat)
+            {
+                int i = 0;
+                do { i++; } while (i < {|#0:mat.{{{property}}}|});
+            }
+        }
+        """,
+        new DiagnosticResult(MatPropertyInLoopConditionAnalyzer.DiagnosticId, DiagnosticSeverity.Info)
+            .WithLocation(0).WithArguments(property));
 
     [Fact]
-    public Task CachedLocal_NoWarning() => Verify(
+    public Task CachedLocal_NoDiagnostic() => Verify(
         """
         class Test
         {
@@ -87,7 +106,7 @@ public class MatPropertyInLoopConditionAnalyzerTests
         """);
 
     [Fact]
-    public Task RowsUsedOutsideLoop_NoWarning() => Verify(
+    public Task RowsUsedOutsideLoop_NoDiagnostic() => Verify(
         """
         class Test
         {

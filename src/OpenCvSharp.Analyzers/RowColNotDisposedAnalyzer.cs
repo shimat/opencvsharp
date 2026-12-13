@@ -26,7 +26,7 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Mat submatrix not disposed",
         messageFormat: "Mat.{0}() returns a Mat submatrix that must be disposed. " +
-                       "Wrap in 'using', or use AsRows<T>() / AsCols<T>() to avoid allocation entirely.",
+                       "Dispose the view with 'using' or use AsRows<T>() for direct 2-D pixel access.",
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,

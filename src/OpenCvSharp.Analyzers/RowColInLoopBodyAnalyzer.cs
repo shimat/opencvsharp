@@ -9,7 +9,7 @@ namespace OpenCvSharp.Analyzers;
 
 /// <summary>
 /// Detects <c>mat.Row()</c> or <c>mat.Col()</c> called inside a loop body,
-/// suggesting <c>AsRows&lt;T&gt;()</c> or <c>AsCols&lt;T&gt;()</c> as a zero-allocation alternative.
+/// where each call creates a new view over the same pixels.
 /// </summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RowColInLoopBodyAnalyzer : DiagnosticAnalyzer
@@ -19,15 +19,14 @@ public sealed class RowColInLoopBodyAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
         title: "Mat.Row() / Mat.Col() called inside a loop",
-        messageFormat: "Mat.{0}() allocates a new submatrix object on every iteration. " +
-                       "Use mat.AsRows<T>() (or AsCols<T>()) outside the loop for zero-allocation row access.",
+        messageFormat: "Mat.{0}() calls native code via P/Invoke and allocates a Mat header per call. " +
+                       "For 2-D pixel access, consider AsRows<T>() before the loop.",
         category: "Performance",
-        defaultSeverity: DiagnosticSeverity.Warning,
+        defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
-        description: "Calling Mat.Row() or Mat.Col() inside a loop allocates a native Mat " +
-                     "submatrix object on every iteration, creating GC pressure. " +
-                     "Obtain a MatRowAccessor<T> via AsRows<T>() before the loop; " +
-                     "each row is then a Span<T> with no allocation.",
+        description: "Row and Col share pixels but create a managed wrapper and a native header. " +
+                     "For a stable 2-D buffer, use rows[y][x] on an AsRows<T>() accessor. " +
+                     "If the operation requires a Mat, dispose each view with using.",
         helpLinkUri: "https://github.com/shimat/opencvsharp/issues/1775");
 
     private static readonly ImmutableHashSet<string> RowColMethods =
