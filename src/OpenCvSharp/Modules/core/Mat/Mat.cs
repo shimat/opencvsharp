@@ -274,7 +274,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
-    [Obsolete("Use WrapPixelData to borrow full-stride storage or CopyFromPixelData for an independent copy.", DiagnosticId = "OCVS005")]
+    [Obsolete(BorrowedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat FromPixelData(int rows, int cols, MatType type, IntPtr data, long step = 0)
     {
         NativeMethods.HandleException(
@@ -322,7 +322,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
-    [Obsolete("Use WrapPixelData to share a full-stride array or CopyFromPixelData for an independent copy.", DiagnosticId = "OCVS005")]
+    [Obsolete(SharedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat FromPixelData(int rows, int cols, MatType type, Array data, long step = 0)
         => new (rows, cols, type, data, step);
 
@@ -338,7 +338,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
-    [Obsolete("Use WrapPixelData to borrow full-stride storage or CopyFromPixelData for an independent copy.", DiagnosticId = "OCVS005")]
+    [Obsolete(BorrowedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat FromPixelData(IEnumerable<int> sizes, MatType type, IntPtr data, IEnumerable<long>? steps = null)
         => new(CreatePixelHeader(sizes, type, data, steps));
 
@@ -399,7 +399,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
-    [Obsolete("Use WrapPixelData to share a full-stride array or CopyFromPixelData for an independent copy.", DiagnosticId = "OCVS005")]
+    [Obsolete(SharedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat FromPixelData(IEnumerable<int> sizes, MatType type, Array data, IEnumerable<long>? steps = null)
         => new (sizes, type, data, steps);
 

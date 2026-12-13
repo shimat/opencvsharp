@@ -44,6 +44,14 @@ public class MatPixelBufferTest
             var warning = Assert.IsType<ObsoleteAttribute>(attribute);
             Assert.False(warning.IsError);
             Assert.Equal("OCVS005", warning.DiagnosticId);
+            Assert.Equal("https://shimat.github.io/opencvsharp/articles/guides/mat-basics.html#migrate-from-frompixeldata-ocvs005",
+                warning.UrlFormat);
+            Assert.Contains("WrapPixelData", warning.Message, StringComparison.Ordinal);
+            Assert.Contains("padding after the last row", warning.Message, StringComparison.Ordinal);
+            Assert.Contains("CopyFromPixelData", warning.Message, StringComparison.Ordinal);
+            var method = Assert.IsAssignableFrom<System.Reflection.MethodBase>(factory);
+            var data = Assert.Single(method.GetParameters(), p => p.Name == "data");
+            Assert.Contains(data.ParameterType == typeof(Array) ? "sharing writes" : "borrow the pointer", warning.Message, StringComparison.Ordinal);
         }
     }
 

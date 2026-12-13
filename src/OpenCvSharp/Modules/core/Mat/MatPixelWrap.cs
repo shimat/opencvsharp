@@ -2,6 +2,16 @@ namespace OpenCvSharp;
 
 public partial class Mat
 {
+    internal const string PixelDataDiagnosticId = "OCVS005";
+    internal const string PixelDataMigrationUrl =
+        "https://shimat.github.io/opencvsharp/articles/guides/mat-basics.html#migrate-from-frompixeldata-ocvs005";
+    internal const string SharedPixelDataMessage =
+        "Use WrapPixelData to keep sharing writes with the array. Include padding after the last row. " +
+        "Use CopyFromPixelData only for an independent copy.";
+    internal const string BorrowedPixelDataMessage =
+        "Use WrapPixelData to borrow the pointer. Keep the buffer alive for all views and include padding after the last row. " +
+        "Use CopyFromPixelData only for an independent copy.";
+
     /// <summary>
     /// Pins an array and shares pixel writes in both directions without copying.
     /// </summary>
