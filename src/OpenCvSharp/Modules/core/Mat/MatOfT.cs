@@ -105,8 +105,8 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         }
         catch
         {
-            // The base constructor already retained the shared storage and any array pin.
-            Dispose();
+            // Release the header and its pin without dispatching to a partially constructed subclass.
+            base.DisposeManaged();
             throw;
         }
     }
