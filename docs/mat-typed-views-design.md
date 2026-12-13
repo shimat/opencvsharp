@@ -1,6 +1,6 @@
 # Typed matrices and views in OpenCvSharp
 
-**Status** - Design exploration for [#2254](https://github.com/shimat/opencvsharp/issues/2254). Resume after the current NuGet release. No API change or deprecation has been approved. This document does not block the release.
+**Status** - Design exploration for [#2254](https://github.com/shimat/opencvsharp/issues/2254). Resume after the current NuGet release. No change to the Mat<T> hierarchy has been approved. This design does not block the release.
 
 ## Agreed direction for the next design cycle
 
@@ -21,7 +21,7 @@ Judge each option by how easily an OpenCV C++ example ports to C#, including the
 1. Record the published NuGet version and tag in #2254. Check the actual public API, the OpenCV submodule revision, [#2251](https://github.com/shimat/opencvsharp/issues/2251) and [#2253](https://github.com/shimat/opencvsharp/pull/2253). The snapshots below predate that release. Do not assume the draft shipped.
 2. Read `.github/copilot-instructions.md`. Start from an up-to-date main in a clean worktree. Reproduce the five observations below. Fix scalar enumeration independently if confirmed. Keep behavioral corrections separate from the architectural prototype.
 3. Inventory public, internal and consumer uses of `Mat<T>` with Roslyn symbols. Distinguish inputs, outputs, accessors, returned arrays, fields, subclasses and calls relying on inherited overloads. Include aliases and inferred types. Ask users for C++ ports where a typed matrix is part of the signature.
-4. Prototype the alternatives in isolated branches, run the acceptance matrix, and post measurements and the compatibility decision to #2254. Keep [the pixel-buffer migration](https://github.com/shimat/opencvsharp/issues/2251) separate. Coordinate analyzer targets before changing any names.
+4. Prototype the alternatives in isolated branches, run the acceptance matrix, and post measurements and the compatibility decision to #2254. Keep [the pixel-buffer migration](https://github.com/shimat/opencvsharp/issues/2251) separate. The current release adds Copy and Wrap and warns on FromPixelData. Removal is planned for the following release. Neither step depends on this design or on [native-only pin lifetime](https://github.com/shimat/opencvsharp/issues/2256).
 
 ## What C++ actually does
 
