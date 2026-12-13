@@ -1,0 +1,245 @@
+using System.Runtime.CompilerServices;
+using Xunit;
+
+namespace OpenCvSharp.Tests.Core;
+
+public class MatPinningTest
+{
+    [Theory]
+    [InlineData("parent")]
+    [InlineData("submat")]
+    [InlineData("roi")]
+    [InlineData("ranges")]
+    [InlineData("row")]
+    [InlineData("col")]
+    [InlineData("diag")]
+    [InlineData("reshape")]
+    [InlineData("typed")]
+    [InlineData("identity")]
+    [InlineData("assigned")]
+    public void ArrayLivesUntilLastHeaderIsDisposed(string survivor)
+    {
+        using var remaining = CreateSurvivor(survivor, out var array);
+        Collect();
+        Assert.True(array.IsAlive);
+        remaining.Dispose();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(remaining);
+    }
+
+    private static Mat AssignIdentityBack(Mat parent)
+    {
+        using var alias = parent.Plus().ToMat();
+        Assert.Equal(parent.Data, alias.Data);
+        alias.AssignTo(parent);
+        return parent.Row(0);
+    }
+
+    [Fact]
+    public void UntrackedAliasDoesNotUnpinDestination()
+    {
+        using var parent = CreateParent(out var array);
+        using (var alias = Mat.FromPixelData(4, 4, MatType.CV_8UC1, parent.Data))
+            alias.AssignTo(parent);
+        Collect();
+        Assert.True(array.IsAlive);
+        parent.Dispose();
+        Collect();
+        Assert.False(array.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Mat CreateParent(out WeakReference array)
+    {
+        var data = new byte[16];
+        array = new WeakReference(data);
+        return Mat.FromPixelData(4, 4, MatType.CV_8UC1, data);
+    }
+
+    [Theory]
+    [InlineData("direct", 0)]
+    [InlineData("roi", 5)]
+    [InlineData("submat", 5)]
+    [InlineData("row", 4)]
+    [InlineData("col", 1)]
+    [InlineData("diag", 0)]
+    [InlineData("reshape", 0)]
+    [InlineData("assign", 0)]
+    public void CpuMappingKeepsSharedArray(string path, int offset)
+    {
+        var enabled = Cv2.Ocl.UseOpenCL();
+        try
+        {
+            Cv2.Ocl.SetUseOpenCL(false);
+            using var parent = CreateParent(out var array);
+            var address = parent.Data;
+            using var original = parent.GetUMat(AccessFlag.RW, UMatUsageFlags.None);
+            using var view = path switch
+            {
+                "direct" => original,
+                "roi" => new UMat(original, new Rect(1, 1, 2, 2)),
+                "submat" => original.SubMat(1, 3, 1, 3),
+                "row" => original.Row(1),
+                "col" => original.Col(1),
+                "diag" => original.Diag(),
+                "reshape" => original.Reshape(1, 2),
+                "assign" => new UMat(),
+                _ => throw new ArgumentOutOfRangeException(nameof(path)),
+            };
+            if (path == "assign")
+                original.AssignTo(view);
+            if (!ReferenceEquals(original, view))
+                original.Dispose();
+            parent.Dispose();
+            Collect();
+            Assert.True(array.IsAlive);
+            using var mapped = view.GetMat(AccessFlag.RW);
+            Assert.Equal(address + offset, mapped.Data);
+            using var child = mapped.Row(0);
+            mapped.Dispose();
+            view.Dispose();
+            Collect();
+            Assert.True(array.IsAlive);
+            VerifyWrite(child, array, offset);
+            child.Dispose();
+            Collect();
+            Assert.False(array.IsAlive);
+            GC.KeepAlive(parent);
+        }
+        finally
+        {
+            Cv2.Ocl.SetUseOpenCL(enabled);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void VerifyWrite(Mat child, WeakReference array, int offset)
+    {
+        child.Set(0, 0, (byte)42);
+        Assert.Equal(42, Assert.IsType<byte[]>(array.Target)[offset]);
+    }
+
+    [Fact]
+    public void ReassignmentReleasesOnlyTheReplacedArray()
+    {
+        using var destination = CreateParent(out var previous);
+        using var source = CreateParent(out var current);
+        source.AssignTo(destination);
+        source.Dispose();
+        Collect();
+        Assert.False(previous.IsAlive);
+        Assert.True(current.IsAlive);
+        VerifyWrite(destination, current, 0);
+        destination.Dispose();
+        Collect();
+        Assert.False(current.IsAlive);
+    }
+
+    [Fact]
+    public void ExplicitTypeAssignmentStillCopiesIntoDestination()
+    {
+        using var destination = CreateParent(out var previous);
+        using var source = CreateParent(out var current);
+        source.Set(0, 0, (byte)17);
+        source.AssignTo(destination, MatType.CV_8UC1);
+        Assert.NotEqual(source.Data, destination.Data);
+        source.Dispose();
+        Collect();
+        Assert.False(current.IsAlive);
+        Assert.True(previous.IsAlive);
+        Assert.Equal(17, destination.At<byte>(0, 0));
+        VerifyWrite(destination, previous, 0);
+    }
+
+    [Fact]
+    public void UnreachableViewsReleasePinThroughSafeHandle()
+    {
+        var array = DropViews();
+        Collect();
+        Collect();
+        Assert.False(array.IsAlive);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference DropViews()
+    {
+        using var parent = CreateParent(out var array);
+        _ = parent.Plus().ToMat();
+        return array;
+    }
+
+    [Fact]
+    public void UMatAssignmentRetainsOnlyAliasedStorage()
+    {
+        var enabled = Cv2.Ocl.UseOpenCL();
+        try
+        {
+            Cv2.Ocl.SetUseOpenCL(false);
+            using var parent = CreateParent(out var array);
+            using var destination = parent.GetUMat(AccessFlag.RW, UMatUsageFlags.None);
+            using (var borrowed = Mat.FromPixelData(4, 4, MatType.CV_8UC1, parent.Data))
+            using (var alias = borrowed.GetUMat(AccessFlag.RW, UMatUsageFlags.None))
+            using (var roi = alias.SubMat(1, 3, 1, 3))
+            {
+                parent.Dispose();
+                roi.AssignTo(destination);
+            }
+
+            Collect();
+            Assert.True(array.IsAlive);
+            using (var mapped = destination.GetMat(AccessFlag.RW))
+                VerifyWrite(mapped, array, 5);
+
+            using var other = new UMat(2, 2, MatType.CV_8UC1);
+            other.AssignTo(destination);
+            Collect();
+            Assert.False(array.IsAlive);
+            GC.KeepAlive(destination);
+        }
+        finally
+        {
+            Cv2.Ocl.SetUseOpenCL(enabled);
+        }
+    }
+
+    private static void Collect()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Mat CreateSurvivor(string survivor, out WeakReference array)
+    {
+        var data = new byte[16];
+        array = new WeakReference(data);
+        var parent = Mat.FromPixelData(4, 4, MatType.CV_8UC1, data);
+        var roi = new Rect(0, 0, 2, 2);
+        if (survivor == "parent")
+        {
+            parent.SubMat(roi).Dispose();
+            return parent;
+        }
+
+        using (parent)
+        {
+            using var typed = new Mat<byte>(parent);
+            return survivor switch
+            {
+                "submat" => parent.SubMat(roi),
+                "roi" => new Mat(parent, roi),
+                "ranges" => parent.SubMat([new Range(0, 2), new Range(0, 2)]),
+                "row" => parent.Row(0),
+                "col" => parent.Col(0),
+                "diag" => parent.Diag(),
+                "reshape" => parent.Reshape(1, 2),
+                "typed" => typed.SubMat(roi),
+                "identity" => parent.Plus().ToMat(),
+                "assigned" => AssignIdentityBack(parent),
+                _ => throw new ArgumentOutOfRangeException(nameof(survivor)),
+            };
+        }
+    }
+}

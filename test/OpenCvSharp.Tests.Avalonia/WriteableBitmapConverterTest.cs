@@ -11,6 +11,21 @@ public class WriteableBitmapConverterTest(AvaloniaTestEnvironment testEnvironmen
     IClassFixture<AvaloniaTestEnvironment>
 {
     [Fact]
+    public void WithMatWritesThroughAndUnlocksAfterException() => testEnvironment.Run(() =>
+    {
+        using var image = new Mat(2, 3, MatType.CV_8UC4, Scalar.All(0));
+        using var wb = image.ToWriteableBitmap();
+        Assert.Throws<InvalidOperationException>(() => wb.WithMat(view =>
+        {
+            view.Set(1, 2, new Vec4b(1, 2, 3, 255));
+            throw new InvalidOperationException();
+        }));
+
+        using var copy = wb.ToMat();
+        Assert.Equal(new Vec4b(1, 2, 3, 255), copy.At<Vec4b>(1, 2));
+    });
+
+    [Fact]
     public void ToWriteableBitmapBgra() => testEnvironment.Run(() =>
     {
         var expected = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
