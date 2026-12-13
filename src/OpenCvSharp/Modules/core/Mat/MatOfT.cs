@@ -13,7 +13,7 @@ namespace OpenCvSharp;
 /// <remarks>
 /// Compatibility depends on OpenCV depth and channel count. For example, Point, Size and Vec2i
 /// all represent CV_32SC2. OutputArray and InputOutputArray request a fixed type, not a fixed size.
-/// Create, AssignTo, CopyTo, ConvertTo and PushBack reject incompatible writes through a Mat
+/// Create, AssignTo, ConvertTo and PushBack reject incompatible writes through a Mat
 /// reference, including the first element appended to an empty typed matrix.
 /// OpenCV may convert values or reject the operation. If a call fails, earlier outputs may have
 /// been modified. Use temporary outputs when the original contents must survive a failure.
@@ -24,6 +24,10 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     #region Init & Disposal
 
     internal sealed override MatType? ExpectedType => GetMatType();
+
+    private Mat(IntPtr header, Mat source) : base(header, source) { }
+
+    internal sealed override Mat<TElem> CreateSlice(IntPtr header) => new(header, this);
 
     // Resolve the native encoding only on the first typed output for each element type.
     // Older libraries would silently treat an unknown proxy kind as noArray().
@@ -634,7 +638,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// Creates a full copy of the matrix.
     /// </summary>
     /// <returns></returns>
-    public new Mat<TElem> Clone()
+    public override Mat<TElem> Clone()
     {
         ThrowIfDisposed();
 
@@ -686,6 +690,49 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     #endregion
 
     #region SubMat
+
+    /// <inheritdoc/>
+    public override Mat<TElem> Clone(Rect roi)
+    {
+        using var slice = SubMat(roi);
+        return slice.Clone();
+    }
+
+    /// <inheritdoc/>
+    public override Mat<TElem> Row(int y)
+        => (Mat<TElem>)base.Row(y);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> Col(int x)
+        => (Mat<TElem>)base.Col(x);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> RowRange(int startRow, int endRow)
+        => (Mat<TElem>)base.RowRange(startRow, endRow);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> RowRange(Range range)
+        => (Mat<TElem>)base.RowRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> RowRange(System.Range range)
+        => (Mat<TElem>)base.RowRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> ColRange(int startCol, int endCol)
+        => (Mat<TElem>)base.ColRange(startCol, endCol);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> ColRange(Range range)
+        => (Mat<TElem>)base.ColRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> ColRange(System.Range range)
+        => (Mat<TElem>)base.ColRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> SubMat(System.Range rowRange, System.Range colRange)
+        => (Mat<TElem>)base.SubMat(rowRange, colRange);
     /// <summary>
     /// Extracts a rectangular submatrix.
     /// </summary>
@@ -694,11 +741,8 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="colStart">Start column of the extracted submatrix. The upper boundary is not included.</param>
     /// <param name="colEnd">End column of the extracted submatrix. The upper boundary is not included.</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
-    {
-        using var result = base.SubMat(rowStart, rowEnd, colStart, colEnd);
-        return Wrap(result);
-    }
+    public override Mat<TElem> SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
+        => (Mat<TElem>)base.SubMat(rowStart, rowEnd, colStart, colEnd);
 
     /// <summary>
     /// Extracts a rectangular submatrix.
@@ -708,7 +752,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="colRange">Start and end column of the extracted submatrix. 
     /// The upper boundary is not included. To select all the columns, use Range.All().</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(Range rowRange, Range colRange)
+    public override Mat<TElem> SubMat(Range rowRange, Range colRange)
     {
         return SubMat(rowRange.Start, rowRange.End, colRange.Start, colRange.End);
     }
@@ -718,7 +762,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// </summary>
     /// <param name="roi">Extracted submatrix specified as a rectangle.</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(Rect roi)
+    public override Mat<TElem> SubMat(Rect roi)
     {
         return SubMat(roi.Y, roi.Y + roi.Height, roi.X, roi.X + roi.Width);
     }
@@ -728,11 +772,8 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// </summary>
     /// <param name="ranges">Array of selected ranges along each array dimension.</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(Range[] ranges)
-    {
-        using var result = base.SubMat(ranges);
-        return Wrap(result);
-    }
+    public override Mat<TElem> SubMat(Range[] ranges)
+        => (Mat<TElem>)base.SubMat(ranges);
 
     #endregion
     #region Mat Indexers

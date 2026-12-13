@@ -60,16 +60,20 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
             return;
 
         var symbol = context.SemanticModel.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
+        while (symbol?.OverriddenMethod is { } overridden)
+            symbol = overridden;
         if (symbol?.ContainingType?.ToDisplayString() != "OpenCvSharp.Mat")
             return;
 
-        if (!IsDisposed(invocation))
+        if (!IsDisposed(invocation, context))
             context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.GetLocation(), methodName));
     }
 
-    private static bool IsDisposed(InvocationExpressionSyntax invocation)
+    private static bool IsDisposed(InvocationExpressionSyntax invocation, SyntaxNodeAnalysisContext context)
     {
         var parent = invocation.Parent;
+        while (parent is CastExpressionSyntax or ParenthesizedExpressionSyntax)
+            parent = parent.Parent;
 
         // using var row = mat.Row(i);
         if (parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: LocalDeclarationStatementSyntax localDecl } } }
@@ -97,7 +101,10 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
             return true;
 
         // Return statement — caller is responsible
-        if (parent is ReturnStatementSyntax)
+        if (parent is ReturnStatementSyntax ||
+            parent is ArrowExpressionClauseSyntax &&
+            context.SemanticModel.GetEnclosingSymbol(invocation.SpanStart, context.CancellationToken)
+                is IMethodSymbol { ReturnsVoid: false })
             return true;
 
         return false;

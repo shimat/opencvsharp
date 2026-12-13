@@ -132,6 +132,29 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void TypedSlicesSharePixelsAndCloneOwnsItsCopy()
+    {
+        byte[] pixels = [1, 2, 3, 4, 5, 6];
+        using var mat = Mat<byte>.WrapPixelData(2, 3, pixels);
+        using Mat<byte> row = mat.Row(1);
+        using Mat<byte> col = mat.Col(1);
+        using Mat<byte> rows = mat.RowRange(1..);
+        using Mat<byte> cols = mat.ColRange(1, 3);
+        using Mat<byte> slice = mat.SubMat(.., 1..);
+        using Mat<byte> copy = mat.Clone(new Rect(1, 0, 2, 2));
+        using var alias = ((Mat)mat).Row(1);
+        Assert.IsType<Mat<byte>>(alias);
+        mat.Dispose();
+        row[0, 1] = 42;
+        Assert.Equal((byte)42, pixels[4]);
+        Assert.Equal((byte)42, col[1, 0]);
+        Assert.Equal((byte)42, rows[0, 1]);
+        Assert.Equal((byte)42, cols[1, 0]);
+        Assert.Equal(new byte[] { 2, 3, 42, 6 }, slice.ToArray());
+        Assert.Equal(new byte[] { 2, 3, 5, 6 }, copy.ToArray());
+    }
+
+    [Fact]
     public void FlatArraysRespectTensorStrides()
     {
         var storage = new byte[12];

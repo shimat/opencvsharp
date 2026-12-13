@@ -12,7 +12,7 @@ public class RowColNotDisposedAnalyzerTests
         {
             public class Mat : System.IDisposable
             {
-                public Mat Row(int y) => this;
+                public virtual Mat Row(int y) => this;
                 public Mat Col(int x) => this;
                 public Mat RowRange(int start, int end) => this;
                 public Mat ColRange(int start, int end) => this;
@@ -32,6 +32,24 @@ public class RowColNotDisposedAnalyzerTests
         test.ExpectedDiagnostics.AddRange(expected);
         return test.RunAsync();
     }
+
+    [Fact]
+    public Task OverrideTransfersOwnershipOnlyWhenReturned() => Verify(
+        """
+        class Typed : OpenCvSharp.Mat
+        {
+            public override OpenCvSharp.Mat Row(int y) => (Typed)base.Row(y);
+            void Drop() => {|#1:this.Row(1)|};
+            void M()
+            {
+                var row = {|#0:this.Row(0)|};
+            }
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowColNotDisposedAnalyzer.DiagnosticId)
+            .WithLocation(1).WithArguments("Row"),
+        DiagnosticResult.CompilerWarning(RowColNotDisposedAnalyzer.DiagnosticId)
+            .WithLocation(0).WithArguments("Row"));
 
     [Fact]
     public Task VarWithoutUsing_ReportsWarning() => Verify(

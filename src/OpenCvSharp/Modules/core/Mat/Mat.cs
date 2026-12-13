@@ -1134,12 +1134,12 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="x">A 0-based column index.</param>
     /// <returns></returns>
-    public Mat Col(int x)
+    public virtual Mat Col(int x)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_col(Handle, x, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1148,12 +1148,12 @@ public partial class Mat : CvObject
     /// <param name="startCol">An inclusive 0-based start index of the column span.</param>
     /// <param name="endCol"> An exclusive 0-based ending index of the column span.</param>
     /// <returns></returns>
-    public Mat ColRange(int startCol, int endCol)
+    public virtual Mat ColRange(int startCol, int endCol)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_colRange(Handle, startCol, endCol, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1161,7 +1161,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat ColRange(Range range) 
+    public virtual Mat ColRange(Range range)
         => ColRange(range.Start, range.End);
 
     /// <summary>
@@ -1169,7 +1169,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat ColRange(System.Range range)
+    public virtual Mat ColRange(System.Range range)
     {
         var (colStart, colLength) = range.GetOffsetAndLength(Cols);
         return ColRange(colStart, colStart + colLength);
@@ -1180,12 +1180,12 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="y">A 0-based row index.</param>
     /// <returns></returns>
-    public Mat Row(int y)
+    public virtual Mat Row(int y)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_row(Handle, y, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1194,12 +1194,12 @@ public partial class Mat : CvObject
     /// <param name="startRow"></param>
     /// <param name="endRow"></param>
     /// <returns></returns>
-    public Mat RowRange(int startRow, int endRow)
+    public virtual Mat RowRange(int startRow, int endRow)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_rowRange(Handle, startRow, endRow, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1207,7 +1207,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat RowRange(Range range) 
+    public virtual Mat RowRange(Range range)
         => RowRange(range.Start, range.End);
 
     /// <summary>
@@ -1215,7 +1215,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat RowRange(System.Range range)
+    public virtual Mat RowRange(System.Range range)
     {
         var (rowStart, rowLength) = range.GetOffsetAndLength(Rows);
         return RowRange(rowStart, rowStart + rowLength);
@@ -1238,7 +1238,7 @@ public partial class Mat : CvObject
     /// Creates a full copy of the matrix.
     /// </summary>
     /// <returns></returns>
-    public Mat Clone()
+    public virtual Mat Clone()
     {
         ThrowIfDisposed();
             
@@ -1256,7 +1256,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="roi"></param>
     /// <returns></returns>
-    public Mat Clone(Rect roi)
+    public virtual Mat Clone(Rect roi)
     {
         using var part = new Mat(this, roi);
         return part.Clone();
@@ -2079,7 +2079,7 @@ public partial class Mat : CvObject
     /// <param name="colStart"></param>
     /// <param name="colEnd"></param>
     /// <returns></returns>
-    public Mat SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
+    public virtual Mat SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
     {
         if (rowStart >= rowEnd)
             throw new ArgumentException("rowStart >= rowEnd");
@@ -2089,7 +2089,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat1(Handle, rowStart, rowEnd, colStart, colEnd, out var ret));
-        return CreateView(ret);
+        return CreateSlice(ret);
     }
 
     /// <summary>
@@ -2100,7 +2100,7 @@ public partial class Mat : CvObject
     /// <param name="colRange">Start and end column of the extracted submatrix. The upper boundary is not included.
     /// To select all the columns, use Range::all().</param>
     /// <returns></returns>
-    public Mat SubMat(Range rowRange, Range colRange) 
+    public virtual Mat SubMat(Range rowRange, Range colRange)
         => SubMat(rowRange.Start, rowRange.End, colRange.Start, colRange.End);
 
     /// <summary>
@@ -2111,7 +2111,7 @@ public partial class Mat : CvObject
     /// <param name="colRange">Start and end column of the extracted submatrix. The upper boundary is not included.
     /// To select all the columns, use Range::all().</param>
     /// <returns></returns>
-    public Mat SubMat(System.Range rowRange, System.Range colRange)
+    public virtual Mat SubMat(System.Range rowRange, System.Range colRange)
     {
         var (rowStart, rowLength) = rowRange.GetOffsetAndLength(Rows);
         var (colStart, colLength) = colRange.GetOffsetAndLength(Cols);
@@ -2123,7 +2123,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="roi">Extracted submatrix specified as a rectangle.</param>
     /// <returns></returns>
-    public Mat SubMat(Rect roi) 
+    public virtual Mat SubMat(Rect roi)
         => SubMat(roi.Y, roi.Y + roi.Height, roi.X, roi.X + roi.Width);
 
     /// <summary>
@@ -2131,7 +2131,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="ranges">Array of selected ranges along each array dimension.</param>
     /// <returns></returns>
-    public Mat SubMat(Range[] ranges)
+    public virtual Mat SubMat(Range[] ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
         ThrowIfDisposed();
@@ -2140,7 +2140,7 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat2(Handle, ranges.Length, ranges, out var ret));
-        return CreateView(ret);
+        return CreateSlice(ret);
     }
 
     /// <summary>
