@@ -136,95 +136,62 @@ public static class BitmapSourceConverter
             throw new ArgumentException("nChannels of dst is invalid", nameof(dst));
         }
 
-        bool submat = dst.IsSubmatrix();
-        bool continuous = dst.IsContinuous();
-
-        unsafe
+        if (bpp < 8)
         {
-            byte* p = (byte*)(dst.Data);
-            long step = dst.Step();
-
-            // 1bpp is copied by hand
-            if (bpp == 1)
+            if (dst.ElemSize() != 1)
+                throw new ArgumentException("Packed pixels require a byte per sample.", nameof(dst));
+            int stride = checked((w * bpp + 7) / 8);
+            var pixels = new byte[checked(h * stride)];
+            src.CopyPixels(pixels, stride, 0);
+            int mask = (1 << bpp) - 1;
+            int scale = WriteableBitmapConverter.IsPackedIndex(src.Format) ? 1 : 255 / mask;
+            var rows = dst.AsRows<byte>();
+            for (int y = 0; y < h; y++)
             {
-                if (submat)
-                    throw new NotImplementedException("submatrix not supported");
-
-                // Copy the BitmapImage's data into an array
-                // Each element holds data for 8 horizontal pixels.
-                int stride = (w / 8) + 1;
-                byte[] pixels = new byte[h * stride];
-                src.CopyPixels(pixels, stride, 0);
-                int x = 0;
-                for (int y = 0; y < h; y++)
+                var row = rows[y];
+                for (int x = 0; x < w; x++)
                 {
-                    int offset = y * stride;
-                    // Inspect each byte of this row
-                    for (int bytePos = 0; bytePos < stride; bytePos++)
-                    {
-                        if (x < w)
-                        {
-                            // Extract each of the 8 bits from the byte at the current position
-                            byte b = pixels[offset + bytePos];
-                            for (int i = 0; i < 8; i++)
-                            {
-                                if (x >= w)
-                                {
-                                    break;
-                                }
-                                p[step * y + x] = ((b & 0x80) == 0x80) ? (byte)255 : (byte)0;
-                                b <<= 1;
-                                x++;
-                            }
-                        }
-                    }
-                    // Move to the next row
-                    x = 0;
+                    int bit = x * bpp;
+                    int sample = pixels[y * stride + bit / 8] >> (8 - bpp - bit % 8);
+                    row[x] = (byte)((sample & mask) * scale);
                 }
-
             }
-            // 8bpp
-            /*else if (bpp == 8)
+        }
+        else if (src.Format == System.Windows.Media.PixelFormats.Rgb128Float)
+        {
+            if (dst.Type() != MatType.CV_32FC3)
+                throw new ArgumentException("Rgb128Float requires CV_32FC3.", nameof(dst));
+            // WPF reserves a fourth float per RGB pixel. Mat stores three BGR values.
+            var pixels = new float[checked(w * 4)];
+            var rows = dst.AsRows<float>();
+            for (int y = 0; y < h; y++)
             {
-                int stride = w;
-                byte[] pixels = new byte[h * stride];
-                src.CopyPixels(pixels, stride, 0);
-                for (int y = 0; y < h; y++)
+                src.CopyPixels(new Int32Rect(0, y, w, 1), pixels, checked(w * 16), 0);
+                var row = rows[y];
+                for (int x = 0; x < w; x++)
                 {
-                    for (int x = 0; x < w; x++)
-                    {
-                        p[step * y + x] = pixels[y * stride + x];
-                    }
+                    row[3 * x] = pixels[4 * x + 2];
+                    row[3 * x + 1] = pixels[4 * x + 1];
+                    row[3 * x + 2] = pixels[4 * x];
                 }
-            }*/
-            // 24bpp, 32bpp, ...
+            }
+        }
+        else
+        {
+            if (bpp != dst.ElemSize() * 8)
+                throw new ArgumentException("Pixel size does not match the destination Mat.", nameof(dst));
+            int stride = checked(w * dst.ElemSize());
+            if (!dst.IsSubmatrix() && dst.IsContinuous())
+            {
+                src.CopyPixels(Int32Rect.Empty, dst.Data, checked(h * stride), stride);
+            }
             else
             {
-                int stride = w * ((bpp + 7) / 8);
-                if (!submat && continuous)
-                {
-                    long imageSize = dst.DataEnd.ToInt64() - dst.Data.ToInt64();
-                    if (imageSize < 0)
-                        throw new OpenCvSharpException("The mat has invalid data pointer");
-                    if (imageSize > int.MaxValue)
-                        throw new OpenCvSharpException("Too big mat data");
-                    src.CopyPixels(Int32Rect.Empty, dst.Data, (int)imageSize, stride);
-                }
-                else
-                {
-                    // Copy one 1px-tall rect at a time (≈ one row at a time)
-                    var roi = new Int32Rect { X = 0, Y = 0, Width = w, Height = 1 };
-                    IntPtr dstData = dst.Data;
-                    for (int y = 0; y < h; y++)
-                    {
-                        roi.Y = y;
-                        src.CopyPixels(roi, dstData, stride, stride);
-                        dstData = new IntPtr(dstData.ToInt64() + stride);
-                    }
-                }
+                for (int y = 0; y < h; y++)
+                    src.CopyPixels(new Int32Rect(0, y, w, 1), dst.Ptr(y), stride, stride);
             }
-
         }
+        GC.KeepAlive(dst);
     }
 
     /// <summary>
