@@ -16,11 +16,11 @@ public class SVMSGDTest : TestBase
             {100, 0},
             {100, 100},
         };
-        using var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        using var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
 
         // SVMSGD requires float (CV_32FC1) responses, unlike SVM/RTrees which accept CV_32S labels.
         float[] trainLabelsData = [1, -1, 1, -1];
-        using var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32F, trainLabelsData);
+        using var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32F, trainLabelsData);
 
         using var model = SVMSGD.Create();
         model.SetOptimalParameters();
@@ -40,11 +40,11 @@ public class SVMSGDTest : TestBase
             {100, 0},
             {100, 100},
         };
-        using var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        using var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
 
         // SVMSGD requires float (CV_32FC1) responses, unlike SVM/RTrees which accept CV_32S labels.
         float[] trainLabelsData = [1, -1, 1, -1];
-        using var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32F, trainLabelsData);
+        using var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32F, trainLabelsData);
 
         const string fileName = "svmsgd.yml";
         if (File.Exists(fileName))

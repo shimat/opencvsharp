@@ -16,10 +16,10 @@ public class SVMTest : TestBase
             {100, 0},
             {100, 100},
         };
-        var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
 
         int[] trainLabelsData = [+1, -1, +1, -1];
-        var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32S, trainLabelsData);
+        var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32S, trainLabelsData);
 
         using (var model = SVM.Create())
         {
@@ -29,7 +29,7 @@ public class SVMTest : TestBase
             model.Train(trainFeatures, SampleTypes.RowSample, trainLabels);
 
             float[] testFeatureData = [90, 90];
-            var testFeature = Mat.FromPixelData(1, 2, MatType.CV_32F, testFeatureData);
+            var testFeature = Mat.WrapPixelData(1, 2, MatType.CV_32F, testFeatureData);
 
             var detectedClass = (int) model.Predict(testFeature);
 
@@ -47,9 +47,9 @@ public class SVMTest : TestBase
             {100, 0},
             {100, 100},
         };
-        using var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        using var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
         int[] trainLabelsData = [+1, -1, +1, -1];
-        using var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32S, trainLabelsData);
+        using var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32S, trainLabelsData);
 
         using var model = SVM.Create();
         model.Type = SVM.Types.CSvc;
@@ -75,10 +75,10 @@ public class SVMTest : TestBase
             {100, 0},
             {100, 100},
         };
-        var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
 
         int[] trainLabelsData = [+1, -1, +1, -1];
-        var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32S, trainLabelsData);
+        var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32S, trainLabelsData);
 
         const string fileName = "svm.yml";
         if (File.Exists(fileName))

@@ -13,7 +13,7 @@ public class CvVideoStabTest : TestBase
         var frameType = color ? MatType.CV_8UC3 : MatType.CV_8UC1;
         using var baseFrame = CreateFrame(frameType);
         using var shifted = new Mat();
-        using var transform = Mat.FromPixelData(2, 3, MatType.CV_64FC1,
+        using var transform = Mat.WrapPixelData(2, 3, MatType.CV_64FC1,
             new double[] { 1, 0, 2, 0, 1, -1 });
         Cv2.WarpAffine(baseFrame, shifted, transform, baseFrame.Size());
 

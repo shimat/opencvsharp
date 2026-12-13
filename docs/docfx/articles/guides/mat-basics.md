@@ -94,7 +94,7 @@ Cv2.CvtColor(color, grayscale, ColorConversionCodes.BGR2GRAY);
 
 ## Wrap existing pixel data
 
-`Mat.FromPixelData` creates a matrix header over an existing managed array without copying it:
+`Mat.WrapPixelData` creates a matrix header over an existing managed array without copying it:
 
 ```csharp
 byte[] pixels =
@@ -103,7 +103,7 @@ byte[] pixels =
     128, 255,
 ];
 
-using var image = Mat.FromPixelData(
+using var image = Mat.WrapPixelData(
     rows: 2,
     cols: 2,
     type: MatType.CV_8UC1,
@@ -113,6 +113,34 @@ Cv2.BitwiseNot(image, image);
 ```
 
 The array is pinned while the `Mat` is alive, and changes are shared in both directions. Call `Clone` if OpenCV needs to own an independent copy. When using the `IntPtr` overload, the caller is responsible for keeping the underlying unmanaged memory valid and eventually releasing it.
+
+## Migrate from `FromPixelData` (OCVS005)
+
+This release keeps the existing `FromPixelData` methods on `Mat` and `Mat<T>` and the array constructor `new Mat<T>(sizes, data, steps)`. They still share or borrow storage. Recompiling calls produces warning `OCVS005`, which can fail builds that treat warnings as errors. Removal is planned for the next release. Migrate and rebuild dependent assemblies before upgrading to that release. `FromArray` remains a copying convenience.
+
+Choose based on whether writes must reach the original buffer.
+
+| Input | `CopyFromPixelData` | `WrapPixelData` |
+| --- | --- | --- |
+| Managed array | Independent storage. The input can be reused on return. | Shared writes. Keep the buffer out of pools until all views and operations finish. |
+| `IntPtr` or `nint` | Keep the source readable during the call. | Caller-owned storage. Keep it valid for all views and operations. Pin it yourself if it points into managed memory. |
+
+```csharp
+byte[] pixels = [1, 2, 3, 0, 4, 5, 6, 0];
+using var snapshot = Mat.CopyFromPixelData(2, 3, MatType.CV_8UC1, pixels, step: 4);
+using var shared = Mat<byte>.WrapPixelData(2, 3, pixels, step: 4);
+pixels[0] = 42;
+// snapshot.At<byte>(0, 0) is 1. shared[0, 0] is 42.
+
+// Replaces new Mat<byte>(sizes, pixels, steps) when the full strides fit.
+using var tensor = Mat<byte>.WrapPixelData([2, 3], pixels, steps: [4]);
+```
+
+**Check capacity before renaming.** For two rows of three bytes with a four-byte stride, Copy reads seven bytes. Wrap requires eight, including padding after the last row. For n-D storage, each outer step must cover the complete inner strides. Explicit steps can require storage even when an inner dimension is zero. A pointer does not tell OpenCvSharp how many bytes are available.
+
+If a seven-byte buffer must receive writes, provision a full eight-byte buffer at the source or redesign the write-back. Copying silently loses shared writes. Until migration, keep a valid legacy CPU-only use scoped to its original buffer and avoid transfers that need full strides. If necessary, suppress `OCVS005` locally around that call while addressing the layout.
+
+An empty dimension list denotes one scalar. Copy rejects zero-length axes. Keep the wrapping Mat alive if native code retains aliases outside managed tracking. Wrapping makes no initial CPU copy and does not guarantee zero GPU transfers.
 
 ## Related guides
 

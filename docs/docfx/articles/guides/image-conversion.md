@@ -43,7 +43,7 @@ if (image.Empty())
 
 `Mat.FromImageData` and `Mat.ImDecode` are convenience alternatives that call the same OpenCV decoder.
 
-Do not use `ImDecode` for a raw pixel buffer. Raw pixels require dimensions, channel layout, depth, and row stride; construct a `Mat` with the appropriate `FromPixelData` overload instead.
+Do not use `ImDecode` for a raw pixel buffer. Raw pixels require dimensions, channel layout, depth, and row stride. Use `Mat.CopyFromPixelData` for an independent image or `Mat.WrapPixelData` for shared storage.
 
 ## Convert between Mat and System.Drawing.Bitmap
 

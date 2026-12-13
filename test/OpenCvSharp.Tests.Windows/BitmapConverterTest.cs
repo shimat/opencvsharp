@@ -322,7 +322,7 @@ public class BitmapConverterTest : TestBase
         var guarded = new byte[width * height + GuardLength];
         for (var i = 0; i < guarded.Length; i++)
             guarded[i] = Guard;
-        using (var mat = Mat.FromPixelData(height, width, MatType.CV_8UC1, guarded))
+        using (var mat = Mat.WrapPixelData(height, width, MatType.CV_8UC1, guarded))
         {
             BitmapConverter.ToMat(bitmap, mat);
         }

@@ -35,7 +35,7 @@ public class CoreTensorTest : TestBase
     [Fact]
     public void SliceAndRepeatSupportNegativeStepsAndMultipleAxes()
     {
-        using var src = Mat.FromPixelData([2, 2, 3], MatType.CV_32SC1, Enumerable.Range(1, 12).ToArray());
+        using var src = Mat.WrapPixelData([2, 2, 3], MatType.CV_32SC1, Enumerable.Range(1, 12).ToArray());
         using var slice = new Mat();
         Cv2.Slice(src, [1, 0, 2], [-1, 1, -1], [-1, 1, -2], slice);
 
@@ -57,7 +57,7 @@ public class CoreTensorTest : TestBase
     [Fact]
     public void TransposePermutesAxesAndKeepsLegacyEntryPoint()
     {
-        using var src = Mat.FromPixelData([2, 2, 3], MatType.CV_32SC1, Enumerable.Range(1, 12).ToArray());
+        using var src = Mat.WrapPixelData([2, 2, 3], MatType.CV_32SC1, Enumerable.Range(1, 12).ToArray());
         using var transposed = new Mat();
         using var restored = new Mat();
         Cv2.Transpose(src, [2, 0, 1], transposed);
@@ -72,7 +72,7 @@ public class CoreTensorTest : TestBase
     [Fact]
     public void ShapeOperationsPreserveElements()
     {
-        using var src = Mat.FromPixelData([1, 2, 1, 3], MatType.CV_32SC1, Enumerable.Range(1, 6).ToArray());
+        using var src = Mat.WrapPixelData([1, 2, 1, 3], MatType.CV_32SC1, Enumerable.Range(1, 6).ToArray());
         using var reshaped = new Mat();
         Cv2.Squeeze(src, reshaped);
         Assert.Equal([2, 3], reshaped.Shape().ToArray());
@@ -94,7 +94,7 @@ public class CoreTensorTest : TestBase
     [Fact]
     public void ReduceSupportsMultipleAxesAndAllAxes()
     {
-        using var src = Mat.FromPixelData([2, 2, 3], MatType.CV_32SC1, Enumerable.Range(1, 12).ToArray());
+        using var src = Mat.WrapPixelData([2, 2, 3], MatType.CV_32SC1, Enumerable.Range(1, 12).ToArray());
         using var dst = new Mat();
         Cv2.Reduce(src, dst, new ReduceParams(ReduceTypes.Prod, [0, -1], dtype: MatType.CV_64F));
         Assert.Equal([1, 2, 1], dst.Shape().ToArray());
@@ -110,8 +110,8 @@ public class CoreTensorTest : TestBase
     [Fact]
     public void AddBroadcastsThroughExistingApi()
     {
-        using var src = Mat.FromPixelData([2, 1, 3], MatType.CV_32FC1, new[] { 1f, 2f, 3f, 4f, 5f, 6f });
-        using var bias = Mat.FromPixelData([1, 2, 1], MatType.CV_32FC1, new[] { 10f, 20f });
+        using var src = Mat.WrapPixelData([2, 1, 3], MatType.CV_32FC1, new[] { 1f, 2f, 3f, 4f, 5f, 6f });
+        using var bias = Mat.WrapPixelData([1, 2, 1], MatType.CV_32FC1, new[] { 10f, 20f });
         using var dst = new Mat();
         Cv2.Add(src, bias, dst);
 

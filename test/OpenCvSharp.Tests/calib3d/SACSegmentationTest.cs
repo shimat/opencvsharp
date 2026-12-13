@@ -16,7 +16,7 @@ public class SACSegmentationTest : TestBase
         for (var i = 0; i < outlierCount; i++)
             pts.Add(new Point3f((float)rng.NextDouble() * 5, (float)rng.NextDouble() * 5, 2 + (float)rng.NextDouble() * 5));
 
-        return Mat.FromPixelData(pts.Count, 1, MatType.CV_32FC3, pts.ToArray());
+        return Mat.WrapPixelData(pts.Count, 1, MatType.CV_32FC3, pts.ToArray());
     }
 
     [Fact]

@@ -15,15 +15,15 @@ public class FishEyeTest : TestBase
 
     private static readonly double[] DistCoeffsValues = { 0.1, 0.01, 0.0, 0.0 };
 
-    private static Mat CameraMatrix() => Mat.FromPixelData(3, 3, MatType.CV_64FC1, CameraMatrixValues);
+    private static Mat CameraMatrix() => Mat.WrapPixelData(3, 3, MatType.CV_64FC1, CameraMatrixValues);
 
-    private static Mat DistCoeffs() => Mat.FromPixelData(4, 1, MatType.CV_64FC1, DistCoeffsValues);
+    private static Mat DistCoeffs() => Mat.WrapPixelData(4, 1, MatType.CV_64FC1, DistCoeffsValues);
 
     [Fact]
     public void UndistortPoints()
     {
         var pts = new[] { new Point2f(150, 110), new Point2f(170, 130), new Point2f(160, 120) };
-        using var distorted = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var distorted = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var undistorted = new Mat();
         using var k = CameraMatrix();
         using var d = DistCoeffs();
@@ -91,7 +91,7 @@ public class FishEyeTest : TestBase
         using var k2 = CameraMatrix();
         using var d2 = DistCoeffs();
         using var r = Mat.EyeMat(3, 3, MatType.CV_64FC1);
-        using var tvec = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new[] { -0.1, 0.0, 0.0 });
+        using var tvec = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new[] { -0.1, 0.0, 0.0 });
 
         using var r1 = new Mat();
         using var r2 = new Mat();

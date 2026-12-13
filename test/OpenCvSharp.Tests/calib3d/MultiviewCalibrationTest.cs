@@ -45,7 +45,7 @@ public class MultiviewCalibrationTest : TestBase
             data[(i * 3) + 1] = points[i].Y;
             data[(i * 3) + 2] = points[i].Z;
         }
-        return Mat.FromPixelData(points.Length, 3, MatType.CV_32FC1, data);
+        return Mat.WrapPixelData(points.Length, 3, MatType.CV_32FC1, data);
     }
 
     private static Mat ToMatNx2(Point2f[] points)
@@ -56,7 +56,7 @@ public class MultiviewCalibrationTest : TestBase
             data[(i * 2) + 0] = points[i].X;
             data[(i * 2) + 1] = points[i].Y;
         }
-        return Mat.FromPixelData(points.Length, 2, MatType.CV_32FC1, data);
+        return Mat.WrapPixelData(points.Length, 2, MatType.CV_32FC1, data);
     }
 
     private static (List<Mat> obj, List<Mat> cam0, List<Mat> cam1) BuildScene()
@@ -91,8 +91,8 @@ public class MultiviewCalibrationTest : TestBase
     public void RegisterCameras()
     {
         var (obj, cam0, cam1) = BuildScene();
-        using var k1 = Mat.FromPixelData(3, 3, MatType.CV_64FC1, CameraMatrix);
-        using var k2 = Mat.FromPixelData(3, 3, MatType.CV_64FC1, CameraMatrix);
+        using var k1 = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, CameraMatrix);
+        using var k2 = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, CameraMatrix);
         using var d1 = Mat.Zeros(1, 5, MatType.CV_64FC1).ToMat();
         using var d2 = Mat.Zeros(1, 5, MatType.CV_64FC1).ToMat();
         using var r = new Mat();

@@ -12,7 +12,9 @@ public class MatPixelCopyTest
         byte[] pixels = [1, 2, 3, 99, 4, 5, 6];
         Array input = pixels;
         using var copy = Mat.CopyFromPixelData(2, 3, MatType.CV_8UC1, input, step: 4);
+#pragma warning disable OCVS005 // Legacy views accept a final row without trailing padding.
         using var shared = Mat.FromPixelData(2, 3, MatType.CV_8UC1, input, step: 4);
+#pragma warning restore OCVS005
 
         Assert.True(copy.IsContinuous());
         Assert.Equal(3, copy.Step());
@@ -126,7 +128,7 @@ public class MatPixelCopyTest
     public void ScalarCopyPreservesRankAndOwnsItsData()
     {
         byte[] pixels = [7];
-        using var source = Mat.FromPixelData([], MatType.CV_8UC1, pixels);
+        using var source = Mat.WrapPixelData([], MatType.CV_8UC1, pixels);
         using var array = Mat.CopyFromPixelData([], MatType.CV_8UC1, pixels);
         using var typedArray = Mat<byte>.CopyFromPixelData([], pixels, steps: []);
         using var pointer = Mat.CopyFromPixelData([], MatType.CV_8UC1, source.Data, steps: []);

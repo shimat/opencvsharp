@@ -7,7 +7,7 @@ public class PCATest : TestBase
 {
     // Samples lying exactly on the line y = 2x: rank-1 variation, so a single
     // principal component perfectly reconstructs the original data.
-    private static Mat RankOneData() => Mat.FromPixelData(4, 2, MatType.CV_64FC1, new double[]
+    private static Mat RankOneData() => Mat.WrapPixelData(4, 2, MatType.CV_64FC1, new double[]
     {
         0, 0,
         1, 2,

@@ -25,8 +25,8 @@ public class SolveEquationTest : TestBase
             {2, 3}};
         double[] yv = [10, 26];
 
-        using var a = Mat.FromPixelData(2, 2, MatType.CV_64FC1, av);
-        using var y = Mat.FromPixelData(2, 1, MatType.CV_64FC1, yv);
+        using var a = Mat.WrapPixelData(2, 2, MatType.CV_64FC1, av);
+        using var y = Mat.WrapPixelData(2, 1, MatType.CV_64FC1, yv);
         using var x = new Mat();
 
         Cv2.Solve(a, y, x, DecompTypes.LU);

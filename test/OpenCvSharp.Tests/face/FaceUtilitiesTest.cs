@@ -17,7 +17,7 @@ public class FaceUtilitiesTest : TestBase
             Assert.True(loaded);
             Assert.Equal([new Point2f(10, 12), new Point2f(20, 24)], points);
             using var image = new Mat(40, 40, MatType.CV_8UC3, Scalar.Black);
-            using var pointsMat = Mat.FromPixelData(points.Length, 1, MatType.CV_32FC2, points);
+            using var pointsMat = Mat.WrapPixelData(points.Length, 1, MatType.CV_32FC2, points);
             Cv2.Face.DrawFacemarks(image, pointsMat, Scalar.Red);
             Assert.NotEqual(0, Cv2.CountNonZero(image.Reshape(1)));
         }

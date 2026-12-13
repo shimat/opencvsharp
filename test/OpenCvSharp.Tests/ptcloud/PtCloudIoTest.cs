@@ -22,7 +22,7 @@ public class PtCloudIoTest : TestBase
         var path = Path.Combine(Path.GetTempPath(), $"ocvs_pc_{Guid.NewGuid():N}{ext}");
         try
         {
-            using var src = Mat.FromPixelData(4, 1, MatType.CV_32FC3, (float[])Vertices.Clone());
+            using var src = Mat.WrapPixelData(4, 1, MatType.CV_32FC3, (float[])Vertices.Clone());
             Cv2.SavePointCloud(path, src);
             Assert.True(File.Exists(path));
 
@@ -52,7 +52,7 @@ public class PtCloudIoTest : TestBase
         var path = Path.Combine(Path.GetTempPath(), $"ocvs_mesh_{Guid.NewGuid():N}.ply");
         try
         {
-            using var verts = Mat.FromPixelData(4, 1, MatType.CV_32FC3, (float[])Vertices.Clone());
+            using var verts = Mat.WrapPixelData(4, 1, MatType.CV_32FC3, (float[])Vertices.Clone());
 
             // Tetrahedron: 4 triangular faces.
             var faces = new[]
@@ -62,7 +62,7 @@ public class PtCloudIoTest : TestBase
                 new[] { 0, 2, 3 },
                 new[] { 1, 2, 3 }
             };
-            var indexMats = faces.Select(f => Mat.FromPixelData(1, 3, MatType.CV_32SC1, f)).ToArray();
+            var indexMats = faces.Select(f => Mat.WrapPixelData(1, 3, MatType.CV_32SC1, f)).ToArray();
             try
             {
                 Cv2.SaveMesh(path, verts, indexMats);

@@ -40,7 +40,7 @@ public class MatPinningTest
     public void UntrackedAliasDoesNotUnpinDestination()
     {
         using var parent = CreateParent(out var array);
-        using (var alias = Mat.FromPixelData(4, 4, MatType.CV_8UC1, parent.Data))
+        using (var alias = Mat.WrapPixelData(4, 4, MatType.CV_8UC1, parent.Data))
             alias.AssignTo(parent);
         Collect();
         Assert.True(array.IsAlive);
@@ -54,7 +54,7 @@ public class MatPinningTest
     {
         var data = new byte[16];
         array = new WeakReference(data);
-        return Mat.FromPixelData(4, 4, MatType.CV_8UC1, data);
+        return Mat.WrapPixelData(4, 4, MatType.CV_8UC1, data);
     }
 
     [Theory]
@@ -178,7 +178,7 @@ public class MatPinningTest
             Cv2.Ocl.SetUseOpenCL(false);
             using var parent = CreateParent(out var array);
             using var destination = parent.GetUMat(AccessFlag.RW, UMatUsageFlags.None);
-            using (var borrowed = Mat.FromPixelData(4, 4, MatType.CV_8UC1, parent.Data))
+            using (var borrowed = Mat.WrapPixelData(4, 4, MatType.CV_8UC1, parent.Data))
             using (var alias = borrowed.GetUMat(AccessFlag.RW, UMatUsageFlags.None))
             using (var roi = alias.SubMat(1, 3, 1, 3))
             {
@@ -215,7 +215,7 @@ public class MatPinningTest
     {
         var data = new byte[16];
         array = new WeakReference(data);
-        var parent = Mat.FromPixelData(4, 4, MatType.CV_8UC1, data);
+        var parent = Mat.WrapPixelData(4, 4, MatType.CV_8UC1, data);
         var roi = new Rect(0, 0, 2, 2);
         if (survivor == "parent")
         {

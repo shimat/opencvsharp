@@ -288,7 +288,7 @@ public static partial class Cv2
         if (lut.Length != 256)
             throw new ArgumentException("lut.Length != 256");
 
-        using var lutMat = Mat.FromPixelData(256, 1, MatType.CV_8UC1, lut);
+        using var lutMat = Mat.WrapPixelData(256, 1, MatType.CV_8UC1, lut);
         LUT(src, lutMat, dst);
     }
 

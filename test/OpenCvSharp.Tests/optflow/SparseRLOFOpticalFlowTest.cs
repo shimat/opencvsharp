@@ -47,7 +47,7 @@ public class SparseRLOFOpticalFlowTest : TestBase
         using var prevImg = src[new Rect(0, 0, 48, 48)];
         using var nextImg = src[new Rect(2, 0, 48, 48)];
         using var flow = SparseRLOFOpticalFlow.Create();
-        using var prevPts = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 24, 24 });
+        using var prevPts = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 24, 24 });
         using var nextPts = new Mat();
         using var status = new Mat();
         using var err = new Mat();
@@ -63,7 +63,7 @@ public class SparseRLOFOpticalFlowTest : TestBase
         using var src = LoadImage("lenna.png");
         using var prevImg = src[new Rect(0, 0, 48, 48)];
         using var nextImg = src[new Rect(2, 0, 48, 48)];
-        using var prevPts = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 24, 24 });
+        using var prevPts = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 24, 24 });
         using var nextPts = new Mat();
         using var status = new Mat();
         using var err = new Mat();

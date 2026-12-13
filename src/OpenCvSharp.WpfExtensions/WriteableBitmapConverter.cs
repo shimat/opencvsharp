@@ -27,7 +27,7 @@ public static class WriteableBitmapConverter
         bitmap.Lock();
         try
         {
-            using var view = Mat.FromPixelData(bitmap.PixelHeight, bitmap.PixelWidth, type,
+            using var view = Mat.WrapPixelData(bitmap.PixelHeight, bitmap.PixelWidth, type,
                 bitmap.BackBuffer, bitmap.BackBufferStride);
             try
             {
