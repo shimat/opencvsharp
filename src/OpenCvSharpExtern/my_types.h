@@ -252,6 +252,8 @@ namespace interop
         double payload[6]; // inline storage: Scalar (4 doubles) | double (1) | Vec (raw bytes, <= 48)
     };
 
+    // For both output proxies, negative kinds encode ~MatType for a fixed-type Mat.
+    // CV_8UC1 is zero, so its complement cannot collide with noArray().
     struct OutputArrayProxy
     {
         void *handle;      // cv::Mat*/cv::UMat* (or a cv::_OutputArray* for the Raw kind)
@@ -458,8 +460,20 @@ static cv::_InputArray fromInputProxy(const interop::InputArrayProxy &p, cv::Sca
     }
 }
 
+// Mirror OpenCV's Mat_<T> output constructors without casting a Mat to a derived type.
+template<typename Array>
+static Array fixedMatOutput(void *handle, int kind, cv::AccessFlag access)
+{
+    const int type = ~kind;
+    auto &mat = *static_cast<cv::Mat *>(handle);
+    CV_Assert(mat.type() == type);
+    return Array(cv::_InputArray::FIXED_TYPE | cv::_InputArray::MAT | type | access, &mat);
+}
+
 static cv::_OutputArray fromOutputProxy(const interop::OutputArrayProxy &p)
 {
+    if (p.kind < 0)
+        return fixedMatOutput<cv::_OutputArray>(p.handle, p.kind, cv::ACCESS_WRITE);
     switch (p.kind)
     {
     case 1: return cv::_OutputArray(*static_cast<cv::Mat *>(p.handle));
@@ -471,6 +485,8 @@ static cv::_OutputArray fromOutputProxy(const interop::OutputArrayProxy &p)
 
 static cv::_InputOutputArray fromInputOutputProxy(const interop::InputOutputArrayProxy &p)
 {
+    if (p.kind < 0)
+        return fixedMatOutput<cv::_InputOutputArray>(p.handle, p.kind, cv::ACCESS_RW);
     switch (p.kind)
     {
     case 1: return cv::_InputOutputArray(*static_cast<cv::Mat *>(p.handle));

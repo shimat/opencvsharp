@@ -175,7 +175,7 @@ public sealed class SinusoidalPattern : StructuredLightPattern
 
     private static void RequireMat(int kind, string parameterName)
     {
-        if (kind != (int)ArrayProxyKind.Mat)
+        if (kind >= 0 && kind != (int)ArrayProxyKind.Mat)
             throw new ArgumentException("OpenCV 5.0.0 requires a Mat for this parameter.", parameterName);
     }
 

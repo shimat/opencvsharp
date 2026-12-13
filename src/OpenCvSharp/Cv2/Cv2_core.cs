@@ -1558,8 +1558,8 @@ public static partial class Cv2
     /// </summary>
     /// <param name="src">The source two-channel or three-channel floating-point array;
     /// each element is 2D/3D vector to be transformed</param>
-    /// <param name="dst">The destination array; it will have the same size and same type as src</param>
-    /// <param name="m">3x3 or 4x4 transformation matrix</param>
+    /// <param name="dst">The output has the source depth and one channel per output coordinate.</param>
+    /// <param name="m">Transformation matrix with one extra row and column for homogeneous coordinates.</param>
     public static void PerspectiveTransform(InputArray src, OutputArray dst, InputArray m)
     {
         NativeMethods.HandleException(
@@ -1585,10 +1585,7 @@ public static partial class Cv2
         using var srcMat = Mat.FromArray(src);
         using var dstMat = new Mat<Point2f>();
 
-        NativeMethods.HandleException(
-            NativeMethods.core_perspectiveTransform_Mat(srcMat.CvPtr, dstMat.CvPtr, m.CvPtr));
-
-        GC.KeepAlive(m);
+        PerspectiveTransform(srcMat, dstMat, m);
         return dstMat.ToArray();
     }
 
@@ -1607,10 +1604,7 @@ public static partial class Cv2
         using var srcMat = Mat.FromArray(src);
         using var dstMat = new Mat<Point2d>();
 
-        NativeMethods.HandleException(
-            NativeMethods.core_perspectiveTransform_Mat(srcMat.CvPtr, dstMat.CvPtr, m.CvPtr));
-
-        GC.KeepAlive(m);
+        PerspectiveTransform(srcMat, dstMat, m);
         return dstMat.ToArray();
     }
 
@@ -1629,10 +1623,7 @@ public static partial class Cv2
         using var srcMat = Mat.FromArray(src);
         using var dstMat = new Mat<Point3f>();
 
-        NativeMethods.HandleException(
-            NativeMethods.core_perspectiveTransform_Mat(srcMat.CvPtr, dstMat.CvPtr, m.CvPtr));
-
-        GC.KeepAlive(m);
+        PerspectiveTransform(srcMat, dstMat, m);
         return dstMat.ToArray();
     }
 
@@ -1651,10 +1642,7 @@ public static partial class Cv2
         using var srcMat = Mat.FromArray(src);
         using var dstMat = new Mat<Point3d>();
 
-        NativeMethods.HandleException(
-            NativeMethods.core_perspectiveTransform_Mat(srcMat.CvPtr, dstMat.CvPtr, m.CvPtr));
-
-        GC.KeepAlive(m);
+        PerspectiveTransform(srcMat, dstMat, m);
         return dstMat.ToArray();
     }
         

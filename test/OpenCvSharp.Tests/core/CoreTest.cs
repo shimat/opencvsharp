@@ -949,6 +949,24 @@ public class CoreTest : TestBase
     }
 
     [Fact]
+    public void PerspectiveTransformChecksOutputCoordinates()
+    {
+        var points = new[] { new Point2f(2, 3) };
+        using var src = Mat.FromArray(points);
+        using var transform = Mat.FromArray(new double[,]
+        {
+            { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 4 }, { 0, 0, 1 }
+        });
+        using var dst = new Mat<Point3f>();
+        Cv2.PerspectiveTransform(src, dst, transform);
+        Assert.Equal(new Point3f(2, 3, 4), dst[0, 0]);
+        Assert.Throws<OpenCVException>(() => Cv2.PerspectiveTransform(points, transform));
+
+        using var identity = Mat.EyeMat(3, 3, MatType.CV_64FC1);
+        Assert.Equal(points, Cv2.PerspectiveTransform(points, identity));
+    }
+
+    [Fact]
     public void PerspectiveTransform()
     {
         using var src = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 3 });

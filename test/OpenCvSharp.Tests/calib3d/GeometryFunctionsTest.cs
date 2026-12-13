@@ -169,6 +169,40 @@ public class GeometryFunctionsTest : TestBase
     }
 
     [Fact]
+    public void RodriguesRejectsIncompatibleTypedJacobian()
+    {
+        using var identity = Mat.EyeMat(3, 3, MatType.CV_64FC1);
+        using var rotation = new Mat<double>(1, 2, Scalar.All(42));
+        using var jacobian = new Mat<float>();
+        Assert.Throws<OpenCVException>(() => Cv2.Rodrigues(identity, rotation, jacobian));
+        Assert.Equal(MatType.CV_64FC1, rotation.Type());
+        Assert.Equal(MatType.CV_32FC1, jacobian.Type());
+    }
+
+    [Fact]
+    public void ComposeRTRejectsIncompatibleTypedDerivative()
+    {
+        using var zero = Mat.ZerosMat(3, 1, MatType.CV_64FC1);
+        using var rotation = new Mat<double>(1, 1, Scalar.All(42));
+        using var translation = new Mat<double>();
+        using var first = new Mat<double>();
+        using var last = new Mat<float>();
+        Assert.Throws<OpenCVException>(() =>
+            Cv2.ComposeRT(zero, zero, zero, zero, rotation, translation, dr3dr1: first, dt3dt2: last));
+        Assert.Equal(MatType.CV_64FC1, first.Type());
+        Assert.Equal(MatType.CV_32FC1, last.Type());
+    }
+
+    [Fact]
+    public void ComposeRTArrayOverload()
+    {
+        var r = new double[3];
+        Cv2.ComposeRT(r, UnitTranslationX, r, UnitTranslationY, out var rv, out var tv);
+        Assert.Equal(r, rv);
+        Assert.Equal(new double[] { 1, 1, 0 }, tv);
+    }
+
+    [Fact]
     public void ComposeRT()
     {
         // Two pure translations (no rotation) compose by simply adding the translations.
@@ -310,6 +344,20 @@ public class GeometryFunctionsTest : TestBase
         Assert.Equal(rotations.Length, normals.Length);
         Assert.Equal(3, rotations[0].Rows);
         Assert.Equal(3, rotations[0].Cols);
+    }
+
+    [Fact]
+    public void DecompositionArrayOverloadsProduceDoubleOutputs()
+    {
+        Cv2.RQDecomp3x3(CameraMatrix, out var upper, out var orthogonal);
+        Assert.Equal(800d, upper[0, 0], 6);
+        Assert.Equal(1d, orthogonal[2, 2], 6);
+
+        double[,] projection = { { 800, 0, 320, 0 }, { 0, 800, 240, 0 }, { 0, 0, 1, 0 } };
+        Cv2.DecomposeProjectionMatrix(projection, out var camera, out var rotation, out var translation);
+        Assert.Equal(800d, camera[0, 0], 6);
+        Assert.Equal(1d, rotation[2, 2], 6);
+        Assert.Equal(4, translation.Length);
     }
 
     [Fact]
