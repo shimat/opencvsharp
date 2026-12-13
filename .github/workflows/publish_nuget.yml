@@ -96,6 +96,7 @@ jobs:
                   'OpenCvSharp5.5.*.nupkg'
                   'OpenCvSharp5.GdipExtensions.*.nupkg'
                   'OpenCvSharp5.WpfExtensions.*.nupkg'
+                  'OpenCvSharp5.TensorExtensions.*.nupkg'
                   'OpenCvSharp5.AvaloniaExtensions.*.nupkg'
                   'OpenCvSharp5.runtime.win.[0-9]*.nupkg'
                   'OpenCvSharp5.runtime.win-arm64.[0-9]*.nupkg'

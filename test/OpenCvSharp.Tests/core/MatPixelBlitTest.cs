@@ -10,6 +10,22 @@ public class MatPixelBlitTest : TestBase
     private static readonly int[] ThreeDimSizes = { 2, 2, 2 };
 
     [Fact]
+    public unsafe void SingleRowCopiesPreservePaddingInBothDirections()
+    {
+        byte[] pixels = [1, 2, 3, 4];
+        byte[] buffer = [0, 0, 0, 9];
+        using var mat = Mat.FromPixelData(1, 3, MatType.CV_8UC1, pixels, 4);
+        fixed (byte* ptr = buffer)
+        {
+            mat.CopyPixelsTo((IntPtr)ptr, 4);
+            Assert.Equal(new byte[] { 1, 2, 3, 9 }, buffer);
+            buffer[0] = 5;
+            mat.CopyPixelsFrom((IntPtr)ptr, 4);
+            Assert.Equal(new byte[] { 5, 2, 3, 4 }, pixels);
+        }
+    }
+
+    [Fact]
     public void CopyPixelsToContinuous()
     {
         using var mat = new Mat(3, 4, MatType.CV_8UC3);

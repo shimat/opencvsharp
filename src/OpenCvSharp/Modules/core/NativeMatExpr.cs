@@ -8,6 +8,8 @@ namespace OpenCvSharp;
 /// </summary>
 internal sealed partial class NativeMatExpr : CvObject
 {
+    private readonly Mat? identitySource;
+
     #region Init & Disposal
 
     /// <summary>
@@ -26,6 +28,7 @@ internal sealed partial class NativeMatExpr : CvObject
     internal NativeMatExpr(Mat mat)
     {
         ArgumentNullException.ThrowIfNull(mat);
+        identitySource = mat;
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_new2(mat.CvPtr, out var p));
         InitSafeHandle(p);
@@ -70,6 +73,8 @@ internal sealed partial class NativeMatExpr : CvObject
             mat = new Mat();
             NativeMethods.HandleException(
                 NativeMethods.core_MatExpr_toMat(Handle, mat.CvPtr));
+            if (identitySource is not null)
+                mat.SharePinIfAliased(identitySource);
             return mat;
         }
         catch
