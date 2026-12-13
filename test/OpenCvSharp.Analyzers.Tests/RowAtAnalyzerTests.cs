@@ -15,6 +15,7 @@ public class RowAtAnalyzerTests
             public class Mat
             {
                 public virtual Mat Row(int y) => this;
+                public void Dispose() { }
                 public ref T At<T>(int i0) where T : unmanaged => throw null!;
                 public ref T At<T>(int i0, int i1) where T : unmanaged => throw null!;
             }
@@ -75,6 +76,63 @@ public class RowAtAnalyzerTests
             {
                 var row = mat.Row(1);
                 var _ = {|#0:row.At<OpenCvSharp.Vec3b>(2)|};
+            }
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(0));
+
+    [Fact]
+    public Task ReassignedRowOnlyWarnsBeforeReplacement() => Verify(
+        """
+        class Test
+        {
+            void M(OpenCvSharp.Mat mat)
+            {
+                var row = (mat.Row(0));
+                _ = {|#0:row.At<int>(3)|};
+                row.Dispose();
+                row = mat;
+                _ = row.At<int>(3);
+            }
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(0));
+
+    [Fact]
+    public Task PossibleWritesToRowSuppressOnlyThatLocal() => Verify(
+        """
+        class Test
+        {
+            void Replace(out OpenCvSharp.Mat value, OpenCvSharp.Mat mat) => value = mat;
+            void M(OpenCvSharp.Mat mat, bool replace)
+            {
+                var row = mat.Row(0);
+                var other = mat.Row(1);
+                if (replace)
+                    row = mat;
+                _ = row.At<int>(3);
+                _ = {|#0:other.At<int>(3)|};
+                Replace(out other, mat);
+                _ = other.At<int>(3);
+            }
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(0));
+
+    [Fact]
+    public Task NestedAccessAndDeconstructionRespectWriteOrder() => Verify(
+        """
+        class Test
+        {
+            void M(OpenCvSharp.Mat mat, bool read)
+            {
+                var row = mat.Row(0);
+                if (read)
+                {
+                    _ = {|#0:row.At<int>(3)|};
+                    (row, _) = (mat, 0);
+                    _ = row.At<int>(3);
+                }
             }
         }
         """,

@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
+using Microsoft.CodeAnalysis.Text;
 
 namespace OpenCvSharp.Analyzers;
 
@@ -69,7 +70,7 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
         // Case 2: local variable — var row = mat.Row(i); row.At<T>(c)
         if (receiver is IdentifierNameSyntax identifier &&
             context.SemanticModel.GetSymbolInfo(identifier).Symbol is ILocalSymbol local &&
-            IsLocalDeclaredFromRowCall(local, context.SemanticModel))
+            IsUnchangedRowLocal(local, identifier, context.SemanticModel))
         {
             context.ReportDiagnostic(Diagnostic.Create(Rule, atInvocation.GetLocation()));
         }
@@ -130,16 +131,44 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
         return sym?.ContainingType?.ToDisplayString() == "OpenCvSharp.Mat";
     }
 
-    /// <summary>
-    /// Returns true when the local variable's declaration initializer is a call to <c>Mat.Row(int)</c>.
-    /// Covers: <c>var row = mat.Row(i);</c>
-    /// </summary>
-    private static bool IsLocalDeclaredFromRowCall(ILocalSymbol local, SemanticModel model)
+    private static bool IsUnchangedRowLocal(ILocalSymbol local, IdentifierNameSyntax use, SemanticModel model)
     {
         var syntaxRef = local.DeclaringSyntaxReferences.FirstOrDefault();
-        if (syntaxRef?.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer })
+        if (syntaxRef?.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer } declaration ||
+            !IsMatRowCall(Unwrap(initializer), model))
             return false;
 
-        return IsMatRowCall(Unwrap(initializer), model);
+        // A using variable cannot be reassigned.
+        if (local.IsUsing)
+            return true;
+
+        if (declaration.Span.End > use.SpanStart)
+            return false;
+
+        // A row local may be declared in a block, a for initializer or top-level code.
+        // Only inspect potential writes between its initializer and this particular use.
+        var span = TextSpan.FromBounds(declaration.Span.End, use.SpanStart);
+        foreach (var node in use.SyntaxTree.GetRoot().DescendantNodes(span))
+        {
+            var target = node switch
+            {
+                AssignmentExpressionSyntax assignment => assignment.Left,
+                ArgumentSyntax arg when arg.RefKindKeyword.Kind() is SyntaxKind.RefKeyword or SyntaxKind.OutKeyword
+                    => arg.Expression,
+                RefExpressionSyntax reference => reference.Expression,
+                _ => null
+            };
+            if (target is not null && span.Contains(target.Span) && TargetsLocal(target))
+                return false;
+        }
+        return true;
+
+        bool TargetsLocal(ExpressionSyntax target) => Unwrap(target) switch
+        {
+            IdentifierNameSyntax id => id.Identifier.ValueText == local.Name &&
+                SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(id).Symbol, local),
+            TupleExpressionSyntax tuple => tuple.Arguments.Any(arg => TargetsLocal(arg.Expression)),
+            _ => false
+        };
     }
 }
