@@ -99,6 +99,20 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     public Mat(Mat mat)
         : base(mat)
     {
+        try
+        {
+            InitializeTypedHeader();
+        }
+        catch
+        {
+            // The base constructor already retained the shared storage and any array pin.
+            Dispose();
+            throw;
+        }
+    }
+
+    private void InitializeTypedHeader()
+    {
         var expected = GetMatType();
         var actual = Type();
         if (actual == expected)

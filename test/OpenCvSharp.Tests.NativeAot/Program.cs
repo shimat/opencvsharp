@@ -23,10 +23,17 @@ try
     Cv2.Rectangle(mat, new Rect(40, 40, 120, 120), Scalar.All(255), thickness: -1);
     Cv2.Circle(mat, new Point(180, 180), 30, Scalar.All(200), thickness: -1);
 
-    // Reach the Mat<byte>(Mat) constructor only through Cast so trimming has to preserve it.
-    using var typedMat = mat.Cast<Mat<byte>>();
-    if (typedMat[40, 40] != byte.MaxValue)
-        throw new InvalidOperationException("Mat.Cast<Mat<byte>>() did not preserve the drawn pixel");
+    using var typedMat = mat.AsTyped<byte>();
+    if (typedMat.Data != mat.Data || typedMat[40, 40] != byte.MaxValue)
+        throw new InvalidOperationException("Mat.AsTyped<byte>() did not share the drawn pixels");
+
+    // Keep a separate closed type for the legacy reflection and trimming check.
+    using var integers = new Mat(1, 1, MatType.CV_32SC1, Scalar.All(42));
+#pragma warning disable CS0618
+    using var legacy = integers.Cast<Mat<int>>();
+#pragma warning restore CS0618
+    if (legacy[0, 0] != 42)
+        throw new InvalidOperationException("Legacy Mat.Cast failed after trimming");
 
     if (mat.Get<byte>(40, 40) != byte.MaxValue)
         throw new InvalidOperationException("Mat.Get<byte>() did not read the drawn pixel");

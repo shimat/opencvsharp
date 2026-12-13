@@ -2857,10 +2857,25 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Creates a type-specific Mat instance from this matrix.
+    /// Creates a separately disposable typed header that shares this matrix's pixels and strides.
+    /// No pixels are copied or converted. An empty source initializes only the new header to the requested type.
+    /// </summary>
+    /// <remarks>
+    /// Equivalent to <c>new Mat&lt;T&gt;(this)</c>. Pixel writes are shared until either header is
+    /// rebound to different storage. The result retains OpenCV-owned storage and managed array pins.
+    /// For externally owned pointers, the caller must keep the buffer alive for both headers.
+    /// </remarks>
+    /// <typeparam name="T">Pixel type matching the OpenCV depth and channel count.</typeparam>
+    /// <returns>A new header owned by the caller, even if this matrix is already typed.</returns>
+    /// <exception cref="OpenCvSharpException">The nonempty matrix has an incompatible element type.</exception>
+    /// <exception cref="NotSupportedException">The requested type has no OpenCV mapping.</exception>
+    public Mat<T> AsTyped<T>() where T : unmanaged => new(this);
+
+    /// <summary>
+    /// Creates a Mat subclass by invoking its public constructor through reflection.
     /// </summary>
     /// <typeparam name="TMat">A Mat type with a public constructor that accepts this matrix.</typeparam>
-    /// <returns></returns>
+    [Obsolete("Use AsTyped<T>() for Mat<T>, or call the constructor of your Mat subclass directly.")]
     public TMat Cast<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TMat>()
         where TMat : Mat
     {
