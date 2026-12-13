@@ -651,19 +651,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     public override Mat<TElem> Reshape(MatShape shape) => (Mat<TElem>)base.Reshape(shape);
 
     #endregion
-    #region T
-
-    /// <summary>
-    /// Transposes a matrix.
-    /// </summary>
-    /// <returns></returns>
-    public new Mat<TElem> T()
-    {
-        using var result = base.T().ToMat();
-        return Wrap(result);
-    }
-
-    #endregion
 
     #region SubMat
 

@@ -10,7 +10,7 @@ namespace OpenCvSharp;
 /// <para>
 /// A <see cref="Mat"/> operator such as <c>a + b</c> returns a <see cref="MatExpr"/> without
 /// creating any native object: it simply captures its operands in a deferred delegate. The native
-/// <c>cv::MatExpr</c> chain is built only when the expression is materialized (<see cref="ToMat"/>
+/// <c>cv::MatExpr</c> chain is built only when the expression is materialized (<see cref="ToMat()"/>
 /// or the implicit conversion to <see cref="Mat"/>), and every native intermediate is disposed
 /// immediately during that evaluation. Nothing escapes to the finalizer, intermediates never
 /// extend operand lifetimes, and no <c>using</c> dance is required: a chain such as
@@ -50,6 +50,19 @@ public sealed class MatExpr
     {
         using var expr = Eval();
         return expr.ToMat();
+    }
+
+    /// <summary>
+    /// Evaluates the expression and returns a typed matrix owned by the caller.
+    /// The requested element type must match the result's depth and channel count.
+    /// No numeric conversion is performed.
+    /// </summary>
+    /// <exception cref="OpenCvSharpException">The result has a different depth or channel count.</exception>
+    /// <exception cref="NotSupportedException">The element type has no OpenCV mapping.</exception>
+    public Mat<T> ToMat<T>() where T : unmanaged
+    {
+        using var expr = Eval();
+        return expr.ToMat<T>();
     }
 
     /// <summary>

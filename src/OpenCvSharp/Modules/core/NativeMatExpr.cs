@@ -8,7 +8,9 @@ namespace OpenCvSharp;
 /// </summary>
 internal sealed partial class NativeMatExpr : CvObject
 {
-    private readonly Mat? identitySource;
+    // Views and simplified expressions such as T().T() can alias the original buffer.
+    // Only materialization can tell whether OpenCV actually shared it.
+    private readonly Mat? aliasSource;
 
     #region Init & Disposal
 
@@ -21,6 +23,9 @@ internal sealed partial class NativeMatExpr : CvObject
         InitSafeHandle(ptr);
     }
 
+    private NativeMatExpr(IntPtr ptr, Mat? aliasSource) : this(ptr)
+        => this.aliasSource = aliasSource;
+
     /// <summary>
     /// Constructor
     /// </summary>
@@ -28,7 +33,7 @@ internal sealed partial class NativeMatExpr : CvObject
     internal NativeMatExpr(Mat mat)
     {
         ArgumentNullException.ThrowIfNull(mat);
-        identitySource = mat;
+        aliasSource = mat;
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_new2(mat.CvPtr, out var p));
         InitSafeHandle(p);
@@ -65,21 +70,26 @@ internal sealed partial class NativeMatExpr : CvObject
     /// Convert to cv::Mat
     /// </summary>
     /// <returns></returns>
-    public Mat ToMat()
+    public Mat ToMat() => Materialize(new Mat());
+
+    internal Mat<T> ToMat<T>() where T : unmanaged => Materialize(new Mat<T>());
+
+    private TMat Materialize<TMat>(TMat mat) where TMat : Mat
     {
-        Mat? mat = null;
         try
         {
-            mat = new Mat();
             NativeMethods.HandleException(
                 NativeMethods.core_MatExpr_toMat(Handle, mat.CvPtr));
-            if (identitySource is not null)
-                mat.SharePinIfAliased(identitySource);
+            // Native assignment can replace the header. Validate before exposing a typed result.
+            if (mat.ExpectedType is { } expected)
+                Mat.CheckOutputType(expected, mat.Type());
+            if (aliasSource is not null)
+                mat.SharePinIfAliased(aliasSource);
             return mat;
         }
         catch
         {
-            mat?.Dispose();
+            mat.Dispose();
             throw;
         }
     }
@@ -475,7 +485,7 @@ internal sealed partial class NativeMatExpr : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_row(Handle, y, out var ret));
-        return new NativeMatExpr(ret);
+        return new NativeMatExpr(ret, aliasSource);
     }
 
     /// <summary>
@@ -488,7 +498,7 @@ internal sealed partial class NativeMatExpr : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_col(Handle, x, out var ret));
-        return new NativeMatExpr(ret);
+        return new NativeMatExpr(ret, aliasSource);
     }
 
     /// <summary>
@@ -505,8 +515,7 @@ internal sealed partial class NativeMatExpr : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_diag(Handle, (int) d, out var ret));
-        var retVal = new NativeMatExpr(ret);
-        return retVal;
+        return new NativeMatExpr(ret, aliasSource);
     }
 
     /// <summary>
@@ -523,8 +532,7 @@ internal sealed partial class NativeMatExpr : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_submat(Handle, rowStart, rowEnd, colStart, colEnd, out var ret));
-        var retVal = new NativeMatExpr(ret);
-        return retVal;
+        return new NativeMatExpr(ret, aliasSource);
     }
 
     /// <summary>
@@ -558,8 +566,7 @@ internal sealed partial class NativeMatExpr : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_MatExpr_t(Handle, out var ret));
-        var retVal = new NativeMatExpr(ret);
-        return retVal;
+        return new NativeMatExpr(ret, aliasSource);
     }
 
     /// <summary>
