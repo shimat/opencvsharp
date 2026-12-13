@@ -1920,14 +1920,11 @@ public partial class Mat : CvObject
     {
         ArgumentNullException.ThrowIfNull(idx);
         ThrowIfDisposed();
-#if DEBUG
         // cv::Mat::ptr(const int*) reads Dims many ints from idx regardless of the array's
         // actual length, so a shorter array here would be an out-of-bounds native read.
-        // Dims is itself a P/Invoke call, so this check is DEBUG-only to keep the Release
-        // fast path (matching cv::Mat::ptr's own CV_DbgAssert-only bounds checking) free of it.
-        if (idx.Length < Dims)
-            throw new ArgumentException($"idx.Length ({idx.Length}) must be at least Dims ({Dims})", nameof(idx));
-#endif
+        var dims = Dims;
+        if (idx.Length < dims)
+            throw new ArgumentException($"idx.Length ({idx.Length}) must be at least Dims ({dims})", nameof(idx));
         NativeMethods.HandleException(
             NativeMethods.core_Mat_ptrnd(Handle, idx, out var ret));
         // Returns an interior pointer into this Mat; keep it alive for the caller's dereference.
@@ -2515,64 +2512,126 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Returns a reference to the specified array element.
-    /// For 2D matrices, <paramref name="i0"/> is the row index (dimension 0).
-    /// Do NOT call this with a column index on a row-submatrix obtained from <see cref="Row"/>;
-    /// use <see cref="At{T}(int, int)"/> or <see cref="RowSpan{T}"/> instead.
+    /// Returns a pixel reference in a 1D matrix or an N-by-1 column vector.
+    /// For other shapes, specify all coordinates or use <see cref="AtLinear{T}"/>.
+    /// </summary>
+    public ref T At<T>(int i0) where T : unmanaged
+        => ref AtCore<T>([i0]);
+
+    /// <summary>
+    /// Returns a pixel reference at the specified row and column of a 2D matrix.
+    /// Keep the matrix alive and its storage unchanged while using the reference.
     /// For pixel loops, use <see cref="AsView{T}"/> and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="i0">Index along the dimension 0</param>
-    /// <returns>A reference to the specified array element.</returns>
-    public unsafe ref T At<T>(int i0) where T : unmanaged
+    public ref T At<T>(int i0, int i1) where T : unmanaged
+        => ref AtPixel<T>(GetViewLayout(), i0, i1);
+
+    /// <summary>Returns a pixel reference at the specified coordinates of a 3D matrix.</summary>
+    public ref T At<T>(int i0, int i1, int i2) where T : unmanaged
+        => ref AtCore<T>([i0, i1, i2]);
+
+    /// <summary>
+    /// Returns a reference to one whole pixel. Supply a coordinate for each axis, or no
+    /// coordinates for a scalar. A column vector also accepts a single row index.
+    /// </summary>
+    public ref T At<T>(params int[] idx) where T : unmanaged
     {
-#if DEBUG
-        if (Dims == 2 && Rows == 1 && Cols > 1)
-            throw new InvalidOperationException(
-                "At<T>(int) on a 1-row 2D matrix treats i0 as a row index, not a column index. " +
-                "Use At<T>(0, col) or RowSpan<T>(0) instead.");
-#endif
-        var p = Ptr(i0);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        ArgumentNullException.ThrowIfNull(idx);
+        return ref AtCore<T>(idx);
     }
 
     /// <summary>
-    /// Returns a value to the specified array element.
+    /// Returns a pixel reference by zero-based row-major index, skipping padding between
+    /// rows and planes. The last axis varies fastest. Channels belong to a single pixel.
+    /// Keep the matrix alive and its storage unchanged while using the reference.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="i0">Index along the dimension 0</param>
-    /// <param name="i1">Index along the dimension 1</param>
-    /// <returns>A value to the specified array element.</returns>
-    public unsafe ref T At<T>(int i0, int i1) where T : unmanaged
+    public ref T AtLinear<T>(long index) where T : unmanaged
+        => ref AtCore<T>([], index);
+
+    private static unsafe void CheckPixelType<T>(MatType actual, int elemSize) where T : unmanaged
     {
-        var p = Ptr(i0, i1);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        var expected = Mat<T>.GetMatType();
+        if (actual != expected || sizeof(T) != elemSize)
+            throw new OpenCvSharpException($"Mat element type {actual} does not match {typeof(T)} ({expected}).");
     }
 
-    /// <summary>
-    /// Returns a value to the specified array element.
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="i0">Index along the dimension 0</param>
-    /// <param name="i1">Index along the dimension 1</param>
-    /// <param name="i2">Index along the dimension 2</param>
-    /// <returns>A value to the specified array element.</returns>
-    public unsafe ref T At<T>(int i0, int i1, int i2) where T : unmanaged
+    private unsafe ref T AtPixel<T>(scoped in MatViewLayout layout, int row, int col) where T : unmanaged
     {
-        var p = Ptr(i0, i1, i2);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        if (layout.Dims != 2)
+            throw new ArgumentException($"Expected {layout.Dims} coordinates, received 2.");
+        if (layout.Data == 0)
+            throw new InvalidOperationException("An empty matrix has no pixels.");
+        CheckPixelType<T>(layout.Type, layout.ElemSize);
+        CheckCoordinate(row, layout.Rows, 0);
+        CheckCoordinate(col, layout.Cols, 1);
+        var offset = checked(row * (nint)layout.Step + (nint)col * sizeof(T));
+        ref var pixel = ref Unsafe.AsRef<T>((byte*)layout.Data + offset);
+        GC.KeepAlive(this);
+        return ref pixel;
     }
 
-    /// <summary>
-    /// Returns a value to the specified array element.
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="idx">Array of Mat::dims indices.</param>
-    /// <returns>A value to the specified array element.</returns>
-    public unsafe ref T At<T>(params int[] idx) where T : unmanaged
+    private unsafe ref T AtCore<T>(scoped ReadOnlySpan<int> idx, long? index = null) where T : unmanaged
     {
-        var p = Ptr(idx);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        var layout = GetViewLayout();
+        var column = layout.Dims == 2 && layout.Cols == 1 && idx.Length == 1;
+        if (!index.HasValue && idx.Length != layout.Dims && !column)
+            throw new ArgumentException($"Expected {layout.Dims} coordinates, received {idx.Length}. Use AtLinear for a flat index.", nameof(idx));
+
+        if (layout.Dims == 2)
+        {
+            if (index is not long flat)
+                return ref AtPixel<T>(layout, idx[0], column ? 0 : idx[1]);
+            CheckLinearIndex(flat, (long)layout.Rows * layout.Cols);
+            return ref AtPixel<T>(layout, (int)(flat / layout.Cols), (int)(flat % layout.Cols));
+        }
+
+        var data = Data;
+        if (data == 0)
+            throw new InvalidOperationException("An empty matrix has no pixels.");
+        CheckPixelType<T>(Type(), ElemSize());
+        if (index.HasValue)
+            CheckLinearIndex(index.Value, Total());
+        var offset = GetTensorOffset(layout.Dims, idx, index);
+        ref var pixel = ref Unsafe.AsRef<T>((byte*)data + offset);
+        GC.KeepAlive(this);
+        return ref pixel;
+    }
+
+    private nint GetTensorOffset(int dims, ReadOnlySpan<int> idx, long? index)
+    {
+        // Decompose the flat index from the innermost axis to skip padding between planes.
+        // A scalar has no axes and lives at byte offset zero.
+        var remaining = index.GetValueOrDefault();
+        nint offset = 0;
+        for (var axis = dims - 1; axis >= 0; axis--)
+        {
+            var length = Size(axis);
+            int coordinate;
+            if (index.HasValue)
+            {
+                coordinate = (int)(remaining % length);
+                remaining /= length;
+            }
+            else
+            {
+                coordinate = idx[axis];
+                CheckCoordinate(coordinate, length, axis);
+            }
+            offset = checked(offset + (nint)Step(axis) * coordinate);
+        }
+        return offset;
+    }
+
+    private static void CheckCoordinate(int coordinate, int length, int axis)
+    {
+        if ((uint)coordinate >= (uint)length)
+            throw new ArgumentOutOfRangeException(nameof(coordinate), coordinate, $"Index outside axis {axis} of length {length}.");
+    }
+
+    private static void CheckLinearIndex(long index, long total)
+    {
+        if ((ulong)index >= (ulong)total)
+            throw new ArgumentOutOfRangeException(nameof(index), index, $"Expected a pixel index in [0, {total}).");
     }
 
     /// <summary>

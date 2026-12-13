@@ -36,6 +36,12 @@ pixel.Item2 = blue;
 
 The first coordinate is the row (`y`) and the second coordinate is the column (`x`).
 
+Supply one coordinate per axis. A single index works for a 1D matrix and as a shorthand for the row in an N-by-1 column vector. A 1-by-N row vector takes `At<T>(0, col)`. For a scalar, use `At<T>()` with no coordinates.
+
+Use `AtLinear<T>(index)` for a zero-based index across the whole matrix. The last axis varies fastest and the index skips padding, including between planes of a tensor. A 2-by-3 BGR image has six `Vec3b` pixels. Its fourth pixel is accessible as either `image.AtLinear<Vec3b>(3)` or `image.At<Vec3b>(1, 0)`.
+
+Both methods check the pixel type and bounds. Keep the owner alive and its storage unchanged while using a returned reference.
+
 ## Process every pixel
 
 `AsView<T>()` validates the pixel type and two-dimensional shape. Call `view.AsRows()` once before a loop to check the current layout and capture the row stride. Indexing the returned accessor checks row bounds without calling native code. Each row excludes padding, including in a region of interest.

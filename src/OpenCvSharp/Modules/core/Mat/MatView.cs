@@ -12,22 +12,38 @@ public partial class Mat
     /// Do not dispose or change the owner's storage while using a row or pixel reference.
     /// Use <see cref="AsTyped{T}"/> for an independent header that survives such changes.
     /// </remarks>
-    public unsafe MatView<T> AsView<T>() where T : unmanaged
+    public MatView<T> AsView<T>() where T : unmanaged
     {
         var layout = GetViewLayout();
         if (layout.Dims != 2)
             throw new InvalidOperationException("A pixel view requires a two-dimensional matrix.");
-        var expected = Mat<T>.GetMatType();
-        if (layout.Type != expected || sizeof(T) != layout.ElemSize)
-            throw new OpenCvSharpException($"Mat element type {layout.Type} does not match {typeof(T)} ({expected}).");
+        CheckPixelType<T>(layout.Type, layout.ElemSize);
         return new MatView<T>(this, layout);
     }
+
+    // Older runtimes predate the combined layout query. Keep ordinary Mat access available.
+    private static volatile bool useLegacyLayoutQueries;
 
     internal MatViewLayout GetViewLayout()
     {
         ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_viewLayout(Handle, out var layout));
-        return layout;
+        if (!useLegacyLayoutQueries)
+        {
+            try
+            {
+                NativeMethods.HandleException(NativeMethods.core_Mat_viewLayout(Handle, out var layout));
+                return layout;
+            }
+            catch (EntryPointNotFoundException)
+            {
+                useLegacyLayoutQueries = true;
+            }
+        }
+
+        var dims = Dims;
+        return dims == 2
+            ? new MatViewLayout(Data, checked((nuint)Step()), Rows, Cols, Type(), ElemSize(), dims)
+            : new MatViewLayout(0, 0, 0, 0, default, 0, dims);
     }
 }
 

@@ -38,13 +38,13 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         }
     }
 
-    internal static MatType GetMatType()
-    {
-        var type = typeof(TElem);
-        if (TypeMap.TryGetValue(type, out var value))
-            return value;
-        throw new NotSupportedException($"Type parameter {type} is not supported by Mat<T>");
-    }
+    // Cache the mapping per closed type. Throw on use so an unsupported T does not
+    // surface as a TypeInitializationException.
+    private static readonly MatType? ElementType =
+        TypeMap.TryGetValue(typeof(TElem), out var type) ? type : null;
+
+    internal static MatType GetMatType() =>
+        ElementType ?? throw new NotSupportedException($"Type parameter {typeof(TElem)} is not supported by Mat<T>");
 
     /// <summary>
     /// Throws if this matrix's element type does not match <typeparamref name="TElem"/>.
