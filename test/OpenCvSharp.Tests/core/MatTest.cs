@@ -122,6 +122,35 @@ public class MatTest : TestBase
         Assert.Throws<ObjectDisposedException>(() => source.AsTyped<byte>());
     }
 
+    private sealed class DerivedByteMat : Mat<byte>
+    {
+        private readonly bool initialized;
+        public bool ManagedCleanupCalled { get; private set; }
+
+        public DerivedByteMat(Mat source) : base(source) => initialized = true;
+
+        protected override void DisposeManaged()
+        {
+            if (!initialized)
+                throw new InvalidOperationException("Derived constructor has not run.");
+            ManagedCleanupCalled = true;
+            base.DisposeManaged();
+        }
+    }
+
+    [Fact]
+    public void TypedConstructorFailureSkipsDerivedCleanup()
+    {
+        using var source = Mat<float>.WrapPixelData(1, 1, new float[] { 42 });
+        Assert.Throws<OpenCvSharpException>(() => new DerivedByteMat(source));
+        Assert.Equal(42f, source[0, 0]);
+
+        using var valid = new Mat<byte>(1, 1);
+        var derived = new DerivedByteMat(valid);
+        derived.Dispose();
+        Assert.True(derived.ManagedCleanupCalled);
+    }
+
     [Fact]
     public void AsTypedRejectsIncompatiblePixelsWithoutConversion()
     {
