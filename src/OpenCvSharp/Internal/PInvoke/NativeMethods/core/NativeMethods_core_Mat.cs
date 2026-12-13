@@ -9,6 +9,10 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
+[StructLayout(LayoutKind.Sequential)]
+internal readonly record struct MatViewLayout(
+    nint Data, nuint Step, int Rows, int Cols, MatType Type, int ElemSize, int Dims);
+
 static partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -215,6 +219,9 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_Mat_flags(OpenCvSafeHandle self, out int returnValue);
         
+    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial ExceptionStatus core_Mat_viewLayout(OpenCvSafeHandle self, out MatViewLayout layout);
+
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_Mat_dims(OpenCvSafeHandle self, out int returnValue);
         

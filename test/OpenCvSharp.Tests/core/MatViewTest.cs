@@ -69,18 +69,38 @@ public class MatViewTest
         });
     }
 
-    [Fact]
-    public void ChecksLayoutEvenWhenDataAddressIsUnchanged()
+    [Theory]
+    [InlineData(2, 3, 6, MatType.CV_8U)] // stride
+    [InlineData(1, 3, 3, MatType.CV_8U)] // rows
+    [InlineData(2, 2, 3, MatType.CV_8U)] // columns
+    [InlineData(2, 3, 3, MatType.CV_8S)] // signedness
+    public void ChecksLayoutEvenWhenDataAddressIsUnchanged(int rows, int cols, int step, int depth)
     {
         byte[] pixels = new byte[12];
         using var source = Mat.WrapPixelData(2, 3, MatType.CV_8UC1, pixels);
-        using var padded = Mat.WrapPixelData(2, 3, MatType.CV_8UC1, pixels, 6);
+        using var replacement = Mat.WrapPixelData(rows, cols, MatType.MakeType(depth, 1), pixels, step);
+        Assert.Equal(source.Data, replacement.Data);
         Assert.Throws<InvalidOperationException>(() =>
         {
             using var view = source.AsView<byte>();
-            padded.AssignTo(source);
-            Assert.Equal(padded.Data, source.Data);
-            view.RowSpan(1);
+            replacement.AssignTo(source);
+            view.RowSpan(0);
+        });
+    }
+
+    [Fact]
+    public void RejectsScalarAndReplacementWithTensor()
+    {
+        byte[] pixels = new byte[6];
+        using var scalar = Mat.WrapPixelData([], MatType.CV_8UC1, pixels);
+        Assert.Throws<InvalidOperationException>(() => { scalar.AsView<byte>(); });
+        using var source = Mat.WrapPixelData(2, 3, MatType.CV_8UC1, pixels);
+        using var tensor = Mat.WrapPixelData([2, 3, 1], MatType.CV_8UC1, pixels);
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var view = source.AsView<byte>();
+            tensor.AssignTo(source);
+            view.RowSpan(0);
         });
     }
 

@@ -1,3 +1,5 @@
+using OpenCvSharp.Internal;
+
 namespace OpenCvSharp;
 
 public partial class Mat
@@ -12,14 +14,20 @@ public partial class Mat
     /// </remarks>
     public unsafe MatView<T> AsView<T>() where T : unmanaged
     {
-        ThrowIfDisposed();
-        if (Dims != 2)
+        var layout = GetViewLayout();
+        if (layout.Dims != 2)
             throw new InvalidOperationException("A pixel view requires a two-dimensional matrix.");
         var expected = Mat<T>.GetMatType();
-        var actual = Type();
-        if (actual != expected || sizeof(T) != ElemSize())
-            throw new OpenCvSharpException($"Mat element type {actual} does not match {typeof(T)} ({expected}).");
-        return new MatView<T>(this, actual);
+        if (layout.Type != expected || sizeof(T) != layout.ElemSize)
+            throw new OpenCvSharpException($"Mat element type {layout.Type} does not match {typeof(T)} ({expected}).");
+        return new MatView<T>(this, layout);
+    }
+
+    internal MatViewLayout GetViewLayout()
+    {
+        ThrowIfDisposed();
+        NativeMethods.HandleException(NativeMethods.core_Mat_viewLayout(Handle, out var layout));
+        return layout;
     }
 }
 
@@ -34,25 +42,19 @@ public partial class Mat
 public readonly ref struct MatView<T> where T : unmanaged
 {
     private readonly Mat? owner;
-    private readonly MatType type;
-    private readonly Size size;
-    private readonly nint data;
-    private readonly nint step;
+    private readonly MatViewLayout layout;
 
-    internal MatView(Mat owner, MatType type)
+    internal MatView(Mat owner, MatViewLayout layout)
     {
         this.owner = owner;
-        this.type = type;
-        size = owner.Size();
-        data = owner.Data;
-        step = checked((nint)owner.Step());
+        this.layout = layout;
     }
 
     /// <summary>Number of rows at acquisition.</summary>
-    public int Rows => size.Height;
+    public int Rows => layout.Rows;
 
     /// <summary>Number of pixels per row at acquisition.</summary>
-    public int Cols => size.Width;
+    public int Cols => layout.Cols;
 
     /// <summary>Returns one pixel. Prefer <see cref="RowSpan"/> for loops.</summary>
     public ref T this[int row, int col] => ref RowSpan(row)[col];
@@ -61,9 +63,9 @@ public readonly ref struct MatView<T> where T : unmanaged
     public Span<T> RowSpan(int row)
     {
         var mat = owner ?? throw new InvalidOperationException("The view is uninitialized.");
-        if (mat.Data != data || mat.Dims != 2 || mat.Type() != type || mat.Size() != size || mat.Step() != step)
+        if (mat.GetViewLayout() != layout)
             throw new InvalidOperationException("The matrix storage or layout changed. Acquire a new view.");
-        return new MatRowAccessor<T>(data, step, Rows, Cols)[row];
+        return new MatRowAccessor<T>(layout.Data, checked((nint)layout.Step), Rows, Cols)[row];
     }
 
     /// <summary>Keeps the owner alive through the end of the borrow. Does not dispose the matrix.</summary>
