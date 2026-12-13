@@ -17,6 +17,10 @@ public class MatPinningTest
     [InlineData("typed")]
     [InlineData("identity")]
     [InlineData("typedIdentity")]
+    [InlineData("expressionRow")]
+    [InlineData("expressionCol")]
+    [InlineData("expressionDiag")]
+    [InlineData("expressionRoi")]
     [InlineData("assigned")]
     public void ArrayLivesUntilLastHeaderIsDisposed(string survivor)
     {
@@ -35,6 +39,42 @@ public class MatPinningTest
         Assert.Equal(parent.Data, alias.Data);
         alias.AssignTo(parent);
         return parent.Row(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DoubleTransposeRetainsAliasedArrayUntilResultIsDisposed(bool typed)
+    {
+        using var result = TransposeWrappedArray(typed, twice: true, out var array);
+        Collect();
+        Assert.True(array.IsAlive);
+        VerifyWrite(result, array, 0);
+        result.Dispose();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(result);
+    }
+
+    [Fact]
+    public void SingleTransposeDoesNotRetainCopiedArray()
+    {
+        using var result = TransposeWrappedArray(typed: true, twice: false, out var array);
+        Collect();
+        Assert.False(array.IsAlive);
+        Assert.Equal((byte)6, result.At<byte>(2, 1));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Mat TransposeWrappedArray(bool typed, bool twice, out WeakReference array)
+    {
+        byte[] data = [1, 2, 3, 4, 5, 6];
+        array = new WeakReference(data);
+        using var source = Mat<byte>.WrapPixelData(2, 3, data);
+        var expression = source.T();
+        if (twice)
+            expression = expression.T();
+        return typed ? expression.ToMat<byte>() : expression.ToMat();
     }
 
     [Fact]
@@ -239,6 +279,10 @@ public class MatPinningTest
                 "typed" => typed.SubMat(roi),
                 "identity" => parent.Plus().ToMat(),
                 "typedIdentity" => parent.Plus().ToMat<byte>(),
+                "expressionRow" => typed.T().T().Row(1).ToMat<byte>(),
+                "expressionCol" => typed.T().T().Col(1).ToMat<byte>(),
+                "expressionDiag" => typed.T().T().Diag().ToMat<byte>(),
+                "expressionRoi" => typed.T().T().SubMat(1, 3, 1, 3).ToMat<byte>(),
                 "assigned" => AssignIdentityBack(parent),
                 _ => throw new ArgumentOutOfRangeException(nameof(survivor)),
             };
