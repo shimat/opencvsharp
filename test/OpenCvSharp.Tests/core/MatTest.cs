@@ -46,8 +46,6 @@ public class MatTest : TestBase
         Assert.Throws<OpenCvSharpException>(() => dst.Create(new Size(3, 2), MatType.CV_32SC1));
         Assert.Throws<OpenCvSharpException>(() => dst.Create(MatType.CV_32FC2, 2, 3, 4));
         Assert.Throws<OpenCvSharpException>(() => src.AssignTo(dst));
-        Assert.Throws<OpenCvSharpException>(() => src.CopyTo(dst));
-        Assert.Throws<OpenCvSharpException>(() => src.CopyTo((OutputArray)dst));
         Assert.Throws<OpenCvSharpException>(() => src.ConvertTo(dst, MatType.CV_8UC1));
         Assert.Throws<OpenCvSharpException>(() => src.ConvertTo(dst, -1));
         Assert.Equal(MatType.CV_32FC1, dst.Type());
@@ -58,6 +56,21 @@ public class MatTest : TestBase
 
         src.ConvertTo(dst, MatType.CV_32F, 2);
         Assert.Equal(14f, typed[1, 2]);
+    }
+
+    [Fact]
+    public void CopyToUsesFixedDepthForBothOverloads()
+    {
+        using var src = new Mat<byte>(2, 3, Scalar.All(7));
+        using var dst = new Mat<float>();
+        src.CopyTo((Mat)dst);
+        Assert.Equal(7f, dst[1, 2]);
+        dst[1, 2] = 0;
+        src.CopyTo((OutputArray)dst);
+        Assert.Equal(7f, dst[1, 2]);
+        using var color = new Mat<Vec3b>(2, 3);
+        Assert.Throws<OpenCVException>(() => color.CopyTo(dst));
+        Assert.Equal(MatType.CV_32FC1, dst.Type());
     }
 
     [Fact]
@@ -113,6 +126,39 @@ public class MatTest : TestBase
         Assert.Equal(0, scalar.Dims);
         Assert.Equal(1, scalar.Total());
         Assert.Equal((byte)7, Assert.Single<byte>(scalar));
+        Assert.True(scalar.SetArray(new byte[] { 9 }));
+        Assert.Equal(new byte[] { 9 }, scalar.ToArray());
+        Assert.Throws<InvalidOperationException>(() => scalar.ToRectangularArray());
+    }
+
+    [Fact]
+    public void FlatArraysRespectTensorStrides()
+    {
+        var storage = new byte[12];
+        using var tensor = Mat<byte>.WrapPixelData([2, 2, 2], storage, steps: [6, 3]);
+        byte[] values = [1, 2, 3, 4, 5, 6, 7, 8];
+        Assert.Throws<ArgumentException>(() => tensor.SetArray(values[..7]));
+        Assert.True(tensor.SetArray(values));
+        Assert.Equal(new byte[] { 1, 2, 0, 3, 4, 0, 5, 6, 0, 7, 8, 0 }, storage);
+        Assert.Equal(values, tensor.ToArray());
+        Assert.Throws<InvalidOperationException>(() => tensor.ToRectangularArray());
+        Assert.Throws<InvalidOperationException>(() => tensor.SetRectangularArray(new byte[2, 4]));
+    }
+
+    [Fact]
+    public void ArrayConversionsUseElementTypesAndPreserveEmptyAxes()
+    {
+        using var vector = Mat<uint>.WrapPixelData([2], new uint[] { 1, uint.MaxValue });
+        Assert.Equal(new uint[] { 1, uint.MaxValue }, vector.ToArray());
+        Assert.Throws<InvalidOperationException>(() => vector.ToRectangularArray());
+        using var points = new Mat<Point>(1, 1);
+        Assert.True(points.SetArray(new[] { new Vec2i(3, 4) }));
+        Assert.True(points.GetArray(out Size[] sizes));
+        Assert.Equal(new Size(3, 4), Assert.Single(sizes));
+        using var empty = new Mat<byte>(2, 0);
+        Assert.Equal(2, empty.ToRectangularArray().GetLength(0));
+        using var tensor = new Mat<byte>(new[] { 2, 0, 3 });
+        Assert.Empty(tensor.ToArray());
     }
 
     [Fact]

@@ -593,9 +593,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public TElem[] ToArray()
     {
-        if (Rows == 0 || Cols == 0)
-            return [];
-
         if (!GetArray(out TElem[] array))
             throw new OpenCvSharpException("Failed to copy pixel data into managed array");
 
@@ -608,9 +605,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public TElem[,] ToRectangularArray()
     {
-        if (Rows == 0 || Cols == 0)
-            return new TElem[0, 0];
-
         if (!GetRectangularArray(out TElem[,] array))
             throw new OpenCvSharpException("Failed to copy pixel data into managed array");
 
