@@ -40,7 +40,7 @@ internal static class MatReshape
     }
 
     internal static void Validate(int[] shape, int channels, long total, int sourceChannels,
-        int dims, int rows, bool continuous)
+        int dims, int rows, bool continuous, bool preserveStrides)
     {
         if (total == 0)
             throw new InvalidOperationException("Cannot reshape an empty matrix.");
@@ -56,7 +56,9 @@ internal static class MatReshape
         if (components != checked(total * sourceChannels))
             throw new ArgumentException("The target shape must preserve the scalar count.", nameof(shape));
         var sameRows = dims == 2 && shape.Length == 2 && shape[0] == rows;
-        if (!continuous && !sameRows)
+        if (preserveStrides && (long)shape[^1] * channels > int.MaxValue)
+            throw new OverflowException("The last axis exceeds OpenCV's channel regrouping limit.");
+        if (!continuous && !sameRows && !preserveStrides)
             throw new InvalidOperationException("Changing row boundaries requires continuous storage. Clone the matrix first.");
         if (dims == 2 && shape.Length == 2 && (sameRows ? components / rows : components) > int.MaxValue)
             throw new OverflowException("The scalar count exceeds OpenCV's 2-D reshape limit.");
