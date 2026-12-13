@@ -9,7 +9,7 @@ public class CvRapidTest : TestBase
     public void DrawWireframeRendersProjectedTriangles()
     {
         using var image = new Mat(160, 160, MatType.CV_8UC1, Scalar.Black);
-        using var points = Mat.FromPixelData(4, 1, MatType.CV_32FC2,
+        using var points = Mat.WrapPixelData(4, 1, MatType.CV_32FC2,
             new[] { new Point2f(60, 60), new Point2f(100, 60),
                 new Point2f(100, 100), new Point2f(60, 100) });
         using var triangles = CreateTriangles();
@@ -24,14 +24,14 @@ public class CvRapidTest : TestBase
     {
         using var image = new Mat(160, 160, MatType.CV_8UC1, Scalar.Black);
         Cv2.Rectangle(image, new Point(60, 60), new Point(100, 100), Scalar.White, 2);
-        using var vertices = Mat.FromPixelData(4, 1, MatType.CV_32FC3,
+        using var vertices = Mat.WrapPixelData(4, 1, MatType.CV_32FC3,
             new[] { new Point3f(-0.5f, 0.5f, 0), new Point3f(0.5f, 0.5f, 0),
                 new Point3f(0.5f, -0.5f, 0), new Point3f(-0.5f, -0.5f, 0) });
         using var triangles = CreateTriangles();
-        using var camera = Mat.FromPixelData(3, 3, MatType.CV_64FC1,
+        using var camera = Mat.WrapPixelData(3, 3, MatType.CV_64FC1,
             new double[] { 80, 0, 80, 0, 80, 80, 0, 0, 1 });
-        using var rotation = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new double[3]);
-        using var translation = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new double[] { 0, 0, 2 });
+        using var rotation = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new double[3]);
+        using var translation = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new double[] { 0, 0, 2 });
 
         var ratio = CvRapid.Track(image, 20, 5, vertices, triangles,
             camera, rotation, translation, out var rmsd);
@@ -46,14 +46,14 @@ public class CvRapidTest : TestBase
     public void RejectsInvalidSearchParameters()
     {
         using var image = new Mat(160, 160, MatType.CV_8UC1);
-        using var vertices = Mat.FromPixelData(3, 1, MatType.CV_32FC3,
+        using var vertices = Mat.WrapPixelData(3, 1, MatType.CV_32FC3,
             new[] { new Point3f(0, 0, 0), new Point3f(1, 0, 0), new Point3f(0, 1, 0) });
-        using var triangles = Mat.FromPixelData(1, 1, MatType.CV_32SC3, new[] { new Vec3i(0, 1, 2) });
+        using var triangles = Mat.WrapPixelData(1, 1, MatType.CV_32SC3, new[] { new Vec3i(0, 1, 2) });
         using var camera = Mat.Eye(3, 3, MatType.CV_64FC1).ToMat();
-        using var rotation = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new double[3]);
-        using var translation = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new double[] { 0, 0, 2 });
-        using var rowRotation = Mat.FromPixelData(1, 3, MatType.CV_64FC1, new double[3]);
-        using var rowTranslation = Mat.FromPixelData(1, 3, MatType.CV_64FC1, new double[] { 0, 0, 2 });
+        using var rotation = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new double[3]);
+        using var translation = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new double[] { 0, 0, 2 });
+        using var rowRotation = Mat.WrapPixelData(1, 3, MatType.CV_64FC1, new double[3]);
+        using var rowTranslation = Mat.WrapPixelData(1, 3, MatType.CV_64FC1, new double[] { 0, 0, 2 });
 
         Assert.Throws<ArgumentOutOfRangeException>(() => CvRapid.Track(
             image, 2, 5, vertices, triangles, camera, rotation, translation, out _));
@@ -65,6 +65,6 @@ public class CvRapidTest : TestBase
             image, 3, 5, vertices, triangles, camera, rotation, rowTranslation, out _));
     }
 
-    private static Mat CreateTriangles() => Mat.FromPixelData(2, 1, MatType.CV_32SC3,
+    private static Mat CreateTriangles() => Mat.WrapPixelData(2, 1, MatType.CV_32SC3,
         new[] { new Vec3i(0, 1, 2), new Vec3i(0, 2, 3) });
 }

@@ -16,7 +16,7 @@ public class IndexTest : TestBase
             { 0, 10 },
             { 10, 10 },
         };
-        using var featuresMat = Mat.FromPixelData(4, 2, MatType.CV_32FC1, features);
+        using var featuresMat = Mat.WrapPixelData(4, 2, MatType.CV_32FC1, features);
         using var indexParams = new LinearIndexParams();
 
         using var index = new global::OpenCvSharp.Flann.Index(featuresMat, indexParams);
@@ -39,7 +39,7 @@ public class IndexTest : TestBase
             { 0, 10 },
             { 10, 10 },
         };
-        using var featuresMat = Mat.FromPixelData(4, 2, MatType.CV_32FC1, features);
+        using var featuresMat = Mat.WrapPixelData(4, 2, MatType.CV_32FC1, features);
         using var indexParams = new KDTreeIndexParams();
 
         using var index = new global::OpenCvSharp.Flann.Index();
@@ -64,7 +64,7 @@ public class IndexTest : TestBase
             { 0, 10 },
             { 10, 10 },
         };
-        using var featuresMat = Mat.FromPixelData(4, 2, MatType.CV_32FC1, features);
+        using var featuresMat = Mat.WrapPixelData(4, 2, MatType.CV_32FC1, features);
         using var indexParams = new LinearIndexParams();
 
         using (var index = new global::OpenCvSharp.Flann.Index(featuresMat, indexParams))

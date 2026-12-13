@@ -40,12 +40,12 @@ public class GeometryFunctionsTest : TestBase
 
         Cv2.ProjectPoints(objPts, rvecTrue, tvecTrue, CameraMatrix, dist, out var imgPts, out _);
 
-        using var objMat = Mat.FromPixelData(objPts.Length, 1, MatType.CV_32FC3, objPts);
-        using var imgMat = Mat.FromPixelData(imgPts.Length, 1, MatType.CV_32FC2, imgPts);
-        using var camMat = Mat.FromPixelData(3, 3, MatType.CV_64FC1, CameraMatrix);
-        using var distMat = Mat.FromPixelData(5, 1, MatType.CV_64FC1, dist);
-        using var rvecMat = Mat.FromPixelData(3, 1, MatType.CV_64FC1, (double[])rvecTrue.Clone());
-        using var tvecMat = Mat.FromPixelData(3, 1, MatType.CV_64FC1, (double[])tvecTrue.Clone());
+        using var objMat = Mat.WrapPixelData(objPts.Length, 1, MatType.CV_32FC3, objPts);
+        using var imgMat = Mat.WrapPixelData(imgPts.Length, 1, MatType.CV_32FC2, imgPts);
+        using var camMat = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, CameraMatrix);
+        using var distMat = Mat.WrapPixelData(5, 1, MatType.CV_64FC1, dist);
+        using var rvecMat = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, (double[])rvecTrue.Clone());
+        using var tvecMat = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, (double[])tvecTrue.Clone());
 
         // Starting from the exact solution, the refinement must keep the pose near the truth.
         if (useVvs)
@@ -64,7 +64,7 @@ public class GeometryFunctionsTest : TestBase
     public void DecomposeEssentialMat()
     {
         // E = [t]_x * R, with R = I and t = (0, 0, 1)  =>  E = [[0,-1,0],[1,0,0],[0,0,0]]
-        using var e = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var e = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             0, -1, 0,
             1, 0, 0,
@@ -115,8 +115,8 @@ public class GeometryFunctionsTest : TestBase
         for (var i = 0; i < src.Length; i++)
             dst[i] = (float)(src[i] + t[i % 3]);
 
-        using var srcMat = Mat.FromPixelData(4, 1, MatType.CV_32FC3, src);
-        using var dstMat = Mat.FromPixelData(4, 1, MatType.CV_32FC3, dst);
+        using var srcMat = Mat.WrapPixelData(4, 1, MatType.CV_32FC3, src);
+        using var dstMat = Mat.WrapPixelData(4, 1, MatType.CV_32FC3, dst);
         using var outMat = new Mat();
         using var inliers = new Mat();
 
@@ -146,8 +146,8 @@ public class GeometryFunctionsTest : TestBase
             to[i] = new Point2f((float)(from[i].X + tx), (float)(from[i].Y + ty));
         }
 
-        using var fromMat = Mat.FromPixelData(from.Length, 1, MatType.CV_32FC2, from);
-        using var toMat = Mat.FromPixelData(to.Length, 1, MatType.CV_32FC2, to);
+        using var fromMat = Mat.WrapPixelData(from.Length, 1, MatType.CV_32FC2, from);
+        using var toMat = Mat.WrapPixelData(to.Length, 1, MatType.CV_32FC2, to);
 
         var result = Cv2.EstimateTranslation2D(fromMat, toMat);
         Assert.True(Math.Abs(result.Item0 - tx) < 1e-2);
@@ -173,9 +173,9 @@ public class GeometryFunctionsTest : TestBase
     {
         // Two pure translations (no rotation) compose by simply adding the translations.
         using var rvec1 = Mat.ZerosMat(3, 1, MatType.CV_64FC1);
-        using var tvec1 = Mat.FromPixelData(3, 1, MatType.CV_64FC1, UnitTranslationX);
+        using var tvec1 = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, UnitTranslationX);
         using var rvec2 = Mat.ZerosMat(3, 1, MatType.CV_64FC1);
-        using var tvec2 = Mat.FromPixelData(3, 1, MatType.CV_64FC1, UnitTranslationY);
+        using var tvec2 = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, UnitTranslationY);
         using var rvec3 = new Mat();
         using var tvec3 = new Mat();
 
@@ -193,8 +193,8 @@ public class GeometryFunctionsTest : TestBase
     public void ComputeCorrespondEpilines()
     {
         var pts1 = new[] { new Point2f(100, 100), new Point2f(200, 150) };
-        using var points = Mat.FromPixelData(pts1.Length, 1, MatType.CV_32FC2, pts1);
-        using var f = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var points = Mat.WrapPixelData(pts1.Length, 1, MatType.CV_32FC2, pts1);
+        using var f = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             0, 0, 0,
             0, 0, -1,
@@ -212,7 +212,7 @@ public class GeometryFunctionsTest : TestBase
     public void ConvertPointsToHomogeneousAndBack()
     {
         var pts = new[] { new Point2f(1, 2), new Point2f(3, 4) };
-        using var src = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var src = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var homogeneous = new Mat();
         Cv2.ConvertPointsToHomogeneous(src, homogeneous);
 
@@ -236,7 +236,7 @@ public class GeometryFunctionsTest : TestBase
         // ArrayProxy migration. Reaching native and getting this specific, well-known exception
         // still proves the ArrayProxy wiring is correct.
         var pts = new[] { new Point2f(1, 2), new Point2f(3, 4) };
-        using var src = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var src = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var dst = new Mat();
 
         var ex = Assert.Throws<OpenCVException>(() => Cv2.ConvertPointsHomogeneous(src, dst));
@@ -246,7 +246,7 @@ public class GeometryFunctionsTest : TestBase
     [Fact]
     public void CorrectMatches()
     {
-        using var f = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var f = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             0, 0, 0,
             0, 0, -1,
@@ -254,8 +254,8 @@ public class GeometryFunctionsTest : TestBase
         });
         var pts1 = new[] { new Point2f(100, 100) };
         var pts2 = new[] { new Point2f(100, 105) };
-        using var points1 = Mat.FromPixelData(pts1.Length, 1, MatType.CV_32FC2, pts1);
-        using var points2 = Mat.FromPixelData(pts2.Length, 1, MatType.CV_32FC2, pts2);
+        using var points1 = Mat.WrapPixelData(pts1.Length, 1, MatType.CV_32FC2, pts1);
+        using var points2 = Mat.WrapPixelData(pts2.Length, 1, MatType.CV_32FC2, pts2);
         using var newPoints1 = new Mat();
         using var newPoints2 = new Mat();
 
@@ -315,7 +315,7 @@ public class GeometryFunctionsTest : TestBase
     [Fact]
     public void DecomposeProjectionMatrix()
     {
-        using var projMatrix = Mat.FromPixelData(3, 4, MatType.CV_64FC1, new double[]
+        using var projMatrix = Mat.WrapPixelData(3, 4, MatType.CV_64FC1, new double[]
         {
             800, 0, 320, 0,
             0, 800, 240, 0,
@@ -349,8 +349,8 @@ public class GeometryFunctionsTest : TestBase
             to[i] = new Point2f((float) (from[i].X * 1.1 + tx), (float) (from[i].Y * 0.9 + ty));
         }
 
-        using var fromMat = Mat.FromPixelData(from.Length, 1, MatType.CV_32FC2, from);
-        using var toMat = Mat.FromPixelData(to.Length, 1, MatType.CV_32FC2, to);
+        using var fromMat = Mat.WrapPixelData(from.Length, 1, MatType.CV_32FC2, from);
+        using var toMat = Mat.WrapPixelData(to.Length, 1, MatType.CV_32FC2, to);
 
         using var affine = Cv2.EstimateAffine2D(fromMat, toMat);
 
@@ -373,8 +373,8 @@ public class GeometryFunctionsTest : TestBase
             to[i] = new Point2f((float) (from[i].X + tx), (float) (from[i].Y + ty));
         }
 
-        using var fromMat = Mat.FromPixelData(from.Length, 1, MatType.CV_32FC2, from);
-        using var toMat = Mat.FromPixelData(to.Length, 1, MatType.CV_32FC2, to);
+        using var fromMat = Mat.WrapPixelData(from.Length, 1, MatType.CV_32FC2, from);
+        using var toMat = Mat.WrapPixelData(to.Length, 1, MatType.CV_32FC2, to);
 
         using var affine = Cv2.EstimateAffinePartial2D(fromMat, toMat);
 
@@ -400,8 +400,8 @@ public class GeometryFunctionsTest : TestBase
         for (var i = 0; i < src.Length; i++)
             dst[i] = (float) (src[i] + t[i % 3]);
 
-        using var srcMat = Mat.FromPixelData(4, 1, MatType.CV_32FC3, src);
-        using var dstMat = Mat.FromPixelData(4, 1, MatType.CV_32FC3, dst);
+        using var srcMat = Mat.WrapPixelData(4, 1, MatType.CV_32FC3, src);
+        using var dstMat = Mat.WrapPixelData(4, 1, MatType.CV_32FC3, dst);
         using var outVal = new Mat();
         using var inliers = new Mat();
 
@@ -441,7 +441,7 @@ public class GeometryFunctionsTest : TestBase
     [Fact]
     public void GetDefaultNewCameraMatrix()
     {
-        using var cameraMatrix = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var cameraMatrix = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             800, 0, 300,
             0, 800, 200,
@@ -476,8 +476,8 @@ public class GeometryFunctionsTest : TestBase
     [Fact]
     public void MatMulDeriv()
     {
-        using var a = Mat.FromPixelData(2, 2, MatType.CV_64FC1, new double[] { 1, 2, 3, 4 });
-        using var b = Mat.FromPixelData(2, 2, MatType.CV_64FC1, new double[] { 5, 6, 7, 8 });
+        using var a = Mat.WrapPixelData(2, 2, MatType.CV_64FC1, new double[] { 1, 2, 3, 4 });
+        using var b = Mat.WrapPixelData(2, 2, MatType.CV_64FC1, new double[] { 5, 6, 7, 8 });
         using var dABdA = new Mat();
         using var dABdB = new Mat();
 
@@ -492,7 +492,7 @@ public class GeometryFunctionsTest : TestBase
     [Fact]
     public void RQDecomp3x3()
     {
-        using var src = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var src = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             800, 1, 320,
             0, 800, 240,
@@ -517,9 +517,9 @@ public class GeometryFunctionsTest : TestBase
     [Fact]
     public void SampsonDistance()
     {
-        using var pt1 = Mat.FromPixelData(1, 1, MatType.CV_64FC3, UnitPoint3D);
-        using var pt2 = Mat.FromPixelData(1, 1, MatType.CV_64FC3, UnitPoint3D);
-        using var f = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var pt1 = Mat.WrapPixelData(1, 1, MatType.CV_64FC3, UnitPoint3D);
+        using var pt2 = Mat.WrapPixelData(1, 1, MatType.CV_64FC3, UnitPoint3D);
+        using var f = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             0, 0, 0,
             0, 0, -1,
@@ -539,8 +539,8 @@ public class GeometryFunctionsTest : TestBase
         Cv2.ProjectPoints(objPts, new double[] { 0, 0, 0 }, new double[] { 0, 0, -5 },
             CameraMatrix, new double[5], out var imgPts, out _);
 
-        using var objPtsMat = Mat.FromPixelData(objPts.Length, 1, MatType.CV_32FC3, objPts);
-        using var imgPtsMat = Mat.FromPixelData(imgPts.Length, 1, MatType.CV_32FC2, imgPts);
+        using var objPtsMat = Mat.WrapPixelData(objPts.Length, 1, MatType.CV_32FC3, objPts);
+        using var imgPtsMat = Mat.WrapPixelData(imgPts.Length, 1, MatType.CV_32FC2, imgPts);
         using var cameraMatrixMat = Mat.FromArray(CameraMatrix);
         using var distMat = Mat.ZerosMat(5, 1, MatType.CV_64FC1);
         using var rvec = new Mat();
@@ -556,13 +556,13 @@ public class GeometryFunctionsTest : TestBase
     public void TriangulatePoints()
     {
         // Two cameras with the same intrinsics (identity K), the second shifted by -1 along X.
-        using var projMatr1 = Mat.FromPixelData(3, 4, MatType.CV_64FC1, new double[]
+        using var projMatr1 = Mat.WrapPixelData(3, 4, MatType.CV_64FC1, new double[]
         {
             1, 0, 0, 0,
             0, 1, 0, 0,
             0, 0, 1, 0
         });
-        using var projMatr2 = Mat.FromPixelData(3, 4, MatType.CV_64FC1, new double[]
+        using var projMatr2 = Mat.WrapPixelData(3, 4, MatType.CV_64FC1, new double[]
         {
             1, 0, 0, -1,
             0, 1, 0, 0,
@@ -572,8 +572,8 @@ public class GeometryFunctionsTest : TestBase
         // 3D point (0, 0, 5) projects to (0, 0) in camera 1 and (-1/5, 0) in camera 2.
         var pts1 = new[] { new Point2d(0, 0) };
         var pts2 = new[] { new Point2d(-0.2, 0) };
-        using var projPoints1 = Mat.FromPixelData(pts1.Length, 1, MatType.CV_64FC2, pts1);
-        using var projPoints2 = Mat.FromPixelData(pts2.Length, 1, MatType.CV_64FC2, pts2);
+        using var projPoints1 = Mat.WrapPixelData(pts1.Length, 1, MatType.CV_64FC2, pts1);
+        using var projPoints2 = Mat.WrapPixelData(pts2.Length, 1, MatType.CV_64FC2, pts2);
         using var points4D = new Mat();
 
         Cv2.TriangulatePoints(projMatr1, projMatr2, projPoints1, projPoints2, points4D);
@@ -592,7 +592,7 @@ public class GeometryFunctionsTest : TestBase
         using var distCoeffs = Mat.ZerosMat(4, 1, MatType.CV_64FC1);
         // The principal point maps to the normalized origin when distortion is zero.
         var pts = new[] { new Point2f(320, 240) };
-        using var src = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var src = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var dst = new Mat();
 
         Cv2.UndistortPoints(src, dst, cameraMatrix, distCoeffs);
@@ -608,7 +608,7 @@ public class GeometryFunctionsTest : TestBase
         using var cameraMatrix = Mat.FromArray(CameraMatrix);
         using var distCoeffs = Mat.ZerosMat(4, 1, MatType.CV_64FC1);
         var pts = new[] { new Point2f(320, 240) };
-        using var src = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var src = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var dst = new Mat();
 
         Cv2.UndistortPointsIter(src, dst, cameraMatrix, distCoeffs,
@@ -623,16 +623,16 @@ public class GeometryFunctionsTest : TestBase
     public void FishEyeDistortPointsWithUndistortedMatrix()
     {
         var pts = new[] { new Point2f(0.1f, 0.05f), new Point2f(-0.2f, 0.15f), new Point2f(0.0f, 0.0f) };
-        using var undistorted = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var undistorted = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var distorted = new Mat();
-        using var k = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var k = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             300, 0, 160,
             0, 300, 120,
             0, 0, 1
         });
         using var kUndistorted = k.Clone();
-        using var d = Mat.FromPixelData(4, 1, MatType.CV_64FC1, SmallDistCoeffs);
+        using var d = Mat.WrapPixelData(4, 1, MatType.CV_64FC1, SmallDistCoeffs);
 
         Cv2.FishEye.DistortPoints(undistorted, distorted, kUndistorted, k, d);
 
@@ -649,7 +649,7 @@ public class GeometryFunctionsTest : TestBase
         for (var i = 0; i <= 10; i++) pts.Add(new Point2f(100 - (i * 10f), 100));
         for (var i = 0; i <= 10; i++) pts.Add(new Point2f(0, 100 - (i * 10f)));
 
-        using var curve = Mat.FromPixelData(pts.Count, 1, MatType.CV_32FC2, pts.ToArray());
+        using var curve = Mat.WrapPixelData(pts.Count, 1, MatType.CV_32FC2, pts.ToArray());
         using var approxCurve = new Mat();
 
         Cv2.ApproxPolyN(curve, approxCurve, 4);
@@ -666,7 +666,7 @@ public class GeometryFunctionsTest : TestBase
             var angle = 2 * Math.PI * i / pts.Length;
             pts[i] = new Point2f((float)(50 * Math.Cos(angle)), (float)(50 * Math.Sin(angle)));
         }
-        using var points = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var points = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var polygon = new Mat();
 
         var area = Cv2.MinEnclosingConvexPolygon(points, polygon, 6);
@@ -680,7 +680,7 @@ public class GeometryFunctionsTest : TestBase
     {
         var ellipse = new RotatedRect(new Point2f(0, 0), new Size2f(2, 2), 0); // unit circle
         var pts = new[] { new Point2f(2, 0) };
-        using var points = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var points = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
         using var closest = new Mat();
 
         Cv2.GetClosestEllipsePoints(ellipse, points, closest);
@@ -721,7 +721,7 @@ public class GeometryFunctionsTest : TestBase
         for (var i = 0; i < 50; i++)
             pts.Add(new Point3f(10 + ((float)rng.NextDouble() * 0.01f), 0, 0));
 
-        using var inputPts = Mat.FromPixelData(pts.Count, 1, MatType.CV_32FC3, pts.ToArray());
+        using var inputPts = Mat.WrapPixelData(pts.Count, 1, MatType.CV_32FC3, pts.ToArray());
         using var flags = new Mat();
 
         var sampledCount = Cv2.VoxelGridSampling(flags, inputPts, 1.0f, 1.0f, 1.0f);
@@ -737,7 +737,7 @@ public class GeometryFunctionsTest : TestBase
         for (var i = 0; i < pts.Length; i++)
             pts[i] = new Point3f((float)rng.NextDouble(), (float)rng.NextDouble(), (float)rng.NextDouble());
 
-        using var inputPts = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
+        using var inputPts = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
         using var sampled = new Mat();
 
         Cv2.RandomSampling(sampled, inputPts, 10);
@@ -754,7 +754,7 @@ public class GeometryFunctionsTest : TestBase
         for (var i = 0; i < pts.Length; i++)
             pts[i] = new Point3f((float)rng.NextDouble(), (float)rng.NextDouble(), (float)rng.NextDouble());
 
-        using var inputPts = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
+        using var inputPts = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
         using var flags = new Mat();
 
         var sampledCount = Cv2.FarthestPointSampling(flags, inputPts, 10);
@@ -773,7 +773,7 @@ public class GeometryFunctionsTest : TestBase
             new Point3f(1, 1, 0),
             new Point3f(0.5f, 0.5f, 0)
         };
-        using var inputPts = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
+        using var inputPts = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
 
         var nnIdxData = new int[pts.Length, pts.Length];
         for (var i = 0; i < pts.Length; i++)

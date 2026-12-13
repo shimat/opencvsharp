@@ -2,8 +2,59 @@ using Xunit;
 
 namespace OpenCvSharp.Tests.Core;
 
+#pragma warning disable OCVS005 // Verify the legacy buffer validation contract.
 public class MatPixelBufferTest
 {
+    [Fact]
+    public void LegacyEntryPointsStillShareMinimallyPaddedBuffers()
+    {
+        var pixels = new byte[7];
+        var type = MatType.CV_8UC1;
+        using var array = Mat.FromPixelData(2, 3, type, pixels, step: 4);
+        using var tensor = Mat.FromPixelData([2, 3], type, pixels, steps: [4]);
+        using var typed = Mat<byte>.FromPixelData(2, 3, pixels, step: 4);
+        using var constructed = new Mat<byte>([2, 3], pixels, steps: [4]);
+        using var pointer = Mat.FromPixelData(2, 3, type, array.Data, step: 4);
+        using var pointerTensor = Mat.FromPixelData([2, 3], type, array.Data, steps: [4]);
+        using var typedPointer = Mat<byte>.FromPixelData(2, 3, array.Data, step: 4);
+        using var typedPointerTensor = Mat<byte>.FromPixelData([2, 3], array.Data, steps: [4]);
+        foreach (var view in new Mat[] { array, tensor, typed, constructed, pointer, pointerTensor, typedPointer, typedPointerTensor })
+        {
+            pixels[6] = 1;
+            Assert.Equal(array.Data, view.Data);
+            Assert.Equal(1, view.At<byte>(1, 2));
+            view.Set(1, 2, (byte)9);
+            Assert.Equal(9, pixels[6]);
+        }
+    }
+
+    [Fact]
+    public void LegacyPixelFactoriesEmitMigrationWarnings()
+    {
+        var factories = new[] { typeof(Mat), typeof(Mat<byte>) }
+            .SelectMany(t => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+            .Where(m => m.Name == "FromPixelData")
+            .Cast<System.Reflection.MemberInfo>()
+            .Append(typeof(Mat<byte>).GetConstructor([typeof(IEnumerable<int>), typeof(Array), typeof(IEnumerable<long>)])!)
+            .ToArray();
+        Assert.Equal(8, factories.Length);
+        foreach (var factory in factories)
+        {
+            var attribute = Assert.Single(factory.GetCustomAttributes(typeof(ObsoleteAttribute), false));
+            var warning = Assert.IsType<ObsoleteAttribute>(attribute);
+            Assert.False(warning.IsError);
+            Assert.Equal("OCVS005", warning.DiagnosticId);
+            Assert.Equal("https://shimat.github.io/opencvsharp/articles/guides/mat-basics.html#migrate-from-frompixeldata-ocvs005",
+                warning.UrlFormat);
+            Assert.Contains("WrapPixelData", warning.Message, StringComparison.Ordinal);
+            Assert.Contains("padding after the last row", warning.Message, StringComparison.Ordinal);
+            Assert.Contains("CopyFromPixelData", warning.Message, StringComparison.Ordinal);
+            var method = Assert.IsAssignableFrom<System.Reflection.MethodBase>(factory);
+            var data = Assert.Single(method.GetParameters(), p => p.Name == "data");
+            Assert.Contains(data.ParameterType == typeof(Array) ? "sharing writes" : "borrow the pointer", warning.Message, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void RejectsUndersizedBuffers()
     {
@@ -90,3 +141,4 @@ public class MatPixelBufferTest
         Assert.Throws<ArgumentException>(() => u.SubMat(ranges));
     }
 }
+#pragma warning restore OCVS005

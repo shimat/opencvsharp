@@ -48,7 +48,7 @@ public class SparsePyrLKOpticalFlowTest : TestBase
         using (prev)
         using (next)
         using (var flow = SparsePyrLKOpticalFlow.Create())
-        using (var prevPts = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 27, 27 }))
+        using (var prevPts = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 27, 27 }))
         using (var nextPts = new Mat())
         using (var status = new Mat())
         using (var err = new Mat())

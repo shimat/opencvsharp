@@ -10,7 +10,7 @@ public class CvRegTest : TestBase
     {
         using var reference = CreateTexturedImage();
         using var moving = new Mat();
-        using var knownTransform = Mat.FromPixelData(2, 3, MatType.CV_64FC1,
+        using var knownTransform = Mat.WrapPixelData(2, 3, MatType.CV_64FC1,
             new double[] { 1, 0, 2, 0, 1, -3 });
         Cv2.WarpAffine(reference, moving, knownTransform, reference.Size());
 
@@ -59,7 +59,7 @@ public class CvRegTest : TestBase
         var pixels = new float[size * size];
         for (var i = 0; i < pixels.Length; i++)
             pixels[i] = random.NextSingle();
-        var image = Mat.FromPixelData(size, size, MatType.CV_32FC1, pixels);
+        var image = Mat.WrapPixelData(size, size, MatType.CV_32FC1, pixels);
         Cv2.GaussianBlur(image, image, new Size(0, 0), 2);
         return image;
     }

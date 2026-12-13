@@ -23,10 +23,10 @@ public class PtcloudNewApiTest : TestBase
     public void TriangleRasterizeFillsColorAndDepth()
     {
         Assert.Equal(TriangleRasterizeSettings.Default, new TriangleRasterizeSettings());
-        using var vertices = Mat.FromPixelData(1, 3, MatType.CV_32FC3,
+        using var vertices = Mat.WrapPixelData(1, 3, MatType.CV_32FC3,
             new float[] { -0.5f, -0.5f, -2, 0.5f, -0.5f, -2, 0, 0.5f, -2 });
-        using var indices = Mat.FromPixelData(1, 1, MatType.CV_32SC3, new[] { 0, 1, 2 });
-        using var colors = Mat.FromPixelData(1, 3, MatType.CV_32FC3,
+        using var indices = Mat.WrapPixelData(1, 1, MatType.CV_32SC3, new[] { 0, 1, 2 });
+        using var colors = Mat.WrapPixelData(1, 3, MatType.CV_32FC3,
             new float[] { 1, 0, 0, 1, 0, 0, 1, 0, 0 });
         using var color = new Mat(new Size(32, 32), MatType.CV_32FC3, Scalar.Black);
         using var depth = new Mat(new Size(32, 32), MatType.CV_32FC1, Scalar.All(10));

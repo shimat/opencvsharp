@@ -29,7 +29,7 @@ public class WriteableBitmapConverterTest(AvaloniaTestEnvironment testEnvironmen
     public void ToWriteableBitmapBgra() => testEnvironment.Run(() =>
     {
         var expected = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 };
-        using var mat = Mat.FromPixelData(1, 2, MatType.CV_8UC4, expected);
+        using var mat = Mat.WrapPixelData(1, 2, MatType.CV_8UC4, expected);
 
         using var wb = mat.ToWriteableBitmap();
 
@@ -42,7 +42,7 @@ public class WriteableBitmapConverterTest(AvaloniaTestEnvironment testEnvironmen
     {
         // one BGR pixel: B=10, G=20, R=30
         var bgr = new byte[] { 10, 20, 30 };
-        using var mat = Mat.FromPixelData(1, 1, MatType.CV_8UC3, bgr);
+        using var mat = Mat.WrapPixelData(1, 1, MatType.CV_8UC3, bgr);
 
         using var wb = mat.ToWriteableBitmap();
 
@@ -53,7 +53,7 @@ public class WriteableBitmapConverterTest(AvaloniaTestEnvironment testEnvironmen
     public void ToWriteableBitmapFromGray() => testEnvironment.Run(() =>
     {
         var gray = new byte[] { 42 };
-        using var mat = Mat.FromPixelData(1, 1, MatType.CV_8UC1, gray);
+        using var mat = Mat.WrapPixelData(1, 1, MatType.CV_8UC1, gray);
 
         using var wb = mat.ToWriteableBitmap();
 
@@ -64,7 +64,7 @@ public class WriteableBitmapConverterTest(AvaloniaTestEnvironment testEnvironmen
     public void ToWriteableBitmapSubmatrix() => testEnvironment.Run(() =>
     {
         var expected = new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
-        using var mat = Mat.FromPixelData(3, 1, MatType.CV_8UC4, expected);
+        using var mat = Mat.WrapPixelData(3, 1, MatType.CV_8UC4, expected);
         using var submat = mat[1, 3, 0, 1];
         Assert.True(submat.IsSubmatrix());
 
@@ -76,8 +76,8 @@ public class WriteableBitmapConverterTest(AvaloniaTestEnvironment testEnvironmen
     [Fact]
     public void ToWriteableBitmapInPlaceReusesDestination() => testEnvironment.Run(() =>
     {
-        using var mat1 = Mat.FromPixelData(1, 1, MatType.CV_8UC4, new byte[] { 1, 2, 3, 4 });
-        using var mat2 = Mat.FromPixelData(1, 1, MatType.CV_8UC4, new byte[] { 5, 6, 7, 8 });
+        using var mat1 = Mat.WrapPixelData(1, 1, MatType.CV_8UC4, new byte[] { 1, 2, 3, 4 });
+        using var mat2 = Mat.WrapPixelData(1, 1, MatType.CV_8UC4, new byte[] { 5, 6, 7, 8 });
         using var wb = mat1.ToWriteableBitmap();
 
         WriteableBitmapConverter.ToWriteableBitmap(mat2, wb);

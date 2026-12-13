@@ -185,8 +185,8 @@ public class UMatTest
     [Fact]
     public void Dot()
     {
-        using var mat1 = Mat.FromPixelData(2, 1, MatType.CV_32SC1, new[] { 1, 2 });
-        using var mat2 = Mat.FromPixelData(2, 1, MatType.CV_32SC1, new[] { 3, 4 });
+        using var mat1 = Mat.WrapPixelData(2, 1, MatType.CV_32SC1, new[] { 1, 2 });
+        using var mat2 = Mat.WrapPixelData(2, 1, MatType.CV_32SC1, new[] { 3, 4 });
 
         using var umat1 = new UMat(2, 1, MatType.CV_32SC1);
         using var umat2 = new UMat(2, 1, MatType.CV_32SC1);
@@ -201,7 +201,7 @@ public class UMatTest
     {
         // UMat::setTo(InputArray value, ...) treats value as a scalar (one element per channel),
         // not a same-shape fill source - a single-pixel Mat here plays that role.
-        using var value = Mat.FromPixelData(1, 1, MatType.CV_8UC1, new byte[] { 7 });
+        using var value = Mat.WrapPixelData(1, 1, MatType.CV_8UC1, new byte[] { 7 });
 
         using var umat = UMat.Zeros(2, 2, MatType.CV_8UC1);
         var ret = umat.SetTo(value);
@@ -213,10 +213,10 @@ public class UMatTest
     [Fact]
     public void Mul()
     {
-        using var mat1 = Mat.FromPixelData(2, 1, MatType.CV_32FC1, new[] { 2f, 3f });
+        using var mat1 = Mat.WrapPixelData(2, 1, MatType.CV_32FC1, new[] { 2f, 3f });
         using var umat1 = new UMat(2, 1, MatType.CV_32FC1);
         mat1.CopyTo(umat1);
-        using var mat2 = Mat.FromPixelData(2, 1, MatType.CV_32FC1, new[] { 4f, 5f });
+        using var mat2 = Mat.WrapPixelData(2, 1, MatType.CV_32FC1, new[] { 4f, 5f });
         using var umat2 = new UMat(2, 1, MatType.CV_32FC1);
         mat2.CopyTo(umat2);
 

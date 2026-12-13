@@ -178,6 +178,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
 #pragma warning disable CA1000
+    [Obsolete(BorrowedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat<TElem> FromPixelData(int rows, int cols, IntPtr data, long step = 0)
 #pragma warning restore CA1000
     {
@@ -198,6 +199,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
 #pragma warning disable CA1000
+    [Obsolete(SharedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat<TElem> FromPixelData(int rows, int cols, Array data, long step = 0)
 #pragma warning restore CA1000
         => new (rows, cols, data, step);
@@ -229,6 +231,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
 #pragma warning disable CA1000
+    [Obsolete(BorrowedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat<TElem> FromPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
 #pragma warning restore CA1000
         => new(CreatePixelHeader(sizes, GetMatType(), data, steps));
@@ -243,6 +246,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
+    [Obsolete(SharedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public Mat(IEnumerable<int> sizes, Array data, IEnumerable<long>? steps = null)
         : base(sizes, GetMatType(), data, steps)
     {

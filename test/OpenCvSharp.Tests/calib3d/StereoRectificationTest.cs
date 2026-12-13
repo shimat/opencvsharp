@@ -6,7 +6,7 @@ namespace OpenCvSharp.Tests.Calib3D;
 // otherwise exercised (issue #1976 follow-up: every migrated method needs >=1 test).
 public class StereoRectificationTest : TestBase
 {
-    private static Mat CameraMatrix() => Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+    private static Mat CameraMatrix() => Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
     {
         800, 0, 320,
         0, 800, 240,
@@ -21,7 +21,7 @@ public class StereoRectificationTest : TestBase
         using var cameraMatrix2 = CameraMatrix();
         using var distCoeffs2 = Mat.ZerosMat(5, 1, MatType.CV_64FC1);
         using var r = Mat.EyeMat(3, 3, MatType.CV_64FC1);
-        using var t = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new[] { -0.1, 0.0, 0.0 });
+        using var t = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new[] { -0.1, 0.0, 0.0 });
 
         using var r1 = new Mat();
         using var r2 = new Mat();
@@ -49,7 +49,7 @@ public class StereoRectificationTest : TestBase
         // a typical rectified-stereo constraint) with correspondences that satisfy it exactly,
         // instead of estimating F from points (FindFundamentalMat can legitimately return an
         // empty matrix for some point sets, which is unrelated to this ArrayProxy migration).
-        using var f = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[]
+        using var f = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[]
         {
             0, 0, 0,
             0, 0, -1,
@@ -90,13 +90,13 @@ public class StereoRectificationTest : TestBase
         using var cameraMatrix3 = CameraMatrix();
         using var distCoeffs3 = Mat.ZerosMat(5, 1, MatType.CV_64FC1);
         using var r12 = Mat.EyeMat(3, 3, MatType.CV_64FC1);
-        using var t12 = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new[] { -0.1, 0.0, 0.0 });
+        using var t12 = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new[] { -0.1, 0.0, 0.0 });
         using var r13 = Mat.EyeMat(3, 3, MatType.CV_64FC1);
-        using var t13 = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new[] { -0.2, 0.0, 0.0 });
+        using var t13 = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new[] { -0.2, 0.0, 0.0 });
 
         var pts = new[] { new Point2f(100, 100), new Point2f(200, 150), new Point2f(300, 250), new Point2f(150, 300) };
-        using var imgpt1 = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
-        using var imgpt3 = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var imgpt1 = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
+        using var imgpt3 = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC2, pts);
 
         using var r1 = new Mat();
         using var r2 = new Mat();
@@ -168,7 +168,7 @@ public class StereoRectificationTest : TestBase
         using var disparity = new Mat();
         sbm.Compute(left, right, disparity);
 
-        using var q = Mat.FromPixelData(4, 4, MatType.CV_64FC1, new double[]
+        using var q = Mat.WrapPixelData(4, 4, MatType.CV_64FC1, new double[]
         {
             1, 0, 0, -320,
             0, 1, 0, -240,

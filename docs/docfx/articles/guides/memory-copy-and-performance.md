@@ -142,7 +142,9 @@ Reuse is not equivalent to retaining every frame. Clone only frames that must re
 
 ## Wrap managed pixel memory carefully
 
-`Mat.FromPixelData` can create a matrix header without copying an existing managed array:
+For an independent snapshot, use `Mat.CopyFromPixelData`. Before replacing a legacy call, check the [migration guide](mat-basics.md#migrate-from-frompixeldata-ocvs005) for stride and lifetime requirements.
+
+`Mat.WrapPixelData` can create a matrix header without copying an existing managed array:
 
 ```csharp
 const int width = 640;
@@ -150,7 +152,7 @@ const int height = 480;
 
 byte[] pixels = new byte[width * height * 3];
 
-using var image = Mat.FromPixelData(
+using var image = Mat.WrapPixelData(
     rows: height,
     cols: width,
     type: MatType.CV_8UC3,
@@ -227,7 +229,7 @@ OpenCL operations using `UMat` may be queued asynchronously. Follow [OpenCL Acce
 | Temporary rectangular view | ROI constructor |
 | Independent image owned by the caller | `Clone()` |
 | Copy into a component-owned reusable buffer | `CopyTo()` |
-| View a managed array without copying | `Mat.FromPixelData(Array)` with a short `using` scope |
+| View a managed array without copying | `Mat.WrapPixelData(Array)` with a short `using` scope |
 | Process many same-shaped frames | Reuse destination `Mat` objects |
 
 ## Related guides

@@ -62,7 +62,7 @@ When repeated calls require an `InputArray`, own and reuse the hosting `Mat` exp
 
 ```csharp
 double[] values = [1.0, 2.0, 3.0, 4.0];
-using var valuesMat = Mat.FromPixelData(
+using var valuesMat = Mat.WrapPixelData(
     rows: values.Length,
     cols: 1,
     type: MatType.CV_64FC1,

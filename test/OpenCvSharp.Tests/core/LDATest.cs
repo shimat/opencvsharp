@@ -22,8 +22,8 @@ public class LDATest : TestBase
         double[,] d = {{2.95,6.63},{2.53,7.79},{3.57,5.65},{3.16,5.47},{2.58,4.46},{2.16,6.22},{3.27,3.52}};
         int[] c = [0, 0, 0, 0, 1, 1, 1];
 
-        using (var data = Mat.FromPixelData(d.GetLength(0), d.GetLength(1), MatType.CV_64FC1, d))
-        using (var classes = Mat.FromPixelData(c.Length, 1, MatType.CV_32SC1, c))
+        using (var data = Mat.WrapPixelData(d.GetLength(0), d.GetLength(1), MatType.CV_64FC1, d))
+        using (var classes = Mat.WrapPixelData(c.Length, 1, MatType.CV_32SC1, c))
         using (var lda = new LDA(data, classes))
         {
             using (var eigenvectors = lda.Eigenvectors())
@@ -69,7 +69,7 @@ public class LDATest : TestBase
         // exact round trip that is easy to verify without depending on LDA's own numerics.
         using var w = Mat.EyeMat(2, 2, MatType.CV_64FC1);
         using var mean = Mat.ZerosMat(1, 2, MatType.CV_64FC1);
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_64FC1, new double[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_64FC1, new double[] { 1, 2, 3, 4 });
 
         using var projected = LDA.SubspaceProject(w, mean, src);
         Assert.Equal(2, projected.Rows);

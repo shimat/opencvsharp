@@ -5,7 +5,7 @@ namespace OpenCvSharp.Tests.Core;
 // ReSharper disable once InconsistentNaming
 public class SVDTest : TestBase
 {
-    private static Mat Diagonal2x2() => Mat.FromPixelData(2, 2, MatType.CV_64FC1, new double[]
+    private static Mat Diagonal2x2() => Mat.WrapPixelData(2, 2, MatType.CV_64FC1, new double[]
     {
         3, 0,
         0, 2
@@ -41,7 +41,7 @@ public class SVDTest : TestBase
         using var svd = new SVD(src, SVD.Flags.None);
 
         // Solve src * x = rhs for x = [1, 1] (so rhs = [3, 2] given the diagonal src above).
-        using var rhs = Mat.FromPixelData(2, 1, MatType.CV_64FC1, new double[] { 3, 2 });
+        using var rhs = Mat.WrapPixelData(2, 1, MatType.CV_64FC1, new double[] { 3, 2 });
         using var dst = new Mat();
         svd.BackSubst(rhs, dst);
 
@@ -61,7 +61,7 @@ public class SVDTest : TestBase
         Assert.Equal(3.0, w.Get<double>(0), 4);
         Assert.Equal(2.0, w.Get<double>(1), 4);
 
-        using var rhs = Mat.FromPixelData(2, 1, MatType.CV_64FC1, new double[] { 3, 2 });
+        using var rhs = Mat.WrapPixelData(2, 1, MatType.CV_64FC1, new double[] { 3, 2 });
         using var dst = new Mat();
         SVD.BackSubst(w, u, vt, rhs, dst);
 
@@ -85,7 +85,7 @@ public class SVDTest : TestBase
     {
         // A singular matrix: rows are linearly dependent, so |m*dst| is minimized (=0)
         // by a non-trivial unit vector dst in its null space.
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_64FC1, new double[]
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_64FC1, new double[]
         {
             1, 2,
             2, 4

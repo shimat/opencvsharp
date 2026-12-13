@@ -56,7 +56,7 @@ public class VideoTrackingTest : TestBase
         using (prev)
         using (next)
         {
-            using var prevPts = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 27, 27 });
+            using var prevPts = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 27, 27 });
             using var nextPts = new Mat();
             using var status = new Mat();
             using var err = new Mat();
@@ -98,7 +98,7 @@ public class VideoTrackingTest : TestBase
     {
         using var a = new Mat(64, 64, MatType.CV_8UC1, Scalar.All(0));
         Cv2.Rectangle(a, new Rect(16, 16, 28, 28), Scalar.All(255), -1);
-        using var warp = Mat.FromPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 0, 0, 0, 1, 0 });
+        using var warp = Mat.WrapPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 0, 0, 0, 1, 0 });
         var cc = Cv2.FindTransformECC(a, a, warp, MotionTypes.Translation,
             new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, 50, 1e-4), default, 5);
 
@@ -112,7 +112,7 @@ public class VideoTrackingTest : TestBase
         using var a = new Mat(64, 64, MatType.CV_8UC1, Scalar.All(0));
         Cv2.Rectangle(a, new Rect(16, 16, 28, 28), Scalar.All(255), -1);
         using var mask = new Mat(64, 64, MatType.CV_8UC1, Scalar.All(255));
-        using var warp = Mat.FromPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 0, 0, 0, 1, 0 });
+        using var warp = Mat.WrapPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 0, 0, 0, 1, 0 });
 
         var cc = Cv2.FindTransformECCWithMask(a, a, mask, mask, warp, MotionTypes.Translation,
             new TermCriteria(CriteriaTypes.Eps | CriteriaTypes.MaxIter, 50, 1e-4), 5);
@@ -126,7 +126,7 @@ public class VideoTrackingTest : TestBase
     {
         using var a = new Mat(64, 64, MatType.CV_8UC1, Scalar.All(0));
         Cv2.Rectangle(a, new Rect(16, 16, 28, 28), Scalar.All(255), -1);
-        using var warp = Mat.FromPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 0, 0, 0, 1, 0 });
+        using var warp = Mat.WrapPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 0, 0, 0, 1, 0 });
 
         var eccParams = new ECCParameters
         {

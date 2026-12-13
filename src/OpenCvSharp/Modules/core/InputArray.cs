@@ -270,16 +270,15 @@ public readonly ref struct InputArray
     public static InputArray Create(Vec6d v) => v;
 
     /// <summary>
-    /// Wraps a 1-D array by copying it into a freshly-created <see cref="Mat"/> of the given
-    /// <paramref name="type"/> (not allocation-free: this materializes a real Mat, same as the
-    /// class-based <c>InputArray.Create&lt;T&gt;</c> it replaces).
+    /// Shares the array through a pinned Mat header. Changes to the array remain visible.
+    /// Keep the array out of buffer pools while the input is in use.
     /// </summary>
     public static InputArray Create<T>(T[] array, MatType type) where T : unmanaged
     {
         ArgumentNullException.ThrowIfNull(array);
         if (array.Length == 0)
             throw new ArgumentException("array.Length == 0", nameof(array));
-        return Mat.FromPixelData(array.Length, 1, type, array);
+        return Mat.WrapPixelData(array.Length, 1, type, array);
     }
 
     /// <summary>Wraps a 1-D array, inferring the <see cref="MatType"/> from <typeparamref name="T"/>.</summary>
@@ -287,7 +286,7 @@ public readonly ref struct InputArray
         Create(array, EstimateType(typeof(T)));
 
     /// <summary>
-    /// Wraps a 2-D array by copying it into a freshly-created <see cref="Mat"/> of the given
+    /// Shares a pinned 2-D array through a Mat header of the given
     /// <paramref name="type"/>.
     /// </summary>
     public static InputArray Create<T>(T[,] array, MatType type) where T : unmanaged
@@ -299,7 +298,7 @@ public readonly ref struct InputArray
             throw new ArgumentException("array.GetLength(0) == 0", nameof(array));
         if (cols == 0)
             throw new ArgumentException("array.GetLength(1) == 0", nameof(array));
-        return Mat.FromPixelData(rows, cols, type, array);
+        return Mat.WrapPixelData(rows, cols, type, array);
     }
 
     /// <summary>Wraps a 2-D array, inferring the <see cref="MatType"/> from <typeparamref name="T"/>.</summary>

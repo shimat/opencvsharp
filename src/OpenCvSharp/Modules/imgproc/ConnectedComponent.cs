@@ -70,7 +70,7 @@ public class ConnectedComponents
         }
 
         // マスク用Matを用意し、Andで切り抜く
-        using var labelsView = Mat.FromPixelData(Labels.GetLength(0), Labels.GetLength(1), MatType.CV_32SC1, Labels.GetBuffer());
+        using var labelsView = Mat.WrapPixelData(Labels.GetLength(0), Labels.GetLength(1), MatType.CV_32SC1, Labels.GetBuffer());
         using var mask = GetLabelMask(labelsView, labelArray[0]);
 
         for (var i = 1; i < labelArray.Length; i++)

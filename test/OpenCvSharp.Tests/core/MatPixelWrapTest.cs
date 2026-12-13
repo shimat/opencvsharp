@@ -102,7 +102,9 @@ public class MatPixelWrapTest
     {
         var data = new byte[7];
         using var copy = Mat<byte>.CopyFromPixelData(2, 3, data, 4);
+#pragma warning disable OCVS005 // Legacy views accept a final row without trailing padding.
         using var legacy = Mat<byte>.FromPixelData(2, 3, data, 4);
+#pragma warning restore OCVS005
         Assert.Throws<ArgumentException>(() => Mat<byte>.WrapPixelData(2, 3, data, 4));
         using var full = Mat<byte>.WrapPixelData(2, 3, new byte[8], 4);
         Assert.Equal(4, full.Step());

@@ -34,7 +34,7 @@ public class AlgorithmHintTest : TestBase
     public void WarpAffineWithHint()
     {
         using var src = new Mat(16, 16, MatType.CV_8UC1, Scalar.All(200));
-        using var m = Mat.FromPixelData(2, 3, MatType.CV_64FC1, new double[] { 1, 0, 2, 0, 1, 3 });
+        using var m = Mat.WrapPixelData(2, 3, MatType.CV_64FC1, new double[] { 1, 0, 2, 0, 1, 3 });
         using var dst = new Mat();
         Cv2.WarpAffine(src, dst, m, new Size(16, 16),
             InterpolationFlags.Linear, BorderTypes.Constant, null, AlgorithmHint.Accurate);
@@ -45,7 +45,7 @@ public class AlgorithmHintTest : TestBase
     public void WarpPerspectiveWithHint()
     {
         using var src = new Mat(16, 16, MatType.CV_8UC1, Scalar.All(200));
-        using var m = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 });
+        using var m = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 });
         using var dst = new Mat();
         Cv2.WarpPerspective(src, dst, m, new Size(16, 16),
             InterpolationFlags.Linear, BorderTypes.Constant, null, AlgorithmHint.Accurate);

@@ -16,15 +16,15 @@ public class NormalBayesClassifierTest : TestBase
             {10, 10},
             {11, 11},
         };
-        using var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        using var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
         int[] trainLabelsData = [0, 0, 1, 1];
-        using var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32S, trainLabelsData);
+        using var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32S, trainLabelsData);
 
         using var model = NormalBayesClassifier.Create();
         model.Train(trainFeatures, SampleTypes.RowSample, trainLabels);
 
         float[,] testData = { { 10, 11 } };
-        using var testFeature = Mat.FromPixelData(1, 2, MatType.CV_32F, testData);
+        using var testFeature = Mat.WrapPixelData(1, 2, MatType.CV_32F, testData);
         using var outputs = new Mat();
         using var outputProbs = new Mat();
 

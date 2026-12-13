@@ -17,7 +17,7 @@ public class IndexParamsTest : TestBase
             { 0, 10 },
             { 10, 10 },
         };
-        using var featuresMat = Mat.FromPixelData(4, 2, MatType.CV_32FC1, features);
+        using var featuresMat = Mat.WrapPixelData(4, 2, MatType.CV_32FC1, features);
         using var indexParams = new HierarchicalClusteringIndexParams();
 
         using var index = new global::OpenCvSharp.Flann.Index(featuresMat, indexParams);

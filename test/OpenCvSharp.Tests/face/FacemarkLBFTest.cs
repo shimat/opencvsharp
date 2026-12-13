@@ -277,7 +277,7 @@ public class FacemarkLBFTest : TestBase
         // and failing there still proves the InputArray (image/faces) params marshal correctly.
         using var facemark = FacemarkLBF.Create();
         using var image = LoadImage("lenna.png", ImreadModes.Grayscale);
-        using var faces = Mat.FromPixelData(1, 1, MatType.CV_32SC4, FaceRect);
+        using var faces = Mat.WrapPixelData(1, 1, MatType.CV_32SC4, FaceRect);
 
         try
         {

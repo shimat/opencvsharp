@@ -27,7 +27,7 @@ public class EMTest : TestBase
             data[i + 20, 0] = (float)(10 + rng.NextDouble() - 0.5);
             data[i + 20, 1] = (float)(10 + rng.NextDouble() - 0.5);
         }
-        return Mat.FromPixelData(40, 2, MatType.CV_32F, data);
+        return Mat.WrapPixelData(40, 2, MatType.CV_32F, data);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public class EMTest : TestBase
 
         // Initial means: one per cluster.
         var means0Data = new float[,] { { 0, 0 }, { 10, 10 } };
-        using var means0 = Mat.FromPixelData(2, 2, MatType.CV_32F, means0Data);
+        using var means0 = Mat.WrapPixelData(2, 2, MatType.CV_32F, means0Data);
 
         using var labels = new Mat();
         var ok = em.TrainE(samples, means0, default, default, default, labels);
@@ -85,7 +85,7 @@ public class EMTest : TestBase
             probs0Data[i, 0] = i < 20 ? 1f : 0f;
             probs0Data[i, 1] = i < 20 ? 0f : 1f;
         }
-        using var probs0 = Mat.FromPixelData(40, 2, MatType.CV_32F, probs0Data);
+        using var probs0 = Mat.WrapPixelData(40, 2, MatType.CV_32F, probs0Data);
 
         using var labels = new Mat();
         var ok = em.TrainM(samples, probs0, default, labels);

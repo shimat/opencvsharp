@@ -14,10 +14,10 @@ public class TrainDataTest : TestBase
             {100, 0},
             {100, 100},
         };
-        var trainFeatures = Mat.FromPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
+        var trainFeatures = Mat.WrapPixelData(4, 2, MatType.CV_32F, trainFeaturesData);
 
         int[] trainLabelsData = [+1, -1, +1, -1];
-        var trainLabels = Mat.FromPixelData(4, 1, MatType.CV_32S, trainLabelsData);
+        var trainLabels = Mat.WrapPixelData(4, 1, MatType.CV_32S, trainLabelsData);
 
         return (trainFeatures, trainLabels);
     }

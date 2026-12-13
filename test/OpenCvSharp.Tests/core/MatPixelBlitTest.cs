@@ -14,7 +14,7 @@ public class MatPixelBlitTest : TestBase
     {
         byte[] pixels = [1, 2, 3, 4];
         byte[] buffer = [0, 0, 0, 9];
-        using var mat = Mat.FromPixelData(1, 3, MatType.CV_8UC1, pixels, 4);
+        using var mat = Mat.WrapPixelData(1, 3, MatType.CV_8UC1, pixels, 4);
         fixed (byte* ptr = buffer)
         {
             mat.CopyPixelsTo((IntPtr)ptr, 4);

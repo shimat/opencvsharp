@@ -410,7 +410,7 @@ public class Calib3DTest(ITestOutputHelper output) : TestBase
     public void ProjectPoints()
     {
         var objectPointsArray = Generate3DPoints().ToArray();
-        using var objectPoints = Mat.FromPixelData(objectPointsArray.Length, 1, MatType.CV_64FC3, objectPointsArray);
+        using var objectPoints = Mat.WrapPixelData(objectPointsArray.Length, 1, MatType.CV_64FC3, objectPointsArray);
 
         using var intrinsicMat = new Mat(3, 3, MatType.CV_64FC1);
         intrinsicMat.Set<double>(0, 0, 1.6415318549788924e+003);
@@ -456,7 +456,7 @@ public class Calib3DTest(ITestOutputHelper output) : TestBase
     public void FishEyeProjectPoints()
     {
         var objectPointsArray = Generate3DPoints().ToArray();
-        using var objectPoints = Mat.FromPixelData(objectPointsArray.Length, 1, MatType.CV_64FC3, objectPointsArray);
+        using var objectPoints = Mat.WrapPixelData(objectPointsArray.Length, 1, MatType.CV_64FC3, objectPointsArray);
 
         using var intrisicMat = new Mat(3, 3, MatType.CV_64FC1);
         intrisicMat.Set<double>(0, 0, 1.6415318549788924e+003);
@@ -622,8 +622,8 @@ public class Calib3DTest(ITestOutputHelper output) : TestBase
 
         Cv2.ProjectPoints(objPts, rvec, tvec, cameraMatrix, dist, out var imgPts, out var jacobian);
 
-        using var objPtsMat = Mat.FromPixelData(objPts.Length, 1, MatType.CV_32FC3, objPts);
-        using var imgPtsMat = Mat.FromPixelData(imgPts.Length, 1, MatType.CV_32FC2, imgPts);
+        using var objPtsMat = Mat.WrapPixelData(objPts.Length, 1, MatType.CV_32FC3, objPts);
+        using var imgPtsMat = Mat.WrapPixelData(imgPts.Length, 1, MatType.CV_32FC2, imgPts);
         using var cameraMatrixMat = Mat.EyeMat(3, 3, MatType.CV_64FC1);
         using var distMat = Mat.ZerosMat(5, 0, MatType.CV_64FC1);
         using var rvecMat = new Mat();

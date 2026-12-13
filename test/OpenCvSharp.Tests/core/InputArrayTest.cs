@@ -126,6 +126,19 @@ public class InputArrayTest : TestBase
     }
 
     [Fact]
+    public void ArrayInputsReflectChangesAfterCreation()
+    {
+        byte[] vector = [1, 2];
+        byte[,] matrix = { { 3, 4 } };
+        var a = InputArray.Create(vector);
+        var b = InputArray.Create(matrix);
+        vector[0] = 7;
+        matrix[0, 0] = 9;
+        Assert.Equal(9, Cv2.Sum(a).Val0);
+        Assert.Equal(13, Cv2.Sum(b).Val0);
+    }
+
+    [Fact]
     public void Create_From2DArray_MatchesManuallyBuiltMat()
     {
         double[,] a =
@@ -138,7 +151,7 @@ public class InputArrayTest : TestBase
         using var actual = new Mat();
         Cv2.Transpose(InputArray.Create(a), actual);
 
-        using var src = Mat.FromPixelData(3, 3, MatType.CV_64FC1, a);
+        using var src = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, a);
         using var expected = new Mat();
         Cv2.Transpose(src, expected);
 
@@ -153,7 +166,7 @@ public class InputArrayTest : TestBase
         using var actual = new Mat();
         Cv2.Transpose(InputArray.Create(a), actual);
 
-        using var src = Mat.FromPixelData(6, 1, MatType.CV_64FC1, a);
+        using var src = Mat.WrapPixelData(6, 1, MatType.CV_64FC1, a);
         using var expected = new Mat();
         Cv2.Transpose(src, expected);
 

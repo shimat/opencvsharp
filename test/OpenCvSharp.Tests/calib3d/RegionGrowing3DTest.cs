@@ -17,7 +17,7 @@ public class RegionGrowing3DTest : TestBase
             new Point3f(1, 1, 0),
             new Point3f(0.5f, 0.5f, 0),
         };
-        var inputPts = Mat.FromPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
+        var inputPts = Mat.WrapPixelData(pts.Length, 1, MatType.CV_32FC3, pts);
 
         var nnIdxData = new int[pts.Length, pts.Length];
         for (var i = 0; i < pts.Length; i++)

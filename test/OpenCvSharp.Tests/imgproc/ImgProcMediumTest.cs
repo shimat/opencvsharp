@@ -17,7 +17,7 @@ public class ImgProcMediumTest : TestBase
     [Fact]
     public void ResizeNearestExact()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 255, 255, 0 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 255, 255, 0 });
         using var dst = new Mat();
         Cv2.Resize(src, dst, new Size(4, 4), 0, 0, InterpolationFlags.NearestExact);
 
@@ -29,7 +29,7 @@ public class ImgProcMediumTest : TestBase
     public void Filter2DWithParams()
     {
         using var src = new Mat(5, 5, MatType.CV_8UC1, Scalar.All(10));
-        using var kernel = Mat.FromPixelData(1, 1, MatType.CV_32FC1, IdentityKernel1X1);
+        using var kernel = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, IdentityKernel1X1);
         using var dst = new Mat();
 
         // scale = 2 -> each pixel becomes 10 * 1 * 2 = 20.
@@ -43,7 +43,7 @@ public class ImgProcMediumTest : TestBase
     public void Filter2DWithDefaultParams()
     {
         using var src = new Mat(5, 5, MatType.CV_8UC1, Scalar.All(10));
-        using var kernel = Mat.FromPixelData(1, 1, MatType.CV_32FC1, IdentityKernel1X1);
+        using var kernel = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, IdentityKernel1X1);
         using var dst = new Mat();
 
         Cv2.Filter2D(src, dst, kernel);

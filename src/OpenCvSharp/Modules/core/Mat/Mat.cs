@@ -253,7 +253,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
-    [Obsolete("Use Mat.FromPixelData instead. This constructor has been deprecated because the introduction of 'nint' made overload resolution confusing.", true)]
+    [Obsolete("Use Mat.WrapPixelData for borrowed storage or Mat.CopyFromPixelData for a copy. This constructor has been deprecated because the introduction of 'nint' made overload resolution confusing.", true)]
     public Mat(int rows, int cols, MatType type, IntPtr data, long step = 0)
     {
         NativeMethods.HandleException(
@@ -274,6 +274,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
+    [Obsolete(BorrowedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat FromPixelData(int rows, int cols, MatType type, IntPtr data, long step = 0)
     {
         NativeMethods.HandleException(
@@ -283,7 +284,7 @@ public partial class Mat : CvObject
 
     /// <summary>
     /// Constructor for matrix headers pointing to user-allocated data.
-    /// **Do not use this constructor directly.** Please use <see cref="FromPixelData(int, int, MatType, IntPtr, long)"/> instead.
+    /// **Do not use this constructor directly.** Please use <see cref="WrapPixelData(int, int, MatType, Array, long)"/> instead.
     /// This constructor was removed from the public API because the introduction of <c>nint</c> in .NET caused overload resolution confusion.
     /// </summary>
     /// <param name="rows">Number of rows in a 2D array.</param>
@@ -321,7 +322,8 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="step">Number of bytes each matrix row occupies. The value should include the padding bytes at the end of each row, if any.
     /// If the parameter is missing (set to AUTO_STEP ), no padding is assumed and the actual step is calculated as cols*elemSize() .</param>
-    public static Mat FromPixelData(int rows, int cols, MatType type, Array data, long step = 0) 
+    [Obsolete(SharedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
+    public static Mat FromPixelData(int rows, int cols, MatType type, Array data, long step = 0)
         => new (rows, cols, type, data, step);
 
     /// <summary>
@@ -336,6 +338,7 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
+    [Obsolete(BorrowedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
     public static Mat FromPixelData(IEnumerable<int> sizes, MatType type, IntPtr data, IEnumerable<long>? steps = null)
         => new(CreatePixelHeader(sizes, type, data, steps));
 
@@ -396,7 +399,8 @@ public partial class Mat : CvObject
     /// The external data is not automatically de-allocated, so you should take care of it.</param>
     /// <param name="steps">Array of ndims-1 steps in case of a multi-dimensional array (the last step is always set to the element size). 
     /// If not specified, the matrix is assumed to be continuous.</param>
-    public static Mat FromPixelData(IEnumerable<int> sizes, MatType type, Array data, IEnumerable<long>? steps = null) 
+    [Obsolete(SharedPixelDataMessage, DiagnosticId = PixelDataDiagnosticId, UrlFormat = PixelDataMigrationUrl)]
+    public static Mat FromPixelData(IEnumerable<int> sizes, MatType type, Array data, IEnumerable<long>? steps = null)
         => new (sizes, type, data, steps);
 
     /// <summary>

@@ -26,7 +26,7 @@ public static class WriteableBitmapConverter
             throw new NotSupportedException("WithMat requires Bgra8888.");
 
         using var buffer = bitmap.Lock();
-        using var view = Mat.FromPixelData(buffer.Size.Height, buffer.Size.Width, MatType.CV_8UC4,
+        using var view = Mat.WrapPixelData(buffer.Size.Height, buffer.Size.Width, MatType.CV_8UC4,
             buffer.Address, buffer.RowBytes);
         action(view);
     }

@@ -14,8 +14,8 @@ public class CoreTest : TestBase
     [Fact]
     public void Add()
     {
-        using var src1 = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
-        using var src2 = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
+        using var src1 = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
+        using var src2 = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
         using var dst = new Mat();
         Cv2.Add(src1, src2, dst);
 
@@ -32,7 +32,7 @@ public class CoreTest : TestBase
     [Fact]
     public void AddScalar()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
         using var dst = new Mat();
         Cv2.Add(new Scalar(10), src, dst);
 
@@ -76,7 +76,7 @@ public class CoreTest : TestBase
     [Fact]
     public void SubtractScalar()
     {
-        using var src = Mat.FromPixelData(3, 1, MatType.CV_16SC1, new short[]{1, 2, 3});
+        using var src = Mat.WrapPixelData(3, 1, MatType.CV_16SC1, new short[]{1, 2, 3});
         using var dst = new Mat();
         Cv2.Subtract(src, 1, dst);
         Assert.Equal(0, dst.Get<short>(0));
@@ -93,7 +93,7 @@ public class CoreTest : TestBase
     public void ScalarOperations()
     {
         var values = new[] { -1f };
-        using var mat = Mat.FromPixelData(1, 1, MatType.CV_32FC1, values);
+        using var mat = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, values);
         Assert.Equal(values[0], mat.Get<float>(0, 0));
 
         Cv2.Subtract(mat, 1, mat);
@@ -113,7 +113,7 @@ public class CoreTest : TestBase
     public void MatExprSubtractWithScalar()
     {
         // MatExpr - Scalar
-        using (var src = Mat.FromPixelData(3, 1, MatType.CV_16SC1, new short[] { 1, 2, 3 }))
+        using (var src = Mat.WrapPixelData(3, 1, MatType.CV_16SC1, new short[] { 1, 2, 3 }))
         {
             using Mat dst = src - new Scalar(1);
             Assert.Equal(0, dst.Get<short>(0));
@@ -122,7 +122,7 @@ public class CoreTest : TestBase
         }
 
         // Scalar - Mat
-        using (var src = Mat.FromPixelData(3, 1, MatType.CV_16SC1, new short[] { 1, 2, 3 }))
+        using (var src = Mat.WrapPixelData(3, 1, MatType.CV_16SC1, new short[] { 1, 2, 3 }))
         {
             using Mat dst = new Scalar(1) - src;
             Assert.Equal(0, dst.Get<short>(0));
@@ -142,8 +142,8 @@ public class CoreTest : TestBase
     [Fact]
     public void Divide()
     {
-        using var mat1 = Mat.FromPixelData(3, 1, MatType.CV_8UC1, new byte[] { 64, 128, 192 });
-        using var mat2 = Mat.FromPixelData(3, 1, MatType.CV_8UC1, new byte[] { 2, 4, 8 });
+        using var mat1 = Mat.WrapPixelData(3, 1, MatType.CV_8UC1, new byte[] { 64, 128, 192 });
+        using var mat2 = Mat.WrapPixelData(3, 1, MatType.CV_8UC1, new byte[] { 2, 4, 8 });
         using var dst = new Mat();
         // default
         Cv2.Divide(mat1, mat2, dst, 1, -1);
@@ -285,7 +285,7 @@ public class CoreTest : TestBase
     public void Compare()
     {
         var bytes = new byte[] { 1, 2, 3, 4, 5, 6 };
-        using var src = Mat.FromPixelData(bytes.Length, 1, MatType.CV_8UC1, bytes);
+        using var src = Mat.WrapPixelData(bytes.Length, 1, MatType.CV_8UC1, bytes);
         using var dst = new Mat();
 
         Cv2.Compare(src, 3, dst, CmpTypes.LE);
@@ -341,8 +341,8 @@ public class CoreTest : TestBase
         var array1 = Enumerable.Range(0, count).Select(i => (byte)i).OrderBy(_ => random.Next()).ToArray();
         var array2 = Enumerable.Range(0, count).Select(i => (byte)i).OrderBy(_ => random.Next()).ToArray();
 
-        using var mat1 = Mat.FromPixelData(count, 1, MatType.CV_8UC1, array1);
-        using var mat2 = Mat.FromPixelData(count, 1, MatType.CV_8UC1, array2);
+        using var mat1 = Mat.WrapPixelData(count, 1, MatType.CV_8UC1, array1);
+        using var mat2 = Mat.WrapPixelData(count, 1, MatType.CV_8UC1, array2);
         using var and = new Mat();
         using var or = new Mat();
         using var xor = new Mat();
@@ -377,8 +377,8 @@ public class CoreTest : TestBase
     {
         // https://qiita.com/peisuke/items/4cbc0d0bf388492ad2a5
 
-        using var a = Mat.FromPixelData(3, 1, MatType.CV_64FC1, new double[] { 3, 1, 2 });
-        using var b = Mat.FromPixelData(3, 4, MatType.CV_64FC1, new double[] { 1, 1, 3, 30, 2, 2, 5, 24, 4, 1, 2, 36 });
+        using var a = Mat.WrapPixelData(3, 1, MatType.CV_64FC1, new double[] { 3, 1, 2 });
+        using var b = Mat.WrapPixelData(3, 4, MatType.CV_64FC1, new double[] { 1, 1, 3, 30, 2, 2, 5, 24, 4, 1, 2, 36 });
         using var z = new Mat();
         Cv2.SolveLP(a, b, z);
 
@@ -457,7 +457,7 @@ public class CoreTest : TestBase
     [Fact]
     public void ReduceArgMax()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 1, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 1, 4 });
         using var dst = new Mat();
 
         Cv2.ReduceArgMax(src, dst, axis: 0, lastIndex: true);
@@ -473,7 +473,7 @@ public class CoreTest : TestBase
     [Fact]
     public void ReduceArgMin()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 1, 4, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 1, 4, 4 });
         using var dst = new Mat();
 
         Cv2.ReduceArgMin(src, dst, axis: 1, lastIndex: false);
@@ -491,8 +491,8 @@ public class CoreTest : TestBase
     [Fact]
     public void AddWeighted()
     {
-        using var src1 = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 10, 20, 30, 40 });
-        using var src2 = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 4, 6, 8 });
+        using var src1 = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 10, 20, 30, 40 });
+        using var src2 = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 4, 6, 8 });
         using var dst = new Mat();
         Cv2.AddWeighted(src1, 0.5, src2, 0.5, 1.0, dst);
 
@@ -505,8 +505,8 @@ public class CoreTest : TestBase
     [Fact]
     public void BatchDistance()
     {
-        using var src1 = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 0, 0 });
-        using var src2 = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 3, 4 });
+        using var src1 = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 0, 0 });
+        using var src2 = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 3, 4 });
         using var dist = new Mat();
         using var nidx = new Mat();
         // k must be > 0 when nidx is provided; ask for the single nearest neighbour
@@ -518,8 +518,8 @@ public class CoreTest : TestBase
     [Fact]
     public void CalcCovarMatrix()
     {
-        using var s0 = Mat.FromPixelData(1, 2, MatType.CV_64FC1, new double[] { 1, 2 });
-        using var s1 = Mat.FromPixelData(1, 2, MatType.CV_64FC1, new double[] { 3, 4 });
+        using var s0 = Mat.WrapPixelData(1, 2, MatType.CV_64FC1, new double[] { 1, 2 });
+        using var s1 = Mat.WrapPixelData(1, 2, MatType.CV_64FC1, new double[] { 3, 4 });
         using var covar = new Mat();
         using var mean = new Mat();
         Cv2.CalcCovarMatrix(new[] { s0, s1 }, covar, mean, CovarFlags.Normal, MatType.CV_64F);
@@ -533,8 +533,8 @@ public class CoreTest : TestBase
     [Fact]
     public void CartToPolar()
     {
-        using var x = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 3 });
-        using var y = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 4 });
+        using var x = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 3 });
+        using var y = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 4 });
         using var mag = new Mat();
         using var ang = new Mat();
         Cv2.CartToPolar(x, y, mag, ang);
@@ -545,17 +545,17 @@ public class CoreTest : TestBase
     [Fact]
     public void CheckRange()
     {
-        using var ok = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
+        using var ok = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
         Assert.True(Cv2.CheckRange(ok));
 
-        using var bad = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, float.NaN, 3, 4 });
+        using var bad = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, float.NaN, 3, 4 });
         Assert.False(Cv2.CheckRange(bad));
     }
 
     [Fact]
     public void ConvertScaleAbs()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { -1, 2, -3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { -1, 2, -3, 4 });
         using var dst = new Mat();
         Cv2.ConvertScaleAbs(src, dst, 2.0, 0.0);
 
@@ -569,7 +569,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Dct()
     {
-        using var src = Mat.FromPixelData(4, 1, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(4, 1, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
         using var freq = new Mat();
         using var restored = new Mat();
         Cv2.Dct(src, freq);
@@ -582,7 +582,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Dft()
     {
-        using var src = Mat.FromPixelData(8, 1, MatType.CV_32FC1, new float[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+        using var src = Mat.WrapPixelData(8, 1, MatType.CV_32FC1, new float[] { 1, 2, 3, 4, 5, 6, 7, 8 });
         using var freq = new Mat();
         using var restored = new Mat();
         Cv2.Dft(src, freq);
@@ -595,7 +595,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Eigen()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 2, 0, 0, 3 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 2, 0, 0, 3 });
         using var values = new Mat();
         using var vectors = new Mat();
         Assert.True(Cv2.Eigen(src, values, vectors));
@@ -607,7 +607,7 @@ public class CoreTest : TestBase
     [Fact]
     public void EigenNonSymmetric()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 2, 0, 0, 3 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 2, 0, 0, 3 });
         using var values = new Mat();
         using var vectors = new Mat();
         Cv2.EigenNonSymmetric(src, values, vectors);
@@ -618,7 +618,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Exp()
     {
-        using var src = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 0, 1 });
+        using var src = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 0, 1 });
         using var dst = new Mat();
         Cv2.Exp(src, dst);
 
@@ -629,7 +629,7 @@ public class CoreTest : TestBase
     [Fact]
     public void ExtractChannel()
     {
-        using var src = Mat.FromPixelData(1, 1, MatType.CV_8UC3, new byte[] { 10, 20, 30 });
+        using var src = Mat.WrapPixelData(1, 1, MatType.CV_8UC3, new byte[] { 10, 20, 30 });
         using var dst = new Mat();
         Cv2.ExtractChannel(src, dst, 1);
 
@@ -640,17 +640,17 @@ public class CoreTest : TestBase
     [Fact]
     public void HasNonZero()
     {
-        using var zeros = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 0, 0, 0 });
+        using var zeros = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 0, 0, 0 });
         Assert.False(Cv2.HasNonZero(zeros));
 
-        using var withNonZero = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 1, 0, 0 });
+        using var withNonZero = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 1, 0, 0 });
         Assert.True(Cv2.HasNonZero(withNonZero));
     }
 
     [Fact]
     public void FindNonZero()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 1, 0, 1 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 0, 1, 0, 1 });
         using var idx = new Mat();
         Cv2.FindNonZero(src, idx);
 
@@ -660,7 +660,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Flip()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
         using var dst = new Mat();
         Cv2.Flip(src, dst, FlipMode.X);
 
@@ -673,7 +673,7 @@ public class CoreTest : TestBase
     [Fact]
     public void FlipND()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
         using var dst = new Mat();
         Cv2.FlipND(src, dst, 0);
 
@@ -686,9 +686,9 @@ public class CoreTest : TestBase
     [Fact]
     public void Broadcast()
     {
-        using var src = Mat.FromPixelData(1, 3, MatType.CV_32FC1, new float[] { 1, 2, 3 });
+        using var src = Mat.WrapPixelData(1, 3, MatType.CV_32FC1, new float[] { 1, 2, 3 });
         int[] shapeData = [3, 3];
-        using var shape = Mat.FromPixelData(1, 2, MatType.CV_32SC1, shapeData);
+        using var shape = Mat.WrapPixelData(1, 2, MatType.CV_32SC1, shapeData);
         using var dst = new Mat();
         Cv2.Broadcast(src, shape, dst);
 
@@ -700,8 +700,8 @@ public class CoreTest : TestBase
     [Fact]
     public void InsertChannel()
     {
-        using var dst = Mat.FromPixelData(1, 1, MatType.CV_8UC3, new byte[] { 0, 0, 0 });
-        using var src = Mat.FromPixelData(1, 1, MatType.CV_8UC1, new byte[] { 50 });
+        using var dst = Mat.WrapPixelData(1, 1, MatType.CV_8UC3, new byte[] { 0, 0, 0 });
+        using var src = Mat.WrapPixelData(1, 1, MatType.CV_8UC1, new byte[] { 50 });
         Cv2.InsertChannel(src, dst, 1);
 
         var v = dst.At<Vec3b>(0, 0);
@@ -713,7 +713,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Kmeans()
     {
-        using var data = Mat.FromPixelData(6, 1, MatType.CV_32FC1, KmeansSampleData);
+        using var data = Mat.WrapPixelData(6, 1, MatType.CV_32FC1, KmeansSampleData);
         using var labels = new Mat();
         using var centers = new Mat();
         var criteria = new TermCriteria(CriteriaTypes.MaxIter | CriteriaTypes.Eps, 10, 1.0);
@@ -726,11 +726,11 @@ public class CoreTest : TestBase
     [Fact]
     public void LUT()
     {
-        using var src = Mat.FromPixelData(1, 4, MatType.CV_8UC1, new byte[] { 0, 1, 2, 3 });
+        using var src = Mat.WrapPixelData(1, 4, MatType.CV_8UC1, new byte[] { 0, 1, 2, 3 });
         var lutData = new byte[256];
         for (var i = 0; i < 256; i++)
             lutData[i] = (byte)Math.Min(255, i * 10);
-        using var lut = Mat.FromPixelData(1, 256, MatType.CV_8UC1, lutData);
+        using var lut = Mat.WrapPixelData(1, 256, MatType.CV_8UC1, lutData);
         using var dst = new Mat();
         Cv2.LUT(src, lut, dst);
 
@@ -743,7 +743,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Log()
     {
-        using var src = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 1f, (float)Math.E });
+        using var src = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 1f, (float)Math.E });
         using var dst = new Mat();
         Cv2.Log(src, dst);
 
@@ -754,8 +754,8 @@ public class CoreTest : TestBase
     [Fact]
     public void Magnitude()
     {
-        using var x = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 3 });
-        using var y = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 4 });
+        using var x = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 3 });
+        using var y = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 4 });
         using var mag = new Mat();
         Cv2.Magnitude(x, y, mag);
 
@@ -765,9 +765,9 @@ public class CoreTest : TestBase
     [Fact]
     public void Mahalanobis()
     {
-        using var v1 = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 0, 0 });
-        using var v2 = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 3, 4 });
-        using var icovar = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 0, 0, 1 });
+        using var v1 = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 0, 0 });
+        using var v2 = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 3, 4 });
+        using var icovar = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 0, 0, 1 });
         var d = Cv2.Mahalanobis(v1, v2, icovar);
 
         Assert.Equal(5.0, d, 3);
@@ -776,7 +776,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Mean()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 4, 6, 8 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 4, 6, 8 });
         var mean = Cv2.Mean(src);
 
         Assert.Equal(5.0, mean.Val0, 6);
@@ -785,7 +785,7 @@ public class CoreTest : TestBase
     [Fact]
     public void MeanStdDev()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 4, 6, 8 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 2, 4, 6, 8 });
         using var mean = new Mat();
         using var stddev = new Mat();
         Cv2.MeanStdDev(src, mean, stddev);
@@ -797,8 +797,8 @@ public class CoreTest : TestBase
     [Fact]
     public void MulSpectrums()
     {
-        using var a = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 0 });
-        using var b = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 3, 0 });
+        using var a = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 0 });
+        using var b = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 3, 0 });
         using var c = new Mat();
         Cv2.MulSpectrums(a, b, c, DftFlags.None);
 
@@ -810,7 +810,7 @@ public class CoreTest : TestBase
     [Fact]
     public void MulTransposed()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
         using var dst = new Mat();
         Cv2.MulTransposed(src, dst, true);
 
@@ -824,7 +824,7 @@ public class CoreTest : TestBase
     [Fact]
     public void PCACompute()
     {
-        using var data = Mat.FromPixelData(3, 2, MatType.CV_32FC1, new float[] { 0, 0, 1, 1, 2, 2 });
+        using var data = Mat.WrapPixelData(3, 2, MatType.CV_32FC1, new float[] { 0, 0, 1, 1, 2, 2 });
         using var mean = new Mat();
         using var eigenvectors = new Mat();
         Cv2.PCACompute(data, mean, eigenvectors, 1);
@@ -836,7 +836,7 @@ public class CoreTest : TestBase
     [Fact]
     public void PCAComputeVar()
     {
-        using var data = Mat.FromPixelData(3, 2, MatType.CV_32FC1, new float[] { 0, 0, 1, 1, 2, 2 });
+        using var data = Mat.WrapPixelData(3, 2, MatType.CV_32FC1, new float[] { 0, 0, 1, 1, 2, 2 });
         using var mean = new Mat();
         using var eigenvectors = new Mat();
         Cv2.PCAComputeVar(data, mean, eigenvectors, 0.95);
@@ -848,7 +848,7 @@ public class CoreTest : TestBase
     [Fact]
     public void PCAProjectAndBackProject()
     {
-        using var data = Mat.FromPixelData(3, 2, MatType.CV_32FC1, new float[] { 0, 0, 1, 1, 2, 2 });
+        using var data = Mat.WrapPixelData(3, 2, MatType.CV_32FC1, new float[] { 0, 0, 1, 1, 2, 2 });
         using var mean = new Mat();
         using var eigenvectors = new Mat();
         Cv2.PCACompute(data, mean, eigenvectors, 1);
@@ -866,7 +866,7 @@ public class CoreTest : TestBase
     [Fact]
     public void PatchNaNs()
     {
-        using var a = Mat.FromPixelData(1, 4, MatType.CV_32FC1, new float[] { 1, float.NaN, 3, 4 });
+        using var a = Mat.WrapPixelData(1, 4, MatType.CV_32FC1, new float[] { 1, float.NaN, 3, 4 });
         Cv2.PatchNaNs(a, 0.0);
 
         Assert.Equal(0.0, a.At<float>(0, 1), 3);
@@ -876,7 +876,7 @@ public class CoreTest : TestBase
     [Fact]
     public void FiniteMask()
     {
-        using var src = Mat.FromPixelData(1, 3, MatType.CV_32FC1, new[] { 1.0f, float.NaN, float.PositiveInfinity });
+        using var src = Mat.WrapPixelData(1, 3, MatType.CV_32FC1, new[] { 1.0f, float.NaN, float.PositiveInfinity });
         using var mask = new Mat();
         Cv2.FiniteMask(src, mask);
 
@@ -888,7 +888,7 @@ public class CoreTest : TestBase
     [Fact]
     public void TransposeND()
     {
-        using var src = Mat.FromPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 2, 3, 4, 5, 6 });
+        using var src = Mat.WrapPixelData(2, 3, MatType.CV_32FC1, new float[] { 1, 2, 3, 4, 5, 6 });
         using var dst = new Mat();
         Cv2.TransposeND(src, [1, 0], dst);
 
@@ -951,8 +951,8 @@ public class CoreTest : TestBase
     [Fact]
     public void PerspectiveTransform()
     {
-        using var src = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 3 });
-        using var m = Mat.FromPixelData(3, 3, MatType.CV_64FC1, new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 });
+        using var src = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 3 });
+        using var m = Mat.WrapPixelData(3, 3, MatType.CV_64FC1, new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 });
         using var dst = new Mat();
         Cv2.PerspectiveTransform(src, dst, m);
 
@@ -964,8 +964,8 @@ public class CoreTest : TestBase
     [Fact]
     public void Phase()
     {
-        using var x = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 1 });
-        using var y = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 1 });
+        using var x = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 1 });
+        using var y = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 1 });
         using var angle = new Mat();
         Cv2.Phase(x, y, angle, angleInDegrees: true);
 
@@ -975,8 +975,8 @@ public class CoreTest : TestBase
     [Fact]
     public void PolarToCart()
     {
-        using var mag = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 5 });
-        using var angle = Mat.FromPixelData(1, 1, MatType.CV_32FC1, new float[] { 0 });
+        using var mag = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 5 });
+        using var angle = Mat.WrapPixelData(1, 1, MatType.CV_32FC1, new float[] { 0 });
         using var x = new Mat();
         using var y = new Mat();
         Cv2.PolarToCart(mag, angle, x, y);
@@ -988,7 +988,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Pow()
     {
-        using var src = Mat.FromPixelData(1, 2, MatType.CV_32FC1, new float[] { 2, 3 });
+        using var src = Mat.WrapPixelData(1, 2, MatType.CV_32FC1, new float[] { 2, 3 });
         using var dst = new Mat();
         Cv2.Pow(src, 2.0, dst);
 
@@ -999,7 +999,7 @@ public class CoreTest : TestBase
     [Fact]
     public void RandShuffle()
     {
-        using var dst = Mat.FromPixelData(1, 10, MatType.CV_32FC1, new float[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+        using var dst = Mat.WrapPixelData(1, 10, MatType.CV_32FC1, new float[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 });
         Cv2.RandShuffle(dst, 1.0);
 
         // shuffling is a permutation, so the sum is invariant
@@ -1009,7 +1009,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Reduce()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
         using var dst = new Mat();
         Cv2.Reduce(src, dst, ReduceDimension.Row, ReduceTypes.Sum, (int)MatType.CV_32F);
 
@@ -1021,7 +1021,7 @@ public class CoreTest : TestBase
     [Fact]
     public void SVDecompAndBackSubst()
     {
-        using var src = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 2, 0, 0, 3 });
+        using var src = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 2, 0, 0, 3 });
         using var w = new Mat();
         using var u = new Mat();
         using var vt = new Mat();
@@ -1031,7 +1031,7 @@ public class CoreTest : TestBase
         Assert.Equal(2.0, w.At<float>(1, 0), 3);
 
         // solve src * x = rhs through the decomposition; rhs = [2, 3] -> x = [1, 1]
-        using var rhs = Mat.FromPixelData(2, 1, MatType.CV_32FC1, new float[] { 2, 3 });
+        using var rhs = Mat.WrapPixelData(2, 1, MatType.CV_32FC1, new float[] { 2, 3 });
         using var dst = new Mat();
         Cv2.SVBackSubst(w, u, vt, rhs, dst);
 
@@ -1042,8 +1042,8 @@ public class CoreTest : TestBase
     [Fact]
     public void ScaleAdd()
     {
-        using var src1 = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
-        using var src2 = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 1, 1, 1 });
+        using var src1 = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
+        using var src2 = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 1, 1, 1 });
         using var dst = new Mat();
         Cv2.ScaleAdd(src1, 2.0, src2, dst);
 
@@ -1068,7 +1068,7 @@ public class CoreTest : TestBase
     public void SolveCubic()
     {
         // x^3 - 6x^2 + 11x - 6 = (x-1)(x-2)(x-3)
-        using var coeffs = Mat.FromPixelData(1, 4, MatType.CV_64FC1, new double[] { 1, -6, 11, -6 });
+        using var coeffs = Mat.WrapPixelData(1, 4, MatType.CV_64FC1, new double[] { 1, -6, 11, -6 });
         using var roots = new Mat();
         var n = Cv2.SolveCubic(coeffs, roots);
 
@@ -1079,7 +1079,7 @@ public class CoreTest : TestBase
     public void SolvePoly()
     {
         // x^2 - 1 = 0 -> roots +-1; coeffs are c0 + c1*x + c2*x^2
-        using var coeffs = Mat.FromPixelData(1, 3, MatType.CV_64FC1, new double[] { -1, 0, 1 });
+        using var coeffs = Mat.WrapPixelData(1, 3, MatType.CV_64FC1, new double[] { -1, 0, 1 });
         using var roots = new Mat();
         Cv2.SolvePoly(coeffs, roots);
 
@@ -1089,7 +1089,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Sort()
     {
-        using var src = Mat.FromPixelData(1, 4, MatType.CV_32SC1, UnsortedInts);
+        using var src = Mat.WrapPixelData(1, 4, MatType.CV_32SC1, UnsortedInts);
         using var dst = new Mat();
         Cv2.Sort(src, dst, SortFlags.EveryRow | SortFlags.Ascending);
 
@@ -1102,7 +1102,7 @@ public class CoreTest : TestBase
     [Fact]
     public void SortIdx()
     {
-        using var src = Mat.FromPixelData(1, 4, MatType.CV_32SC1, UnsortedInts);
+        using var src = Mat.WrapPixelData(1, 4, MatType.CV_32SC1, UnsortedInts);
         using var dst = new Mat();
         Cv2.SortIdx(src, dst, SortFlags.EveryRow | SortFlags.Ascending);
 
@@ -1116,7 +1116,7 @@ public class CoreTest : TestBase
     [Fact]
     public void Trace()
     {
-        using var mtx = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
+        using var mtx = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 2, 3, 4 });
         var tr = Cv2.Trace(mtx);
 
         Assert.Equal(5.0, tr.Val0, 3);
@@ -1125,8 +1125,8 @@ public class CoreTest : TestBase
     [Fact]
     public void Transform()
     {
-        using var src = Mat.FromPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 3 });
-        using var m = Mat.FromPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 0, 0, 1 });
+        using var src = Mat.WrapPixelData(1, 1, MatType.CV_32FC2, new float[] { 2, 3 });
+        using var m = Mat.WrapPixelData(2, 2, MatType.CV_32FC1, new float[] { 1, 0, 0, 1 });
         using var dst = new Mat();
         Cv2.Transform(src, dst, m);
 
