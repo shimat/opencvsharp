@@ -268,6 +268,17 @@ CVAPI(ExceptionStatus) core_Mat_setTo_InputArray(
     });
 }
 
+CVAPI(ExceptionStatus) core_Mat_reshape1(
+    cv::Mat *self,
+    int cn,
+    int rows,
+    cv::Mat **returnValue)
+{
+    return cvTry([&] {
+        const auto ret = self->reshape(cn, rows);
+        *returnValue = new cv::Mat(ret);
+    });
+}
 CVAPI(ExceptionStatus) core_Mat_reshape2(
     cv::Mat *self,
     int cn,

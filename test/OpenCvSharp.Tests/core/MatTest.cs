@@ -131,6 +131,17 @@ public class MatTest : TestBase
         Assert.Throws<InvalidOperationException>(() => scalar.ToRectangularArray());
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void TypedCloneAcceptsEmptyRectangles(int width, int height)
+    {
+        using var source = new Mat<float>(2, 3);
+        using Mat<float> copy = source.Clone(new Rect(0, 0, width, height));
+        Assert.True(copy.Empty());
+        Assert.Equal(MatType.CV_32FC1, copy.Type());
+    }
+
     [Fact]
     public void TypedSlicesSharePixelsAndCloneOwnsItsCopy()
     {

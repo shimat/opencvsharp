@@ -1381,7 +1381,7 @@ public partial class Mat : CvObject
         var sizes = rows is { } count
             ? MatReshape.Rows(Total(), sourceChannels, channels, count)
             : MatReshape.Channels(Enumerable.Range(0, Dims).Select(Size).ToArray(), sourceChannels, channels);
-        return ReshapeCore(sizes, channels);
+        return ReshapeCore(sizes, channels, regroupChannels: rows is null);
     }
 
     /// <summary>
@@ -1391,12 +1391,18 @@ public partial class Mat : CvObject
     public virtual Mat Reshape(MatShape shape)
         => ReshapeCore(MatReshape.Dimensions(shape), Channels());
 
-    private Mat ReshapeCore(int[] sizes, int channels)
+    private Mat ReshapeCore(int[] sizes, int channels, bool regroupChannels = false)
     {
         var sourceChannels = Channels();
-        MatReshape.Validate(sizes, channels, Total(), sourceChannels, Dims, Rows, IsContinuous());
+        var dims = Dims;
+        var continuous = IsContinuous();
+        var preserveStrides = regroupChannels && dims > 2 && !continuous;
+        MatReshape.Validate(sizes, channels, Total(), sourceChannels, dims, Rows, continuous, preserveStrides);
+        // Only reshape(cn, 0) preserves the outer strides of a non-contiguous tensor.
         NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape2(Handle, channels, sizes.Length, sizes, out var ret));
+            preserveStrides
+                ? NativeMethods.core_Mat_reshape1(Handle, channels, 0, out var ret)
+                : NativeMethods.core_Mat_reshape2(Handle, channels, sizes.Length, sizes, out ret));
         return channels == sourceChannels ? CreateSlice(ret) : CreateView(ret);
     }
 

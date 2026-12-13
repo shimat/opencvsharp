@@ -294,6 +294,17 @@ CVAPI(ExceptionStatus) core_UMat_setTo_InputArray(
     });
 }
 
+CVAPI(ExceptionStatus) core_UMat_reshape1(
+    cv::UMat* self,
+    int cn,
+    int rows,
+    cv::UMat** returnValue)
+{
+    return cvTry([&] {
+        const auto ret = self->reshape(cn, rows);
+        *returnValue = new cv::UMat(ret);
+    });
+}
 CVAPI(ExceptionStatus) core_UMat_reshape2(
     cv::UMat* self,
     int cn,

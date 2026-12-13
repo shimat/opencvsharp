@@ -104,7 +104,9 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         if (parent is ReturnStatementSyntax ||
             parent is ArrowExpressionClauseSyntax &&
             context.SemanticModel.GetEnclosingSymbol(invocation.SpanStart, context.CancellationToken)
-                is IMethodSymbol { ReturnsVoid: false })
+                is IMethodSymbol { ReturnsVoid: false } method &&
+            // An async Task or ValueTask method discards the expression's value.
+            (!method.IsAsync || method.ReturnType is INamedTypeSymbol { Arity: 1 }))
             return true;
 
         return false;

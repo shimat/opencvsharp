@@ -154,6 +154,42 @@ public class MatShapeTest : TestBase
     }
 
     [Fact]
+    public void StridedTensorRegroupsChannelsWithoutMovingRows()
+    {
+        using var src = new Mat(new MatShape(2, 3, 4), MatType.CV_8UC1, Scalar.All(0));
+        using var roi = src.SubMat(new[] { Range.All, new Range(0, 2), Range.All });
+        Assert.False(roi.IsContinuous());
+        using var pairs = roi.ReshapeChannels(2);
+        Assert.Equal(new[] { 2, 2, 2 }, pairs.Shape().ToArray());
+        Assert.Equal(roi.Step(0), pairs.Step(0));
+        Assert.Equal(roi.Step(1), pairs.Step(1));
+        Assert.Equal(roi.Data, pairs.Data);
+        pairs.Set(1, 1, 1, new Vec2b(7, 9));
+        Assert.Equal((byte)9, src.At<byte>(1, 1, 3));
+        using var restored = pairs.ReshapeChannels(1);
+        Assert.Equal(roi.Shape(), restored.Shape());
+        Assert.Throws<InvalidOperationException>(() => roi.ReshapeChannels(2, rows: 2));
+        Assert.Throws<ArgumentException>(() => roi.ReshapeChannels(3));
+    }
+
+    [Fact]
+    public void StridedUMatRegroupsChannelsWithoutMovingRows()
+    {
+        using var src = new UMat(new[] { 2, 3, 4 }, MatType.CV_8UC1, Scalar.All(7));
+        using var roi = src.SubMat(new[] { Range.All, new Range(0, 2), Range.All });
+        Assert.False(roi.IsContinuous());
+        using var pairs = roi.ReshapeChannels(2);
+        Assert.Equal(3, pairs.Dims);
+        Assert.Equal(2, pairs.Size(2));
+        Assert.Equal(2, pairs.Channels());
+        Assert.Equal(roi.Step(0), pairs.Step(0));
+        Assert.Equal(roi.Step(1), pairs.Step(1));
+        using var restored = pairs.ReshapeChannels(1);
+        Assert.Equal(4, restored.Size(2));
+        Assert.Throws<InvalidOperationException>(() => roi.ReshapeRows(2));
+    }
+
+    [Fact]
     public void UMatReshapeUsesTheSameRules()
     {
         using var src = new UMat(2, 3, MatType.CV_8UC3);
