@@ -125,9 +125,17 @@ public class MatTest : TestBase
     private sealed class DerivedByteMat : Mat<byte>
     {
         private readonly bool initialized;
+        public static int IncompleteFinalizations { get; private set; }
         public bool ManagedCleanupCalled { get; private set; }
 
         public DerivedByteMat(Mat source) : base(source) => initialized = true;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing && !initialized)
+                IncompleteFinalizations++;
+            base.Dispose(disposing);
+        }
 
         protected override void DisposeManaged()
         {
@@ -143,6 +151,9 @@ public class MatTest : TestBase
     {
         using var source = Mat<float>.WrapPixelData(1, 1, new float[] { 42 });
         Assert.Throws<OpenCvSharpException>(() => new DerivedByteMat(source));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Assert.Equal(0, DerivedByteMat.IncompleteFinalizations);
         Assert.Equal(42f, source[0, 0]);
 
         using var valid = new Mat<byte>(1, 1);
