@@ -83,7 +83,7 @@ public class MatPinningTest
                 "row" => original.Row(1),
                 "col" => original.Col(1),
                 "diag" => original.Diag(),
-                "reshape" => original.Reshape(1, 2),
+                "reshape" => original.ReshapeChannels(1, 2),
                 "assign" => new UMat(),
                 _ => throw new ArgumentOutOfRangeException(nameof(path)),
             };
@@ -234,7 +234,7 @@ public class MatPinningTest
                 "row" => parent.Row(0),
                 "col" => parent.Col(0),
                 "diag" => parent.Diag(),
-                "reshape" => parent.Reshape(1, 2),
+                "reshape" => parent.ReshapeChannels(1, 2),
                 "typed" => typed.SubMat(roi),
                 "identity" => parent.Plus().ToMat(),
                 "assigned" => AssignIdentityBack(parent),

@@ -33,7 +33,7 @@ public class PtCloudIoTest : TestBase
 
             Assert.Equal(4, (int)loaded.Total());
 
-            using var flat = loaded.Reshape(1, (int)loaded.Total() * loaded.Channels());
+            using var flat = loaded.ReshapeChannels(1, (int)loaded.Total() * loaded.Channels());
             flat.GetArray(out float[] vals);
             Assert.Equal(Vertices.Length, vals.Length);
             for (var i = 0; i < Vertices.Length; i++)

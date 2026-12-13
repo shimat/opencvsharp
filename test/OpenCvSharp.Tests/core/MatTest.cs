@@ -650,13 +650,13 @@ public class MatTest : TestBase
     {
         {
             using var src = new Mat(2, 2, MatType.CV_8UC1);
-            using var dst = src.Reshape(0, 4);
+            using var dst = src.ReshapeRows(4);
             Assert.Equal(new Size(1, 4), dst.Size());
             Assert.Equal(MatType.CV_8UC1, dst.Type());
         }
         {
             using var src = new Mat(2, 2, MatType.CV_8UC3);
-            using var dst = src.Reshape(1, 0);
+            using var dst = src.ReshapeChannels(1);
             Assert.Equal(new Size(6, 2), dst.Size());
             Assert.Equal(MatType.CV_8UC1, dst.Type());
         }
@@ -1642,7 +1642,7 @@ public class MatTest : TestBase
             Assert.Equal(6, mi_3d.Size(1));
             Assert.Equal(7, mi_3d.Size(2));
 
-            using var mi = mi_3d.Reshape(0, new int[] { mi_3d.Size(1), mi_3d.Size(2) });
+            using var mi = mi_3d.Reshape(new int[] { mi_3d.Size(1), mi_3d.Size(2) });
             Assert.Equal(2, mi.Dims);
             Assert.Equal(6, mi.Size(0));
             Assert.Equal(7, mi.Size(1));

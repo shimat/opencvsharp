@@ -224,26 +224,6 @@ CVAPI(ExceptionStatus) core_Mat_clone(cv::Mat *self, cv::Mat **returnValue)
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_copyTo2(
-    cv::Mat *self,
-    const interop::OutputArrayProxy* m,
-    const interop::InputArrayProxy* mask)
-{
-    return cvTry([&] {
-        self->copyTo(OutProxy(*m), InProxy(*mask));
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_copyTo_toMat2(
-    cv::Mat *self,
-    cv::Mat *m,
-    const interop::InputArrayProxy* mask)
-{
-    return cvTry([&] {
-        self->copyTo(*m, InProxy(*mask));
-    });
-}
-
 CVAPI(ExceptionStatus) core_Mat_convertTo(
     cv::Mat *self,
     const interop::OutputArrayProxy* m,
@@ -288,17 +268,6 @@ CVAPI(ExceptionStatus) core_Mat_setTo_InputArray(
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_reshape1(
-    cv::Mat *self,
-    int cn,
-    int rows,
-    cv::Mat **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = self->reshape(cn, rows);
-        *returnValue = new cv::Mat(ret);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_reshape2(
     cv::Mat *self,
     int cn,
@@ -373,21 +342,6 @@ CVAPI(ExceptionStatus) core_Mat_newFromMatShapeScalar(
 {
     return cvTry([&] {
         *returnValue = new cv::Mat(buildMatShape(ndims, sizes, layout, C), type, cpp(s));
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_reshapeMatShape(
-    cv::Mat *self,
-    int cn,
-    int ndims,
-    const int *sizes,
-    int layout,
-    int C,
-    cv::Mat **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = self->reshape(cn, buildMatShape(ndims, sizes, layout, C));
-        *returnValue = new cv::Mat(ret);
     });
 }
 

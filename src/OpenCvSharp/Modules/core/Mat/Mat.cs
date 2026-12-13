@@ -1364,51 +1364,40 @@ public partial class Mat : CvObject
         return this;
     }
         
-    /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="rows">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat Reshape(int cn, int rows = 0)
+    /// <summary>Returns a shared 2-D view with the requested positive row count, preserving channels.</summary>
+    public virtual Mat ReshapeRows(int rows)
     {
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape1(Handle, cn, rows, out var ret));
-        return CreateView(ret);
+        var channels = Channels();
+        return ReshapeCore(MatReshape.Rows(Total(), channels, channels, rows), channels);
     }
 
     /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
+    /// Regroups scalar components without copying. By default only the last axis changes.
+    /// Specify a positive row count to obtain a 2-D view with new row boundaries.
     /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="newDims">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat Reshape(int cn, int[] newDims)
+    public Mat ReshapeChannels(int channels, int? rows = null)
     {
-        ArgumentNullException.ThrowIfNull(newDims);
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape2(Handle, cn, newDims.Length, newDims, out var ret));
-        return CreateView(ret);
+        var sourceChannels = Channels();
+        var sizes = rows is { } count
+            ? MatReshape.Rows(Total(), sourceChannels, channels, count)
+            : MatReshape.Channels(Enumerable.Range(0, Dims).Select(Size).ToArray(), sourceChannels, channels);
+        return ReshapeCore(sizes, channels);
     }
 
     /// <summary>
-    /// Changes the shape (and optionally the number of channels) of the matrix without copying the data,
-    /// using a <see cref="MatShape"/> (OpenCV 5).
+    /// Returns a shared view with the exact target dimensions and unchanged channels.
+    /// Use positive axis lengths or a scalar shape. Inferred dimensions and layout metadata are unsupported.
     /// </summary>
-    /// <param name="cn">New number of channels. If 0, the number of channels remains the same.</param>
-    /// <param name="newShape">New shape.</param>
-    public Mat Reshape(int cn, MatShape newShape)
-    {
-        ThrowIfDisposed();
+    public virtual Mat Reshape(MatShape shape)
+        => ReshapeCore(MatReshape.Dimensions(shape), Channels());
 
+    private Mat ReshapeCore(int[] sizes, int channels)
+    {
+        var sourceChannels = Channels();
+        MatReshape.Validate(sizes, channels, Total(), sourceChannels, Dims, Rows, IsContinuous());
         NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshapeMatShape(
-                Handle, cn, newShape.NativeDims, newShape.NativeSizes, (int)newShape.Layout, newShape.Channels, out var ret));
-        return CreateView(ret);
+            NativeMethods.core_Mat_reshape2(Handle, channels, sizes.Length, sizes, out var ret));
+        return channels == sourceChannels ? CreateSlice(ret) : CreateView(ret);
     }
 
     /// <summary>

@@ -19,7 +19,7 @@ public class FaceUtilitiesTest : TestBase
             using var image = new Mat(40, 40, MatType.CV_8UC3, Scalar.Black);
             using var pointsMat = Mat.WrapPixelData(points.Length, 1, MatType.CV_32FC2, points);
             Cv2.Face.DrawFacemarks(image, pointsMat, Scalar.Red);
-            Assert.NotEqual(0, Cv2.CountNonZero(image.Reshape(1)));
+            Assert.NotEqual(0, Cv2.CountNonZero(image.ReshapeChannels(1)));
         }
         finally
         {

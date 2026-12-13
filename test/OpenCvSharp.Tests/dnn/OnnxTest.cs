@@ -74,7 +74,7 @@ public class OnnxTest : TestBase
     private static int GetResultClass(Mat prob)
     {
         var channels = prob.Size(1);
-        using Mat strip = prob.Reshape(1, channels);
+        using Mat strip = prob.ReshapeChannels(1, channels);
 
         var minIdx = new[] {-1};
         var maxIdx = new[] { -1 };

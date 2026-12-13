@@ -652,27 +652,11 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     #endregion
     #region Reshape
 
-    /// <summary>
-    /// Changes the shape of channels of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="rows">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat<TElem> Reshape(int rows)
-    {
-        using var result = base.Reshape(0, rows);
-        return Wrap(result);
-    }
+    /// <inheritdoc/>
+    public override Mat<TElem> ReshapeRows(int rows) => (Mat<TElem>)base.ReshapeRows(rows);
 
-    /// <summary>
-    /// Changes the shape of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="newDims">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat<TElem> Reshape(int[] newDims)
-    {
-        using var result = base.Reshape(0, newDims);
-        return Wrap(result);
-    }
+    /// <inheritdoc/>
+    public override Mat<TElem> Reshape(MatShape shape) => (Mat<TElem>)base.Reshape(shape);
 
     #endregion
     #region T

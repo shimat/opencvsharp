@@ -53,7 +53,7 @@ public class ModelTest : TestBase
             Assert.NotEmpty(outputs);
 
             // The single output blob holds the per-class scores; argmax must be 9.
-            using var strip = outputs[0].Reshape(1, (int)outputs[0].Total());
+            using var strip = outputs[0].ReshapeChannels(1, (int)outputs[0].Total());
             var minIdx = new[] { -1 };
             var maxIdx = new[] { -1 };
             Cv2.MinMaxIdx(strip, minIdx, maxIdx);
