@@ -49,6 +49,30 @@ public partial class Mat
         return bytes;
     }
 
+    private protected static (int[] Sizes, nint[]? Strides) PixelLayout(int rows, int cols, long step)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(step);
+        return ([rows, cols], step == 0 ? null : [checked((nint)step)]);
+    }
+
+    private protected static (int[] Sizes, nint[]? Strides) PixelLayout(IEnumerable<int> sizes, IEnumerable<long>? steps)
+    {
+        ArgumentNullException.ThrowIfNull(sizes);
+        var shape = sizes.ToArray();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(shape.Length, 10, nameof(sizes)); // cv::MatShape::MAX_DIMS
+        return (shape, GetPixelSteps(shape, steps));
+    }
+
+    private static (long LogicalBytes, long StorageBytes) ValidatePixelLayout(int[] sizes, MatType type, nint[]? strides)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(type.Channels, 128, nameof(type));
+        var bytes = RequiredBytes(sizes, type, strides);
+        // OpenCV computes datalimit from the full outer stride, including trailing padding.
+        // The copy itself needs only the logical bytes of the final row.
+        var storage = checked((nint)(strides is { Length: > 0 } ? (long)strides[0] * sizes[0] : bytes));
+        return (bytes, storage);
+    }
+
     private Mat CreateView(IntPtr header) => new(header, Pin);
 
     internal Mat(IntPtr header, ArrayPinningLifetime? pin) : this(header)

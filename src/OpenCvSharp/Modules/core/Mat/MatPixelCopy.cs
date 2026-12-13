@@ -58,24 +58,21 @@ public partial class Mat
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(rows);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(cols);
-        ArgumentOutOfRangeException.ThrowIfNegative(step);
-        return ([rows, cols], step == 0 ? null : [checked((nint)step)]);
+        return PixelLayout(rows, cols, step);
     }
 
     private protected static (int[] Sizes, nint[]? Strides) CopyLayout(IEnumerable<int> sizes, IEnumerable<long>? steps)
     {
-        ArgumentNullException.ThrowIfNull(sizes);
-        var shape = sizes.ToArray();
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(shape.Length, 10, nameof(sizes)); // cv::MatShape::MAX_DIMS
-        foreach (var size in shape)
+        var layout = PixelLayout(sizes, steps);
+        foreach (var size in layout.Sizes)
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size, nameof(sizes));
-        return (shape, GetPixelSteps(shape, steps));
+        return layout;
     }
 
     private protected static IntPtr CopyPixelBuffer((int[] Sizes, nint[]? Strides) layout, MatType type, Array data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        var bytes = ValidateCopyLayout(layout.Sizes, type, layout.Strides);
+        var bytes = ValidatePixelLayout(layout.Sizes, type, layout.Strides).LogicalBytes;
         using var pin = new ArrayPinningLifetime(data, bytes);
         return ClonePixelBuffer(layout.Sizes, type, pin.DataPtr, layout.Strides);
     }
@@ -84,18 +81,8 @@ public partial class Mat
     {
         if (data == IntPtr.Zero)
             throw new ArgumentNullException(nameof(data));
-        ValidateCopyLayout(layout.Sizes, type, layout.Strides);
+        ValidatePixelLayout(layout.Sizes, type, layout.Strides);
         return ClonePixelBuffer(layout.Sizes, type, data, layout.Strides);
-    }
-
-    private static long ValidateCopyLayout(int[] sizes, MatType type, nint[]? strides)
-    {
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(type.Channels, 128, nameof(type));
-        var bytes = RequiredBytes(sizes, type, strides);
-        // OpenCV computes datalimit from the full outer stride, including trailing padding.
-        // The copy itself needs only the logical bytes of the final row.
-        _ = checked((nint)(strides is { Length: > 0 } ? (long)strides[0] * sizes[0] : bytes));
-        return bytes;
     }
 
     private static IntPtr ClonePixelBuffer(int[] sizes, MatType type, IntPtr data, nint[]? strides)
