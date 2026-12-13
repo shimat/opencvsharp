@@ -224,12 +224,6 @@ CVAPI(ExceptionStatus) core_Mat_clone(cv::Mat *self, cv::Mat **returnValue)
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_copyTo1(cv::Mat *self, const interop::OutputArrayProxy* m)
-{
-    return cvTry([&] {
-        self->copyTo(OutProxy(*m));
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_copyTo2(
     cv::Mat *self,
     const interop::OutputArrayProxy* m,
@@ -240,12 +234,6 @@ CVAPI(ExceptionStatus) core_Mat_copyTo2(
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_copyTo_toMat1(cv::Mat *self, cv::Mat *m)
-{
-    return cvTry([&] {
-        self->copyTo(*m);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_copyTo_toMat2(
     cv::Mat *self,
     cv::Mat *m,
