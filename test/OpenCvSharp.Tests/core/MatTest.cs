@@ -585,6 +585,58 @@ public class MatTest : TestBase
 #endif
 
     [Fact]
+    public void TypedTransposeDistinguishesDeferredAndImmediateEvaluation()
+    {
+        using var source = new Mat<int>(2, 3, Scalar.All(0));
+        Mat alias = source;
+        source[1, 2] = 7;
+        MatExpr typedExpression = source.T();
+        MatExpr baseExpression = alias.T();
+        using Mat<int> snapshot = typedExpression.ToMat<int>();
+
+        source[1, 2] = 42;
+        using var typedResult = typedExpression.ToMat<int>();
+        using var baseResult = baseExpression.ToMat();
+        Assert.Equal(42, typedResult.At<int>(2, 1));
+        Assert.Equal(42, baseResult.At<int>(2, 1));
+        source.Dispose();
+        Assert.Equal(new Size(2, 3), snapshot.Size());
+        Assert.Equal(7, snapshot[2, 1]);
+    }
+
+    [Fact]
+    public void TypedExpressionValidatesResultWithoutConversion()
+    {
+        using var source = new Mat<float>(2, 3, Scalar.All(4));
+        var expr = source + Scalar.All(2);
+        Assert.Throws<OpenCvSharpException>(() => expr.ToMat<int>());
+        Assert.Throws<OpenCvSharpException>(() => expr.ToMat<Vec2f>());
+        using var result = expr.ToMat<float>();
+        Assert.Equal(6f, result[1, 2]);
+    }
+
+    [Fact]
+    public void TypedExpressionAcceptsEquivalentLayouts()
+    {
+        using var source = new Mat<Point>(2, 3, new Scalar(3, 4));
+        using var result = source.T().ToMat<Vec2i>();
+        Assert.Equal(new Vec2i(3, 4), result[2, 1]);
+    }
+
+    [Fact]
+    public void TransposeCopiesStridedMultichannelPixels()
+    {
+        using var source = new Mat(2, 4, MatType.CV_8UC3, Scalar.All(0));
+        using var roi = source.ColRange(1, 4);
+        var pixel = new Vec3b(3, 5, 7);
+        roi.Set(1, 0, pixel);
+        using var result = roi.T().ToMat<Vec3b>();
+        Assert.Equal(MatType.CV_8UC3, result.Type());
+        Assert.Equal(new Size(2, 3), result.Size());
+        Assert.Equal(pixel, result.At<Vec3b>(0, 1));
+    }
+
+    [Fact]
     public void T()
     {
         var data = new byte[] { 1, 10, 100 };

@@ -17,7 +17,7 @@ public partial class Mat : CvObject
 
     internal virtual int OutputProxyKind => (int)ArrayProxyKind.Mat;
 
-    private static void CheckOutputType(MatType expected, MatType actual)
+    internal static void CheckOutputType(MatType expected, MatType actual)
     {
         if (expected != actual)
             throw new OpenCvSharpException($"Output requires {expected}, but the operation produces {actual}.");
@@ -1401,9 +1401,9 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Transposes a matrix.
+    /// Builds a deferred transpose expression. Keep the source undisposed until evaluation.
+    /// Use <c>T().ToMat()</c> or <c>T().ToMat&lt;TElement&gt;()</c> for immediate evaluation.
     /// </summary>
-    /// <returns></returns>
     public MatExpr T() => MatExpr.From(this).T();
 
     /// <summary>

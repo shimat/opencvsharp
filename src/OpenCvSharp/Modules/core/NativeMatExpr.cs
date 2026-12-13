@@ -65,21 +65,26 @@ internal sealed partial class NativeMatExpr : CvObject
     /// Convert to cv::Mat
     /// </summary>
     /// <returns></returns>
-    public Mat ToMat()
+    public Mat ToMat() => Materialize(new Mat());
+
+    internal Mat<T> ToMat<T>() where T : unmanaged => Materialize(new Mat<T>());
+
+    private TMat Materialize<TMat>(TMat mat) where TMat : Mat
     {
-        Mat? mat = null;
         try
         {
-            mat = new Mat();
             NativeMethods.HandleException(
                 NativeMethods.core_MatExpr_toMat(Handle, mat.CvPtr));
+            // Native assignment can replace the header. Validate before exposing a typed result.
+            if (mat.ExpectedType is { } expected)
+                Mat.CheckOutputType(expected, mat.Type());
             if (identitySource is not null)
                 mat.SharePinIfAliased(identitySource);
             return mat;
         }
         catch
         {
-            mat?.Dispose();
+            mat.Dispose();
             throw;
         }
     }

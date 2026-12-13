@@ -16,6 +16,7 @@ public class MatPinningTest
     [InlineData("reshape")]
     [InlineData("typed")]
     [InlineData("identity")]
+    [InlineData("typedIdentity")]
     [InlineData("assigned")]
     public void ArrayLivesUntilLastHeaderIsDisposed(string survivor)
     {
@@ -237,6 +238,7 @@ public class MatPinningTest
                 "reshape" => parent.ReshapeChannels(1, 2),
                 "typed" => typed.SubMat(roi),
                 "identity" => parent.Plus().ToMat(),
+                "typedIdentity" => parent.Plus().ToMat<byte>(),
                 "assigned" => AssignIdentityBack(parent),
                 _ => throw new ArgumentOutOfRangeException(nameof(survivor)),
             };
