@@ -18,7 +18,7 @@ namespace OpenCvSharp.Analyzers;
 /// address is <c>data + step * col</c> — jumping entire rows past the end of the submatrix.
 /// </para>
 /// <para>
-/// Use <c>mat.At&lt;T&gt;(row, col)</c> or <c>mat.AsRows&lt;T&gt;()</c> instead.
+/// Use <c>mat.At&lt;T&gt;(row, col)</c> or <c>mat.AsView&lt;T&gt;()</c> instead.
 /// See https://github.com/shimat/opencvsharp/issues/1775
 /// </para>
 /// </remarks>
@@ -32,13 +32,13 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
         title: "At<T>(int) called on a Mat row submatrix",
         messageFormat: "At<T>(int) on the 1-row Mat returned by Row() treats the argument as a row index, " +
                        "not a column index, silently producing wrong results or out-of-bounds access. " +
-                       "Use mat.At<T>(row, col) or mat.AsRows<T>() instead.",
+                       "Use mat.At<T>(row, col) or a typed view from mat.AsView<T>() instead.",
         category: "Correctness",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         description: "Mat.Row(i) returns a 2D 1×N submatrix. At<T>(int i0) interprets i0 as a row " +
                      "index (dimension 0), not a column index. Access the parent matrix directly: " +
-                     "mat.At<T>(row, col), or use mat.AsRows<T>() for high-performance loops.",
+                     "mat.At<T>(row, col), or obtain a typed view with mat.AsView<T>() and call view.AsRows() before the loop.",
         helpLinkUri: "https://github.com/shimat/opencvsharp/issues/1775");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics

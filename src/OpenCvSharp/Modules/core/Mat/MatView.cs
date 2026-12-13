@@ -35,8 +35,9 @@ public partial class Mat
 /// A borrowed, writable view of two-dimensional pixels. The dimensions describe the original layout.
 /// </summary>
 /// <remarks>
-/// Each row lookup checks the owner and layout. A span or reference already returned cannot
-/// detect later changes. Keep it within the borrow and exclude concurrent header changes.
+/// The indexer, RowSpan and AsRows check the owner and layout on each call. Returned spans,
+/// references and row accessors cannot detect later changes. Keep them within the borrow
+/// and exclude concurrent header changes.
 /// External memory must stay valid for the entire borrow.
 /// </remarks>
 public readonly ref struct MatView<T> where T : unmanaged
@@ -60,12 +61,22 @@ public readonly ref struct MatView<T> where T : unmanaged
     public ref T this[int row, int col] => ref RowSpan(row)[col];
 
     /// <summary>Returns the pixels in one row, excluding padding.</summary>
-    public Span<T> RowSpan(int row)
+    public Span<T> RowSpan(int row) => AsRows()[row];
+
+    /// <summary>
+    /// Checks the current layout once and borrows all rows for a loop with no per-row P/Invoke.
+    /// Each row contains <see cref="Cols"/> pixels, excluding padding.
+    /// </summary>
+    /// <remarks>
+    /// Keep the view in a <c>using</c> scope and the matrix storage unchanged throughout the loop.
+    /// Use <see cref="RowSpan"/> to recheck the layout at each row instead.
+    /// </remarks>
+    public MatRowAccessor<T> AsRows()
     {
         var mat = owner ?? throw new InvalidOperationException("The view is uninitialized.");
         if (mat.GetViewLayout() != layout)
             throw new InvalidOperationException("The matrix storage or layout changed. Acquire a new view.");
-        return new MatRowAccessor<T>(layout.Data, checked((nint)layout.Step), Rows, Cols)[row];
+        return new MatRowAccessor<T>(layout.Data, checked((nint)layout.Step), Rows, Cols);
     }
 
     /// <summary>Keeps the owner alive through the end of the borrow. Does not dispose the matrix.</summary>

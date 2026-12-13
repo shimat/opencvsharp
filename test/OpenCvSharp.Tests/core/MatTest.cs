@@ -27,7 +27,7 @@ public class MatTest : TestBase
 
         Assert.Equal(new Point(7, 8), points[0, 1]);
         Assert.Equal(new Vec2i(7, 8), vectors[0, 1]);
-        Assert.Equal(new[] { 3, 4, 7, 8 }, points.AsRows<int>()[0].ToArray());
+        Assert.Equal(new[] { 3, 4, 7, 8 }, points.AsRawRows<int>()[0].ToArray());
         using var copy = new Mat<Vec2i>();
         sizes.CopyTo(copy);
         Assert.Equal(vectors[0, 1], copy[0, 1]);
@@ -1888,8 +1888,10 @@ public class MatTest : TestBase
 
         Parallel.For(0, rows, y =>
         {
-            var rowX = matX.AsRows<float>()[y];
-            var rowY = matY.AsRows<float>()[y];
+            using var localX = matX.AsView<float>();
+            using var localY = matY.AsView<float>();
+            var rowX = localX.AsRows()[y];
+            var rowY = localY.AsRows()[y];
             for (var x = 0; x < cols; x++)
             {
                 rowX[x] = 11f;
@@ -1897,8 +1899,10 @@ public class MatTest : TestBase
             }
         });
 
-        var resultX = matX.AsRows<float>();
-        var resultY = matY.AsRows<float>();
+        using var viewX = matX.AsView<float>();
+        using var viewY = matY.AsView<float>();
+        var resultX = viewX.AsRows();
+        var resultY = viewY.AsRows();
         for (var y = 0; y < rows; y++)
         {
             var rowX = resultX[y];
@@ -1921,7 +1925,8 @@ public class MatTest : TestBase
 
         static void AccessRow(Mat source, int row)
         {
-            _ = source.AsRows<byte>()[row];
+            using var view = source.AsView<byte>();
+            _ = view.AsRows()[row];
         }
     }
 }

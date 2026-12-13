@@ -57,6 +57,21 @@ This is transparent at the overwhelming majority of call sites — `Cv2.Foo(mat,
   output.GetArray(out byte[] outputArr);
   ```
 
+### Choose typed pixels or raw row data
+
+`Mat.AsRows<T>()` is obsolete. Rename it to `Mat.AsRawRows<T>()` to keep the existing byte interpretation, including access to individual channels. For typed 2D pixels, borrow a view and call its non-generic `AsRows()` once before the loop.
+
+```csharp
+using var image = new Mat(2, 3, MatType.CV_8UC3, Scalar.All(0));
+using var view = image.AsView<Vec3b>();
+var pixels = view.AsRows();              // 3 pixels per row
+var bytes = image.AsRawRows<byte>();     // 9 bytes per row
+pixels[0][0] = new Vec3b(1, 2, 3);
+Console.WriteLine(bytes[0][2]);          // 3
+```
+
+`AsView<T>()` validates depth, channel count and pixel size. `view.AsRows()` checks that the layout still matches, then row indexing needs no native calls. Use `view.RowSpan(y)` for a fresh check at each row. Keep the view in scope and the matrix alive and unchanged in shape and storage while using any borrowed rows. For an independent header that retains the original pixels, use `AsTyped<T>()`.
+
 ### Encoded images and raw matrix bytes
 
 Replace `image.ToBytes(...)` with `image.ImEncode(...)` and `Mat.FromImageData(...)` with `Mat.ImDecode(...)`. The old names remain as obsolete aliases. The restored `Mat.ImEncode` accepts an optional `ImageEncodingParam[]` and defaults to PNG.
@@ -82,7 +97,7 @@ converted.GetArray(out short[] values); // 32767 (saturated)
 short bits = image.AsSpan<short>()[0]; // -1 (same bits)
 ```
 
-For intentional bit reinterpretation, use `AsSpan<short>()` on continuous data or `AsRows<short>()[y]` for a row of a non-contiguous 2D ROI. Keep the matrix alive and its storage unchanged while using these views.
+For intentional bit reinterpretation, use `AsSpan<short>()` on continuous data or `AsRawRows<short>()[y]` for a row of a non-contiguous 2D ROI. Keep the matrix alive and its storage unchanged while using these views.
 
 ### `Mat` arithmetic (`MatExpr`) is now a lazy, leak-free tree — no more `ResourcesTracker`
 

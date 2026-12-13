@@ -15,7 +15,7 @@ namespace OpenCvSharp.Analyzers;
 /// <remarks>
 /// These methods allocate a native submatrix object. Unlike <c>new Mat()</c> (which CA2000 flags),
 /// these look like simple accessors and are easy to overlook. The recommended alternative for
-/// iteration is <c>AsRows&lt;T&gt;()</c> which avoids allocation entirely.
+/// iteration is <c>AsView&lt;T&gt;()</c> which avoids allocation entirely.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
@@ -26,7 +26,7 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Mat submatrix not disposed",
         messageFormat: "Mat.{0}() returns a Mat submatrix that must be disposed. " +
-                       "Dispose the view with 'using' or use AsRows<T>() for direct 2-D pixel access.",
+                       "Dispose the view with 'using' or use AsView<T>() for direct 2-D pixel access.",
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,

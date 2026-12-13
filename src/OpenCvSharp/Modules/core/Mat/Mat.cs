@@ -2216,7 +2216,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <returns></returns>
-    [Obsolete("Use At<T>(row, col) for occasional access, or AsRows<T>() for high-performance loops. " +
+    [Obsolete("Use At<T>(row, col) for occasional access, or AsView<T>() and view.AsRows() for pixel loops. " +
               "GetGenericIndexer uses Marshal.PtrToStructure which is slower than both alternatives.")]
     public Indexer<T> GetGenericIndexer<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>()
@@ -2238,7 +2238,7 @@ public partial class Mat : CvObject
     /// Mat Indexer
     /// </summary>
     /// <typeparam name="T"></typeparam>
-    [Obsolete("Use At<T>(row, col) for occasional access, or AsRows<T>() for high-performance loops. " +
+    [Obsolete("Use At<T>(row, col) for occasional access, or AsView<T>() and view.AsRows() for pixel loops. " +
               "This class uses Marshal.PtrToStructure which is slower than both alternatives.")]
     public sealed class Indexer<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>
@@ -2519,7 +2519,7 @@ public partial class Mat : CvObject
     /// For 2D matrices, <paramref name="i0"/> is the row index (dimension 0).
     /// Do NOT call this with a column index on a row-submatrix obtained from <see cref="Row"/>;
     /// use <see cref="At{T}(int, int)"/> or <see cref="RowSpan{T}"/> instead.
-    /// For performance-sensitive pixel loops, prefer <see cref="AsRows{T}"/>.
+    /// For pixel loops, use <see cref="AsView{T}"/> and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <param name="i0">Index along the dimension 0</param>
@@ -3271,7 +3271,7 @@ public partial class Mat : CvObject
     /// <summary>
     /// Returns a <see cref="Span{T}"/> over a single row of this matrix without allocating a submatrix object.
     /// Padding bytes between rows are excluded from the span.
-    /// For iterating all rows in a loop, prefer <see cref="AsRows{T}"/> which captures the step once.
+    /// For pixel loops, use <see cref="AsView{T}"/> and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
     /// <typeparam name="T">Element type. Must match the matrix element type.</typeparam>
     /// <param name="row">Zero-based row index.</param>
@@ -3287,34 +3287,29 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Returns a <see cref="MatRowAccessor{T}"/> that provides efficient row-by-row access
-    /// with no P/Invoke per row or per element.
-    /// The data pointer, step, and dimensions are captured once; all indexing is pure pointer arithmetic.
+    /// Interprets the bytes of each 2D row as elements of <typeparamref name="T"/> without
+    /// validating depth or channel count. For checked pixel access, use <see cref="AsView{T}"/>
+    /// and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
-    /// <typeparam name="T">Element type. Must match the matrix element type (e.g. <see cref="Vec3b"/> for CV_8UC3).</typeparam>
-    /// <returns>A <see cref="MatRowAccessor{T}"/> over this matrix.</returns>
+    /// <typeparam name="T">Raw element type. For example, byte exposes all three channels of CV_8UC3 separately.</typeparam>
+    /// <returns>Complete elements in each row, excluding padding and any trailing partial element.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the matrix is not 2-dimensional.</exception>
     /// <remarks>
-    /// <b>Parallel usage:</b> Because <see cref="MatRowAccessor{T}"/> is a <c>ref struct</c> it cannot be
-    /// captured by a lambda closure. Call this method inside each <c>Parallel.For</c> iteration to obtain
-    /// a per-thread local accessor:
-    /// <code>
-    /// Parallel.For(0, mat.Rows, y =&gt;
-    /// {
-    ///     Span&lt;float&gt; row = mat.AsRows&lt;float&gt;()[y];
-    ///     for (int x = 0; x &lt; row.Length; x++)
-    ///         row[x] = ComputeValue(y, x);
-    /// });
-    /// </code>
+    /// Keep the matrix alive and its storage unchanged while using the accessor or its spans.
+    /// Row indexing performs no native calls and cannot detect disposal or reallocation.
     /// </remarks>
-    public unsafe MatRowAccessor<T> AsRows<T>() where T : unmanaged
+    public unsafe MatRowAccessor<T> AsRawRows<T>() where T : unmanaged
     {
         ThrowIfDisposed();
         if (Dims != 2)
-            throw new InvalidOperationException("AsRows is only supported for 2D matrices.");
-        var elemCount = Cols * ElemSize() / sizeof(T);
+            throw new InvalidOperationException("AsRawRows is only supported for 2D matrices.");
+        var elemCount = checked((int)((long)Cols * ElemSize() / sizeof(T)));
         return new MatRowAccessor<T>((nint)DataPointer, (nint)Step(0), Rows, elemCount);
     }
+
+    /// <inheritdoc cref="AsRawRows{T}"/>
+    [Obsolete("Use AsRawRows<T>() for raw access. For checked pixels, obtain a view with AsView<T>() and call view.AsRows().")]
+    public MatRowAccessor<T> AsRows<T>() where T : unmanaged => AsRawRows<T>();
 
     /// <summary>
     /// Creates a new span over the Mat.
