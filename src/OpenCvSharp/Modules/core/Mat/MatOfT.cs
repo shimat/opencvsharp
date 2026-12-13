@@ -294,7 +294,68 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns>A copy of the pixels without padding or format conversion.</returns>
     public static Mat<TElem> CopyFromPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
         => new(CopyPixelBuffer(CopyLayout(sizes, steps), GetMatType(), data));
+
+    /// <summary>
+    /// Pins an array and shares pixel writes in both directions without copying.
+    /// </summary>
+    /// <remarks>
+    /// Do not reuse or pool the array while views are active. Keep the Mat alive while native code
+    /// retains untracked aliases. Reallocating a Mat detaches it from the array.
+    /// Provide the full row stride for every row, including padding after the last row.
+    /// </remarks>
+    /// <param name="rows">Number of rows.</param>
+    /// <param name="cols">Number of columns.</param>
+    /// <param name="data">Pinnable array containing the pixel buffer.</param>
+    /// <param name="step">Row stride in bytes, or zero for tightly packed rows.</param>
+    public static Mat<TElem> WrapPixelData(int rows, int cols, Array data, long step = 0)
+        => new(PixelLayout(rows, cols, step), data);
+
+    /// <summary>
+    /// Borrows a pixel buffer without copying or freeing it.
+    /// </summary>
+    /// <remarks>
+    /// Keep the storage valid through every view and pending operation. Pin managed storage yourself.
+    /// Provide the full row stride for every row, including padding after the last row.
+    /// </remarks>
+    /// <param name="rows">Number of rows.</param>
+    /// <param name="cols">Number of columns.</param>
+    /// <param name="data">Address of caller-owned storage with sufficient capacity.</param>
+    /// <param name="step">Row stride in bytes, or zero for tightly packed rows.</param>
+    public static Mat<TElem> WrapPixelData(int rows, int cols, IntPtr data, long step = 0)
+        => new(BorrowPixelBuffer(PixelLayout(rows, cols, step), GetMatType(), data));
+
+    /// <summary>
+    /// Pins an array and shares pixel writes in both directions without copying.
+    /// </summary>
+    /// <remarks>
+    /// Do not reuse or pool the array while views are active. Keep the Mat alive while native code
+    /// retains untracked aliases. Reallocating a Mat detaches it from the array.
+    /// Provide complete strides, including padding after the last row and plane.
+    /// </remarks>
+    /// <param name="sizes">Dimension sizes, or an empty sequence for a scalar.</param>
+    /// <param name="data">Pinnable array containing the pixel buffer.</param>
+    /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
+    public static Mat<TElem> WrapPixelData(IEnumerable<int> sizes, Array data, IEnumerable<long>? steps = null)
+        => new(PixelLayout(sizes, steps), data);
+
+    /// <summary>
+    /// Borrows a pixel buffer without copying or freeing it.
+    /// </summary>
+    /// <remarks>
+    /// Keep the storage valid through every view and pending operation. Pin managed storage yourself.
+    /// Provide complete strides, including padding after the last row and plane.
+    /// </remarks>
+    /// <param name="sizes">Dimension sizes, or an empty sequence for a scalar.</param>
+    /// <param name="data">Address of caller-owned storage with sufficient capacity.</param>
+    /// <param name="steps">Byte strides for all dimensions except the last. Omit for dense storage.</param>
+    public static Mat<TElem> WrapPixelData(IEnumerable<int> sizes, IntPtr data, IEnumerable<long>? steps = null)
+        => new(BorrowPixelBuffer(PixelLayout(sizes, steps), GetMatType(), data));
 #pragma warning restore CA1000
+
+    private Mat((int[] Sizes, nint[]? Strides) layout, Array data)
+        : base(layout, GetMatType(), data)
+    {
+    }
 
     /// <summary>
     /// constructs n-dimensional matrix
