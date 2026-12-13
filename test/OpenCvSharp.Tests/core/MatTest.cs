@@ -16,6 +16,24 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void MatOfTEnumeratesScalarOnce()
+    {
+        using var scalar = Mat<byte>.WrapPixelData([], new byte[] { 7 });
+        Assert.Equal(0, scalar.Dims);
+        Assert.Equal(1, scalar.Total());
+        Assert.Equal((byte)7, Assert.Single<byte>(scalar));
+    }
+
+    [Fact]
+    public void MatOfTEnumerationSkipsEmptyMatrices()
+    {
+        using var empty = new Mat<byte>();
+        using var zeroAxis = new Mat<byte>(new[] { 2, 0, 3 });
+        Assert.Empty(empty);
+        Assert.Empty(zeroAxis);
+    }
+
+    [Fact]
     public void MatOfTElementIndexerAndEnumerable()
     {
         using var mat = new Mat<int>(2, 2);

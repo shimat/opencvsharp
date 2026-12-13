@@ -505,9 +505,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     {
         ThrowIfDisposed();
         var dims = Dims;
-        if (dims <= 0)
-            yield break;
-
         var indexer = new Indexer(this);
         if (dims == 2)
         {
@@ -524,6 +521,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         }
 
         // General n-dimensional traversal in row-major order (last dimension varies fastest).
+        // A rank-zero scalar has one element at the empty index tuple.
         var sizes = new int[dims];
         for (var d = 0; d < dims; d++)
             sizes[d] = Size(d);
