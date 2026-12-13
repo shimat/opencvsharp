@@ -52,6 +52,18 @@ public class RowColNotDisposedAnalyzerTests
             .WithLocation(0).WithArguments("Row"));
 
     [Fact]
+    public Task AsyncExpressionBodyMustReturnTheView() => Verify(
+        """
+        class Test
+        {
+            async System.Threading.Tasks.Task Drop(OpenCvSharp.Mat mat) => {|#0:mat.Row(0)|};
+            async System.Threading.Tasks.Task<OpenCvSharp.Mat> Keep(OpenCvSharp.Mat mat) => mat.Row(0);
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowColNotDisposedAnalyzer.DiagnosticId)
+            .WithLocation(0).WithArguments("Row"));
+
+    [Fact]
     public Task VarWithoutUsing_ReportsWarning() => Verify(
         """
         class Test
