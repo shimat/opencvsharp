@@ -11,6 +11,28 @@ namespace OpenCvSharp.Tests.Windows;
 public class BitmapSourceConverterTest : OpenCvSharp.Tests.TestBase
 {
     [Fact]
+    public void CopyToRoiRespectsParentStride()
+    {
+        BitmapSource source = BitmapSource.Create(2, 2, 96, 96, System.Windows.Media.PixelFormats.Gray8,
+            null, new byte[] { 1, 2, 3, 4 }, 2);
+        using var parent = new Mat(2, 5, MatType.CV_8UC1, Scalar.All(99));
+        using var roi = parent.SubMat(new Rect(1, 0, 2, 2));
+        OpenCvSharp.WpfExtensions.BitmapSourceConverter.ToMat(source, roi);
+        Assert.Equal(new byte[] { 99, 1, 2, 99, 99, 99, 3, 4, 99, 99 }, parent.AsSpan<byte>().ToArray());
+    }
+
+    [Fact]
+    public void RejectsMismatchedPixelSizeBeforeWritingRoi()
+    {
+        BitmapSource source = BitmapSource.Create(2, 2, 96, 96, System.Windows.Media.PixelFormats.Gray16,
+            null, new ushort[4], 4);
+        using var parent = new Mat(2, 5, MatType.CV_8UC1, Scalar.All(99));
+        using var roi = parent.SubMat(new Rect(1, 0, 2, 2));
+        Assert.Throws<ArgumentException>(() => OpenCvSharp.WpfExtensions.BitmapSourceConverter.ToMat(source, roi));
+        Assert.All(parent.AsSpan<byte>().ToArray(), value => Assert.Equal(99, value));
+    }
+
+    [Fact]
     public void BitmapSource8Bit()
     {
         var blueColor8 = new Scalar(200, 0, 0);
