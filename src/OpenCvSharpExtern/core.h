@@ -902,12 +902,6 @@ CVAPI(ExceptionStatus) core_perspectiveTransform(
         cv::perspectiveTransform(InProxy(*src), OutProxy(*dst), InProxy(*m));
     });
 }
-CVAPI(ExceptionStatus) core_perspectiveTransform_Mat(cv::Mat *src, cv::Mat *dst, cv::Mat *m)
-{
-    return cvTry([&] {
-        cv::perspectiveTransform(*src, *dst, *m);
-    });
-}
 CVAPI(ExceptionStatus) core_perspectiveTransform_Point2f(cv::Point2f *src, int srcLength, cv::Point2f *dst, int dstLength, const interop::InputArrayProxy* m)
 {
     return cvTry([&] {

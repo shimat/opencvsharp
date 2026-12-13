@@ -142,20 +142,6 @@ CVAPI(ExceptionStatus) geometry_RQDecomp3x3_InputArray(
     });
 }
 
-CVAPI(ExceptionStatus) geometry_RQDecomp3x3_Mat(
-    cv::Mat *src,
-    cv::Mat *mtxR,
-    cv::Mat *mtxQ,
-    cv::Mat *qx,
-    cv::Mat *qy,
-    cv::Mat *qz,
-    cv::Vec3d *outVec)
-{
-    return cvTry([&] {
-        *outVec = cv::RQDecomp3x3(*src, *mtxR, *mtxQ, *qx, *qy, *qz);
-    });
-}
-
 
 CVAPI(ExceptionStatus) geometry_decomposeProjectionMatrix_InputArray(
     const interop::InputArrayProxy* projMatrix,
@@ -170,22 +156,6 @@ CVAPI(ExceptionStatus) geometry_decomposeProjectionMatrix_InputArray(
     return cvTry([&] {
         cv::decomposeProjectionMatrix(InProxy(*projMatrix), OutProxy(*cameraMatrix), OutProxy(*rotMatrix),
             OutProxy(*transVect), OutProxy(*rotMatrixX), OutProxy(*rotMatrixY), OutProxy(*rotMatrixZ), OutProxy(*eulerAngles));
-    });
-}
-
-CVAPI(ExceptionStatus) geometry_decomposeProjectionMatrix_Mat(
-    cv::Mat *projMatrix,
-    cv::Mat *cameraMatrix,
-    cv::Mat *rotMatrix,
-    cv::Mat *transVect,
-    cv::Mat *rotMatrixX,
-    cv::Mat *rotMatrixY,
-    cv::Mat *rotMatrixZ,
-    cv::Mat *eulerAngles)
-{
-    return cvTry([&] {
-        cv::decomposeProjectionMatrix(*projMatrix, *cameraMatrix, *rotMatrix,
-            *transVect, *rotMatrixX, *rotMatrixY, *rotMatrixZ, *eulerAngles);
     });
 }
 
@@ -226,29 +196,6 @@ CVAPI(ExceptionStatus) geometry_composeRT_InputArray(
 }
 
 
-CVAPI(ExceptionStatus) geometry_composeRT_Mat(
-    cv::Mat *rvec1,
-    cv::Mat *tvec1,
-    cv::Mat *rvec2,
-    cv::Mat *tvec2,
-    cv::Mat *rvec3,
-    cv::Mat *tvec3,
-    cv::Mat *dr3dr1,
-    cv::Mat *dr3dt1,
-    cv::Mat *dr3dr2,
-    cv::Mat *dr3dt2,
-    cv::Mat *dt3dr1,
-    cv::Mat *dt3dt1,
-    cv::Mat *dt3dr2,
-    cv::Mat *dt3dt2)
-{
-    return cvTry([&] {
-        cv::composeRT(*rvec1, *tvec1, *rvec2, *tvec2, *rvec3, *tvec3,
-            entity(dr3dr1), entity(dr3dt1), entity(dr3dr2), entity(dr3dt2),
-            entity(dt3dr1), entity(dt3dt1), entity(dt3dr2), entity(dt3dt2));
-    });
-}
-
 
 CVAPI(ExceptionStatus) geometry_projectPoints_InputArray(
     const interop::InputArrayProxy* objectPoints,
@@ -263,22 +210,6 @@ CVAPI(ExceptionStatus) geometry_projectPoints_InputArray(
     return cvTry([&] {
         cv::projectPoints(InProxy(*objectPoints), InProxy(*rvec), InProxy(*tvec), InProxy(*cameraMatrix), InProxy(*distCoeffs),
             OutProxy(*imagePoints), OutProxy(*jacobian), aspectRatio);
-    });
-}
-
-CVAPI(ExceptionStatus) geometry_projectPoints_Mat(
-    cv::Mat *objectPoints,
-    cv::Mat *rvec,
-    cv::Mat *tvec,
-    cv::Mat *cameraMatrix,
-    cv::Mat *distCoeffs,
-    cv::Mat *imagePoints,
-    cv::Mat *jacobian,
-    double aspectRatio)
-{
-    return cvTry([&] {
-        cv::projectPoints(*objectPoints, *rvec, *tvec, *cameraMatrix, *distCoeffs,
-            *imagePoints, *jacobian, aspectRatio);
     });
 }
 
