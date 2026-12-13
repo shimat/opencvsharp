@@ -670,7 +670,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <inheritdoc/>
     public override Mat<TElem> Clone(Rect roi)
     {
-        using var slice = SubMat(roi);
+        using var slice = new Mat<TElem>(this, roi);
         return slice.Clone();
     }
 
