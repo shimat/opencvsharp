@@ -6,6 +6,12 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
+// Version 2 adds negative kinds for fixed-type Mat outputs to both output proxies.
+CVAPI(int) core_OutputArray_proxyAbiVersion()
+{
+    return 2;
+}
+
 CVAPI(ExceptionStatus) core_OutputArray_new_byMat(cv::Mat *mat, cv::_OutputArray **returnValue)
 {
     return cvTry([&] {

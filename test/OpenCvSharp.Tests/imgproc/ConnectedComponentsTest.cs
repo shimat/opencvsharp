@@ -4,6 +4,20 @@ namespace OpenCvSharp.Tests.ImgProc;
 
 public class ConnectedComponentsTest : TestBase
 {
+    [Fact]
+    public void RejectsIncompatibleTypedCentroids()
+    {
+        using var input = new Mat<byte>(2, 3, Scalar.All(1));
+        using var labels = new Mat<int>(1, 1, Scalar.All(42));
+        using var stats = new Mat<int>();
+        using var centroids = new Mat<float>();
+        Assert.Throws<OpenCVException>(() =>
+            Cv2.ConnectedComponentsWithStats(input, labels, stats, centroids));
+        Assert.Equal(MatType.CV_32SC1, labels.Type());
+        Assert.Equal(MatType.CV_32SC1, stats.Type());
+        Assert.Equal(MatType.CV_32FC1, centroids.Type());
+    }
+
     [Theory]
     [InlineData(PixelConnectivity.Connectivity4, ConnectedComponentsAlgorithmsTypes.Default)]
     [InlineData(PixelConnectivity.Connectivity4, ConnectedComponentsAlgorithmsTypes.GRANA)]

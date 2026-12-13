@@ -13,6 +13,24 @@ namespace OpenCvSharp;
 /// </summary>
 public partial class Mat : CvObject
 {
+    // A base reference must preserve the element type required by Mat<T>.
+    internal virtual MatType? ExpectedType => null;
+
+    internal virtual int OutputProxyKind => (int)ArrayProxyKind.Mat;
+
+    private static void CheckOutputType(MatType expected, MatType actual)
+    {
+        if (expected != actual)
+            throw new OpenCvSharpException($"Output requires {expected}, but the operation produces {actual}.");
+    }
+
+    private void CheckDestination(Mat destination, MatType depth)
+    {
+        destination.ThrowIfDisposed();
+        if (destination.ExpectedType is { } expected)
+            CheckOutputType(expected, depth.Value < 0 ? Type() : MatType.MakeType(depth.Depth, Channels()));
+    }
+
     #region Init & Disposal
 
     /// <summary>
@@ -1248,11 +1266,14 @@ public partial class Mat : CvObject
     /// <summary>
     /// Copies the matrix to another one.
     /// </summary>
-    /// <param name="m">Destination matrix. If it does not have a proper size or type before the operation, it is reallocated.</param>
+    /// <param name="m">Destination matrix. A typed Mat must match the source depth and channel count.</param>
     /// <param name="mask">Operation mask. Its non-zero elements indicate which matrix elements need to be copied.</param>
+    /// <exception cref="OpenCvSharpException">The typed destination requires a different element type.</exception>
     public void CopyTo(OutputArray m, InputArray mask = default)
     {
         ThrowIfDisposed();
+        if (m.Source is Mat destination)
+            CheckDestination(destination, -1);
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_copyTo2(Handle, m.Proxy, mask.Proxy));
@@ -1264,13 +1285,14 @@ public partial class Mat : CvObject
     /// <summary>
     /// Copies the matrix to another one.
     /// </summary>
-    /// <param name="m">Destination matrix. If it does not have a proper size or type before the operation, it is reallocated.</param>
+    /// <param name="m">Destination matrix. A typed Mat must match the source depth and channel count.</param>
     /// <param name="mask">Operation mask. Its non-zero elements indicate which matrix elements need to be copied.</param>
+    /// <exception cref="OpenCvSharpException">The typed destination requires a different element type.</exception>
     public void CopyTo(Mat m, InputArray mask = default)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
-        m.ThrowIfDisposed();
+        CheckDestination(m, -1);
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_copyTo_toMat2(Handle, m.CvPtr, mask.Proxy));
@@ -1282,14 +1304,17 @@ public partial class Mat : CvObject
     /// <summary>
     /// Converts an array to another data type with optional scaling.
     /// </summary>
-    /// <param name="m">output matrix; if it does not have a proper size or type before the operation, it is reallocated.</param>
+    /// <param name="m">Output matrix. A typed Mat must match the requested depth and the source channel count.</param>
     /// <param name="rtype">desired output matrix type or, rather, the depth since the number of channels are the same as the input has; 
     /// if rtype is negative, the output matrix will have the same type as the input.</param>
     /// <param name="alpha">optional scale factor.</param>
     /// <param name="beta">optional delta added to the scaled values.</param>
+    /// <exception cref="OpenCvSharpException">The requested output type conflicts with the typed destination.</exception>
     public void ConvertTo(OutputArray m, MatType rtype, double alpha = 1, double beta = 0)
     {
         ThrowIfDisposed();
+        if (m.Source is Mat destination)
+            CheckDestination(destination, rtype);
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_convertTo(Handle, m.Proxy, rtype, alpha, beta));
@@ -1302,13 +1327,14 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="m">Destination array.</param>
     /// <param name="type">Desired destination array depth (or -1 if it should be the same as the source type).</param>
+    /// <exception cref="OpenCvSharpException">The assigned element type conflicts with the typed destination.</exception>
     public void AssignTo(Mat m, MatType? type = null)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
 
-        m.ThrowIfDisposed();
         var depth = type?.Value ?? -1;
+        CheckDestination(m, depth);
         // A borrowed header can alias the destination without carrying its own pin.
         var replacePin = depth < 0 && !ReferenceEquals(this, m) &&
             (Pin is not null || (m.Pin is not null && DataStart != m.DataStart));
@@ -1478,6 +1504,8 @@ public partial class Mat : CvObject
     public void Create(int rows, int cols, MatType type)
     {
         ThrowIfDisposed();
+        if (ExpectedType is { } expected)
+            CheckOutputType(expected, type);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_create1(Handle, rows, cols, type));
     }
@@ -1497,9 +1525,12 @@ public partial class Mat : CvObject
     /// <param name="type">New matrix type.</param>
     public void Create(MatType type, params int[] sizes)
     {
+        ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(sizes);
         if (sizes.Length < 2)
             throw new ArgumentException("sizes.Length < 2");
+        if (ExpectedType is { } expected)
+            CheckOutputType(expected, type);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_create2(Handle, sizes.Length, sizes, type));
     }
@@ -1568,436 +1599,6 @@ public partial class Mat : CvObject
     }
         
     #region PushBack
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(byte value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_uchar(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(sbyte value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_char(Handle, value));
-    }
-
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(ushort value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_ushort(Handle, value));
-    }
-
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(short value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_short(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(int value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_int(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(float value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_float(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(double value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_double(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point2f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point3i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point3i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point3d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point3d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point3f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point3f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Size value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Size(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Size2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Size2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Size2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Size2f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Rect value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Rect(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Rect2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Rect2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Rect2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Rect2f(Handle, value));
-    }
 
     /// <summary>
     /// Adds elements to the bottom of the matrix. (Mat.push_back)
@@ -2008,6 +1609,8 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
         m.ThrowIfDisposed();
+        if (ExpectedType is { } expected)
+            CheckOutputType(expected, m.Type());
         NativeMethods.HandleException(
             NativeMethods.core_Mat_push_back_Mat(Handle, m.CvPtr));
         GC.KeepAlive(m);

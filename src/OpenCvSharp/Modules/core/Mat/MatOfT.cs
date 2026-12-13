@@ -10,10 +10,29 @@ namespace OpenCvSharp;
 /// can be enumerated.
 /// </summary>
 /// <typeparam name="TElem">Element Type</typeparam>
+/// <remarks>
+/// Compatibility depends on OpenCV depth and channel count. For example, Point, Size and Vec2i
+/// all represent CV_32SC2. OutputArray and InputOutputArray request a fixed type, not a fixed size.
+/// Create, AssignTo, CopyTo, ConvertTo and PushBack reject incompatible writes through a Mat
+/// reference, including the first rows appended to an empty typed matrix.
+/// OpenCV may convert values or reject the operation. If a call fails, earlier outputs may have
+/// been modified. Use temporary outputs when the original contents must survive a failure.
+/// </remarks>
 public class Mat<TElem> : Mat, IEnumerable<TElem>
     where TElem : unmanaged
 {
     #region Init & Disposal
+
+    internal sealed override MatType? ExpectedType => GetMatType();
+
+    internal sealed override int OutputProxyKind
+    {
+        get
+        {
+            NativeMethods.EnsureFixedMatOutputSupport();
+            return ~GetMatType().Value;
+        }
+    }
 
     private static MatType GetMatType()
     {
@@ -69,13 +88,32 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     }
 
     /// <summary>
-    /// Initializes by Mat object. The Mat's element type must match <typeparamref name="TElem"/>.
+    /// Creates a shallow header sharing the data of a compatible matrix.
+    /// An empty source can be used to initialize an output of the requested type.
     /// </summary>
     /// <param name="mat">Managed Mat object</param>
     public Mat(Mat mat)
         : base(mat)
     {
-        ThrowIfTypeMismatch();
+        var expected = GetMatType();
+        var actual = Type();
+        if (actual == expected)
+            return;
+        if (!Empty())
+            throw new OpenCvSharpException(
+                $"Mat element type {actual} does not match {typeof(TElem)} ({expected}).");
+
+        // Initialize only our copy. Preserve zero-length axes, even for a 1-D source.
+        var dims = Dims;
+        if (dims == 0)
+        {
+            Create(0, 0, expected);
+            return;
+        }
+        var sizes = new int[dims];
+        for (var d = 0; d < dims; d++)
+            sizes[d] = Size(d);
+        NativeMethods.HandleException(NativeMethods.core_Mat_create2(Handle, dims, sizes, expected));
     }
 
     /// <summary>
@@ -505,9 +543,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     {
         ThrowIfDisposed();
         var dims = Dims;
-        if (dims <= 0)
-            yield break;
-
         var indexer = new Indexer(this);
         if (dims == 2)
         {
@@ -524,6 +559,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         }
 
         // General n-dimensional traversal in row-major order (last dimension varies fastest).
+        // A rank-zero scalar has one element at the empty index tuple.
         var sizes = new int[dims];
         for (var d = 0; d < dims; d++)
             sizes[d] = Size(d);

@@ -401,7 +401,7 @@ public readonly ref struct OutputArray
     {
         ArgumentNullException.ThrowIfNull(mat);
         mat.ThrowIfDisposed();
-        return new OutputArray(mat, new OutputArrayProxy { Handle = mat.CvPtr, Kind = (int)ArrayProxyKind.Mat });
+        return new OutputArray(mat, new OutputArrayProxy { Handle = mat.CvPtr, Kind = mat.OutputProxyKind });
     }
 
     /// <summary>Wraps a <see cref="UMat"/> output (no allocation).</summary>
@@ -439,7 +439,7 @@ public readonly ref struct InputOutputArray
     {
         ArgumentNullException.ThrowIfNull(mat);
         mat.ThrowIfDisposed();
-        return new InputOutputArray(mat, new InputOutputArrayProxy { Handle = mat.CvPtr, Kind = (int)ArrayProxyKind.Mat });
+        return new InputOutputArray(mat, new InputOutputArrayProxy { Handle = mat.CvPtr, Kind = mat.OutputProxyKind });
     }
 
     /// <summary>Wraps a <see cref="UMat"/> in/out target (no allocation).</summary>

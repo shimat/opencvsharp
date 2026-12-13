@@ -39,19 +39,9 @@ static partial class NativeMethods
         in OutputArrayProxy mtxQ, in OutputArrayProxy qx, in OutputArrayProxy qy, in OutputArrayProxy qz, out Vec3d outVal);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus geometry_RQDecomp3x3_Mat(
-        IntPtr src, IntPtr mtxR, IntPtr mtxQ,
-        IntPtr qx, IntPtr qy, IntPtr qz, out Vec3d outVal);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus geometry_decomposeProjectionMatrix_InputArray(
         in InputArrayProxy projMatrix, in OutputArrayProxy cameraMatrix, in OutputArrayProxy rotMatrix, in OutputArrayProxy transVect, 
         in OutputArrayProxy rotMatrixX, in OutputArrayProxy rotMatrixY, in OutputArrayProxy rotMatrixZ, in OutputArrayProxy eulerAngles);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus geometry_decomposeProjectionMatrix_Mat(
-        IntPtr projMatrix, IntPtr cameraMatrix, IntPtr rotMatrix, IntPtr transVect, 
-        IntPtr rotMatrixX, IntPtr rotMatrixY, IntPtr rotMatrixZ, IntPtr eulerAngles);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus geometry_matMulDeriv(
@@ -64,20 +54,9 @@ static partial class NativeMethods
         in OutputArrayProxy dt3dr1, in OutputArrayProxy dt3dt1, in OutputArrayProxy dt3dr2, in OutputArrayProxy dt3dt2);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus geometry_composeRT_Mat(
-        IntPtr rvec1, IntPtr tvec1, IntPtr rvec2, IntPtr tvec2, IntPtr rvec3, IntPtr tvec3,
-        IntPtr dr3dr1, IntPtr dr3dt1, IntPtr dr3dr2, IntPtr dr3dt2,
-        IntPtr dt3dr1, IntPtr dt3dt1, IntPtr dt3dr2, IntPtr dt3dt2);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus geometry_projectPoints_InputArray(
         in InputArrayProxy objectPoints, in InputArrayProxy rvec, in InputArrayProxy tvec, in InputArrayProxy cameraMatrix, in InputArrayProxy distCoeffs,
         in OutputArrayProxy imagePoints, in OutputArrayProxy jacobian, double aspectRatio);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus geometry_projectPoints_Mat(
-        IntPtr objectPoints, IntPtr rvec, IntPtr tvec, IntPtr cameraMatrix, IntPtr distCoeffs,
-        IntPtr imagePoints, IntPtr jacobian, double aspectRatio);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus geometry_solvePnP_InputArray(
