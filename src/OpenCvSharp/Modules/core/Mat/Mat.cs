@@ -2635,13 +2635,8 @@ public partial class Mat : CvObject
             throw new ArgumentException($"Type argument {typeof(T)} is not supported");
 
         var actual = Type();
-        // Preserve the historical signed/unsigned bit copies for 8- and 16-bit arrays.
-        var compatible = ((typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte)) &&
-                          (actual == MatType.CV_8UC1 || actual == MatType.CV_8SC1)) ||
-                         ((typeof(T) == typeof(short) || typeof(T) == typeof(ushort)) &&
-                          (actual == MatType.CV_16UC1 || actual == MatType.CV_16SC1));
-        if ((actual != expected && !compatible) || sizeof(T) != ElemSize())
-            throw new OpenCvSharpException("Mat data type is not compatible: " + actual);
+        if (actual != expected || sizeof(T) != ElemSize())
+            throw new OpenCvSharpException($"Array element type {typeof(T)} ({expected}) is incompatible with Mat type {actual}.");
     }
 
     private void RequireRectangularShape()
@@ -2694,7 +2689,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
@@ -2721,7 +2717,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
@@ -2760,7 +2757,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     public bool SetArray<T>(T[] data)
         where T : unmanaged
@@ -2774,7 +2772,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     public bool SetRectangularArray<T>(T[,] data)
         where T : unmanaged

@@ -57,6 +57,21 @@ This is transparent at the overwhelming majority of call sites — `Cv2.Foo(mat,
   output.GetArray(out byte[] outputArr);
   ```
 
+### Mat array copies require matching signedness
+
+`GetArray`, `SetArray`, `GetRectangularArray` and `SetRectangularArray` now throw `OpenCvSharpException` before copying if the array and matrix differ in signedness. OpenCvSharp4 allowed bitwise copies between `byte` and `sbyte`, and between `short` and `ushort`, for single-channel matrices. Use the matching type for ordinary copies and `ConvertTo` for numeric conversion.
+
+```csharp
+using var image = new Mat(1, 1, MatType.CV_16UC1, Scalar.All(65535));
+image.GetArray(out ushort[] pixels); // 65535
+using var converted = new Mat();
+image.ConvertTo(converted, MatType.CV_16SC1);
+converted.GetArray(out short[] values); // 32767 (saturated)
+short bits = image.AsSpan<short>()[0]; // -1 (same bits)
+```
+
+For intentional bit reinterpretation, use `AsSpan<short>()` on continuous data or `AsRows<short>()[y]` for a row of a non-contiguous 2D ROI. Keep the matrix alive and its storage unchanged while using these views.
+
 ### `Mat` arithmetic (`MatExpr`) is now a lazy, leak-free tree — no more `ResourcesTracker`
 
 OpenCvSharp4's `Mat` arithmetic operators (`+`, `-`, `*`, `/`, `T()`, `Inv()`, ...) eagerly built a disposable `MatExpr` wrapping a native `cv::MatExpr` at *every* operator call. A chained expression like `255 - mat * 0.8` therefore produced multiple untracked native intermediates that a single `using` couldn't reach, so OpenCvSharp4 shipped a dedicated `ResourcesTracker` helper purely to track and dispose them:

@@ -220,6 +220,34 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void ArrayConversionsRequireMatchingSignedness()
+    {
+        Check<byte, sbyte>(byte.MinValue, byte.MaxValue);
+        Check<sbyte, byte>(sbyte.MinValue, sbyte.MaxValue);
+        Check<ushort, short>(ushort.MinValue, ushort.MaxValue);
+        Check<short, ushort>(short.MinValue, short.MaxValue);
+
+        static void Check<T, TOther>(T min, T max)
+            where T : unmanaged
+            where TOther : unmanaged
+        {
+            using var mat = new Mat<T>(1, 2);
+            T[] values = [min, max];
+            Assert.True(mat.SetArray(values));
+            Assert.Throws<OpenCvSharpException>(() => mat.GetArray(out TOther[] _));
+            Assert.Throws<OpenCvSharpException>(() => mat.SetArray(new TOther[2]));
+            Assert.Equal(values, mat.ToArray());
+
+            Assert.True(mat.SetRectangularArray(new T[,] { { max, min } }));
+            Assert.Throws<OpenCvSharpException>(() => mat.GetRectangularArray(out TOther[,] _));
+            Assert.Throws<OpenCvSharpException>(() => mat.SetRectangularArray(new TOther[1, 2]));
+            var result = mat.ToRectangularArray();
+            Assert.Equal(max, result[0, 0]);
+            Assert.Equal(min, result[0, 1]);
+        }
+    }
+
+    [Fact]
     public void ArrayConversionsUseElementTypesAndPreserveEmptyAxes()
     {
         using var vector = Mat<uint>.WrapPixelData([2], new uint[] { 1, uint.MaxValue });
