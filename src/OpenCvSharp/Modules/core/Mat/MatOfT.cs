@@ -14,7 +14,7 @@ namespace OpenCvSharp;
 /// Compatibility depends on OpenCV depth and channel count. For example, Point, Size and Vec2i
 /// all represent CV_32SC2. OutputArray and InputOutputArray request a fixed type, not a fixed size.
 /// Create, AssignTo, CopyTo, ConvertTo and PushBack reject incompatible writes through a Mat
-/// reference, including the first element appended to an empty typed matrix.
+/// reference, including the first rows appended to an empty typed matrix.
 /// OpenCV may convert values or reject the operation. If a call fails, earlier outputs may have
 /// been modified. Use temporary outputs when the original contents must survive a failure.
 /// </remarks>
@@ -25,22 +25,14 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
 
     internal sealed override MatType? ExpectedType => GetMatType();
 
-    // Resolve the native encoding only on the first typed output for each element type.
-    // Older libraries would silently treat an unknown proxy kind as noArray().
-    private static readonly Lazy<int> FixedOutputKind = new(() =>
+    internal sealed override int OutputProxyKind
     {
-        try
+        get
         {
-            return NativeMethods.core_OutputArray_fixedMatKind(GetMatType().Value);
+            NativeMethods.EnsureFixedMatOutputSupport();
+            return ~GetMatType().Value;
         }
-        catch (EntryPointNotFoundException ex)
-        {
-            throw new NotSupportedException(
-                "Typed Mat outputs require an OpenCvSharpExtern build matching the managed library.", ex);
-        }
-    });
-
-    internal sealed override int OutputProxyKind => FixedOutputKind.Value;
+    }
 
     private static MatType GetMatType()
     {

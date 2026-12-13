@@ -6,11 +6,10 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
-// The managed wrapper caches this value per element type. A missing entry point
-// identifies runtimes that cannot decode fixed-type output proxies.
-CVAPI(int) core_OutputArray_fixedMatKind(int type)
+// Version 2 adds negative kinds for fixed-type Mat outputs to both output proxies.
+CVAPI(int) core_OutputArray_proxyAbiVersion()
 {
-    return ~type;
+    return 2;
 }
 
 CVAPI(ExceptionStatus) core_OutputArray_new_byMat(cv::Mat *mat, cv::_OutputArray **returnValue)
