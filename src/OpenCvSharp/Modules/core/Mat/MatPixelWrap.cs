@@ -64,9 +64,8 @@ public partial class Mat
 
     private static long WrapStorageBytes(int[] sizes, MatType type, nint[]? steps)
     {
-        var (logicalBytes, storageBytes) = ValidatePixelLayout(sizes, type, steps);
-        if (logicalBytes == 0)
-            return 0;
+        // An explicit outer stride can require storage even when an inner axis is empty.
+        var storageBytes = ValidatePixelLayout(sizes, type, steps).StorageBytes;
 
         // Mat::getUMat can pass the full padded layout to the allocator.
         // Every plane must contain all its rows, including the final row's padding.
@@ -74,7 +73,7 @@ public partial class Mat
         {
             for (var i = 1; i < steps.Length; i++)
             {
-                if (steps[i - 1] / sizes[i] < steps[i])
+                if (sizes[i] > 0 && steps[i - 1] / sizes[i] < steps[i])
                     throw new ArgumentException("Each outer step must cover the full inner strides.", nameof(steps));
             }
         }

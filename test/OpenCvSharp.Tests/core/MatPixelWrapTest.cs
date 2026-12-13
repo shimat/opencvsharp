@@ -68,6 +68,36 @@ public class MatPixelWrapTest
     }
 
     [Fact]
+    public void EmptyRowsStillRequireTheExplicitStride()
+    {
+        Assert.Throws<ArgumentException>(() => Mat.WrapPixelData(2, 0, MatType.CV_8UC1, Array.Empty<byte>(), step: 4));
+        Assert.Throws<ArgumentException>(() => Mat<byte>.WrapPixelData(2, 0, new byte[7], step: 4));
+        using var full = Mat<byte>.WrapPixelData(2, 0, new byte[8], step: 4);
+        Assert.Equal(0, full.Total());
+        Assert.Equal(4, full.Step());
+    }
+
+    [Fact]
+    public void EmptyInnerAxisStillRequiresFullOuterStorage()
+    {
+        int[] shape = [2, 0, 3];
+        Assert.Throws<ArgumentException>(() => Mat<byte>.WrapPixelData(shape, Array.Empty<byte>(), [4, 4]));
+        Assert.Throws<ArgumentException>(() => Mat<byte>.WrapPixelData(shape, new byte[7], [4, 4]));
+        using var full = Mat.WrapPixelData(shape, MatType.CV_8UC1, new byte[8], [4, 4]);
+        Assert.Equal(0, full.Total());
+        Assert.Equal(4, full.Step());
+    }
+
+    [Fact]
+    public void EmptyOuterAxisNeedsNoStorageButStillValidatesInnerStrides()
+    {
+        int[] shape = [0, 2, 3];
+        using var empty = Mat<byte>.WrapPixelData(shape, Array.Empty<byte>(), [8, 4]);
+        Assert.Equal(0, empty.Total());
+        Assert.Throws<ArgumentException>(() => Mat<byte>.WrapPixelData(shape, Array.Empty<byte>(), [7, 4]));
+    }
+
+    [Fact]
     public void OnlyWrapRequiresFullTrailingPadding()
     {
         var data = new byte[7];
