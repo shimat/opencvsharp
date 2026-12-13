@@ -14,7 +14,7 @@ public class RowAtAnalyzerTests
         {
             public class Mat
             {
-                public Mat Row(int y) => this;
+                public virtual Mat Row(int y) => this;
                 public ref T At<T>(int i0) where T : unmanaged => throw null!;
                 public ref T At<T>(int i0, int i1) where T : unmanaged => throw null!;
             }
@@ -44,6 +44,27 @@ public class RowAtAnalyzerTests
         }
         """,
         DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(0));
+
+    [Fact]
+    public Task WrappedAndOverriddenRowCalls_ReportWarning() => Verify(
+        """
+        class Typed : OpenCvSharp.Mat
+        {
+            public override OpenCvSharp.Mat Row(int y) => this;
+            void M(OpenCvSharp.Mat mat)
+            {
+                _ = {|#0:(mat.Row(0)).At<int>(3)|};
+                _ = {|#1:((OpenCvSharp.Mat)mat.Row(0)).At<int>(3)|};
+                _ = {|#2:this.Row(0).At<int>(3)|};
+                var row = (mat.Row(0));
+                _ = {|#3:(row).At<int>(3)|};
+            }
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(0),
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(1),
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(2),
+        DiagnosticResult.CompilerWarning(RowAtAnalyzer.DiagnosticId).WithLocation(3));
 
     [Fact]
     public Task LocalVariable_ReportsWarning() => Verify(

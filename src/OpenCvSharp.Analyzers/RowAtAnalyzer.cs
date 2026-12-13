@@ -55,13 +55,9 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
     {
         var atInvocation = (InvocationExpressionSyntax)context.Node;
 
-        if (!IsMatAtIntCall(atInvocation, context.SemanticModel))
+        var receiver = GetAtReceiver(atInvocation, context.SemanticModel);
+        if (receiver is null)
             return;
-
-        if (atInvocation.Expression is not MemberAccessExpressionSyntax memberAccess)
-            return;
-
-        var receiver = memberAccess.Expression;
 
         // Case 1: direct chain — mat.Row(i).At<T>(c)
         if (IsMatRowCall(receiver, context.SemanticModel))
@@ -79,22 +75,41 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    /// <summary>
-    /// Returns true when <paramref name="expr"/> is a call to <c>OpenCvSharp.Mat.At&lt;T&gt;(int)</c>.
-    /// </summary>
-    private static bool IsMatAtIntCall(InvocationExpressionSyntax expr, SemanticModel model)
+    // OCVS004 defers to OCVS001 only when this exact chain is recognized.
+    internal static bool IsDirectRowAtCall(InvocationExpressionSyntax expr, SemanticModel model)
+        => GetAtReceiver(expr, model) is { } receiver && IsMatRowCall(receiver, model);
+
+    private static ExpressionSyntax? GetAtReceiver(InvocationExpressionSyntax expr, SemanticModel model)
     {
-        if (expr.Expression is not MemberAccessExpressionSyntax ma)
-            return false;
-        if (ma.Name.Identifier.ValueText != "At")
-            return false;
-        if (expr.ArgumentList.Arguments.Count != 1)
-            return false;
+        if (expr.Expression is not MemberAccessExpressionSyntax ma ||
+            ma.Name.Identifier.ValueText != "At" || expr.ArgumentList.Arguments.Count != 1)
+            return null;
 
         var sym = model.GetSymbolInfo(expr).Symbol as IMethodSymbol;
-        return sym is { Parameters.Length: 1 } &&
-               sym.ContainingType?.ToDisplayString() == "OpenCvSharp.Mat" &&
-               sym.Parameters[0].Type.SpecialType == SpecialType.System_Int32;
+        if (sym is not { Parameters.Length: 1 } ||
+            sym.ContainingType?.ToDisplayString() != "OpenCvSharp.Mat" ||
+            sym.Parameters[0].Type.SpecialType != SpecialType.System_Int32)
+            return null;
+
+        return Unwrap(ma.Expression);
+    }
+
+    private static ExpressionSyntax Unwrap(ExpressionSyntax expr)
+    {
+        while (true)
+        {
+            switch (expr)
+            {
+                case ParenthesizedExpressionSyntax parentheses:
+                    expr = parentheses.Expression;
+                    break;
+                case CastExpressionSyntax cast:
+                    expr = cast.Expression;
+                    break;
+                default:
+                    return expr;
+            }
+        }
     }
 
     /// <summary>
@@ -110,6 +125,8 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
             return false;
 
         var sym = model.GetSymbolInfo(inv).Symbol as IMethodSymbol;
+        while (sym?.OverriddenMethod is { } overridden)
+            sym = overridden;
         return sym?.ContainingType?.ToDisplayString() == "OpenCvSharp.Mat";
     }
 
@@ -123,6 +140,6 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
         if (syntaxRef?.GetSyntax() is not VariableDeclaratorSyntax { Initializer.Value: { } initializer })
             return false;
 
-        return IsMatRowCall(initializer, model);
+        return IsMatRowCall(Unwrap(initializer), model);
     }
 }

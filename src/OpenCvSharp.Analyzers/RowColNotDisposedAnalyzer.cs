@@ -88,12 +88,9 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         if (parent is UsingStatementSyntax)
             return true;
 
-        // mat.Row(i).At<T>(col) — OCVS001 already flags this exact pattern; skip here
-        // to avoid a double warning. Only At<T> is exempted; other chains like .Clone()
-        // still leak the submatrix and should be reported.
-        if (parent is MemberAccessExpressionSyntax chainedMa
-            && chainedMa.Parent is InvocationExpressionSyntax
-            && chainedMa.Name.Identifier.Text == "At")
+        // Other views and other At overloads still need an ownership diagnostic.
+        if (parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax chained } &&
+            RowAtAnalyzer.IsDirectRowAtCall(chained, context.SemanticModel))
             return true;
 
         // Passed as argument — caller is responsible

@@ -17,6 +17,7 @@ public class RowColNotDisposedAnalyzerTests
                 public Mat RowRange(int start, int end) => this;
                 public Mat ColRange(int start, int end) => this;
                 public T At<T>(int i0) where T : struct => default;
+                public T At<T>(int i0, int i1) where T : struct => default;
                 public Mat Clone() => new Mat();
                 public void Dispose() { }
             }
@@ -122,9 +123,29 @@ public class RowColNotDisposedAnalyzerTests
             void M(OpenCvSharp.Mat mat)
             {
                 int v = mat.Row(0).At<int>(3);
+                _ = (mat.Row(0)).At<int>(3);
+                _ = ((OpenCvSharp.Mat)mat.Row(0)).At<int>(3);
+                using var row = (mat.Row(0));
             }
         }
         """);
+
+    [Fact]
+    public Task AtChainsOutsideRowAtRule_ReportUndisposedView() => Verify(
+        """
+        class Test
+        {
+            void M(OpenCvSharp.Mat mat)
+            {
+                _ = {|#0:mat.Col(0)|}.At<int>(3);
+                _ = {|#1:mat.Row(0)|}.At<int>(0, 3);
+            }
+        }
+        """,
+        DiagnosticResult.CompilerWarning(RowColNotDisposedAnalyzer.DiagnosticId)
+            .WithLocation(0).WithArguments("Col"),
+        DiagnosticResult.CompilerWarning(RowColNotDisposedAnalyzer.DiagnosticId)
+            .WithLocation(1).WithArguments("Row"));
 
     [Fact]
     public Task ChainedCloneCall_ReportsWarning() => Verify(
