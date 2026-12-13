@@ -57,6 +57,18 @@ This is transparent at the overwhelming majority of call sites — `Cv2.Foo(mat,
   output.GetArray(out byte[] outputArr);
   ```
 
+### Encoded images and raw matrix bytes
+
+Replace `image.ToBytes(...)` with `image.ImEncode(...)` and `Mat.FromImageData(...)` with `Mat.ImDecode(...)`. The old names remain as obsolete aliases. The restored `Mat.ImEncode` accepts an optional `ImageEncodingParam[]` and defaults to PNG.
+
+```csharp
+byte[] png = image.ImEncode();
+using var decoded = Mat.ImDecode(png, ImreadModes.Unchanged);
+byte[] pixels = decoded.ToRawBytes();
+```
+
+`ToRawBytes()` copies the original bits of any matrix, including signed elements, in native byte order. It omits padding and metadata. Use it when you need a packed byte buffer, including for non-contiguous regions.
+
 ### Mat array copies require matching signedness
 
 `GetArray`, `SetArray`, `GetRectangularArray` and `SetRectangularArray` now throw `OpenCvSharpException` before copying if the array and matrix differ in signedness. OpenCvSharp4 allowed bitwise copies between `byte` and `sbyte`, and between `short` and `ushort`, for single-channel matrices. Use the matching type for ordinary copies and `ConvertTo` for numeric conversion.

@@ -548,7 +548,8 @@ public partial class Mat : CvObject
     /// <param name="imageBytes"></param>
     /// <param name="mode"></param>
     /// <returns></returns>
-    public static Mat FromImageData(byte[] imageBytes, ImreadModes mode = ImreadModes.Color) 
+    [Obsolete("Use Mat.ImDecode() instead.")]
+    public static Mat FromImageData(byte[] imageBytes, ImreadModes mode = ImreadModes.Color)
         => ImDecode(imageBytes, mode);
 
     /// <summary>
@@ -557,8 +558,9 @@ public partial class Mat : CvObject
     /// <param name="span">The input slice of bytes.</param>
     /// <param name="mode">The same flags as in imread</param>
     /// <returns></returns>
-    public static Mat FromImageData(ReadOnlySpan<byte> span, ImreadModes mode = ImreadModes.Color) 
-        => Cv2.ImDecode(span, mode);
+    [Obsolete("Use Mat.ImDecode() instead.")]
+    public static Mat FromImageData(ReadOnlySpan<byte> span, ImreadModes mode = ImreadModes.Color)
+        => ImDecode(span, mode);
 
     #endregion
 
@@ -2654,7 +2656,8 @@ public partial class Mat : CvObject
         {
             if (IsContinuous())
             {
-                var bytes = checked(Total() * sizeof(T));
+                // Reads allocate an exact buffer (pixels or raw bytes). Writes may supply extra elements.
+                var bytes = checked((write ? Total() : data.LongLength) * sizeof(T));
                 var pixels = DataPointer;
                 Buffer.MemoryCopy(write ? buffer : pixels, write ? pixels : buffer, bytes, bytes);
                 GC.KeepAlive(this);
@@ -2801,15 +2804,34 @@ public partial class Mat : CvObject
     #region To*
 
     /// <summary>
-    /// Encodes an image into a memory buffer.
+    /// Encodes the image as a file in memory. For unencoded pixels, use <see cref="ToRawBytes"/>.
     /// </summary>
-    /// <param name="ext">Encodes an image into a memory buffer.</param>
+    /// <param name="ext">File extension selecting the encoder. Defaults to PNG.</param>
     /// <param name="prms">Format-specific parameters.</param>
-    /// <returns></returns>
-    public byte[] ToBytes(string ext = ".png", ImageEncodingParam[]? prms = null)
+    public byte[] ImEncode(string ext = ".png", ImageEncodingParam[]? prms = null)
     {
         Cv2.ImEncode(ext, this, out var buf, prms);
         return buf;
+    }
+
+    /// <inheritdoc cref="ImEncode"/>
+    [Obsolete("Use ImEncode() for encoded images or ToRawBytes() for unencoded pixels.")]
+    public byte[] ToBytes(string ext = ".png", ImageEncodingParam[]? prms = null)
+        => ImEncode(ext, prms);
+
+    /// <summary>
+    /// Copies the matrix elements into a packed byte array in row-major order, skipping padding.
+    /// Preserves channel order and native byte order. The result contains no shape or type metadata.
+    /// For an encoded image file, use <see cref="ImEncode"/>.
+    /// </summary>
+    public byte[] ToRawBytes()
+    {
+        if (Empty())
+            return [];
+
+        var data = new byte[checked(Total() * ElemSize())];
+        CopyFlatArray(data, write: false);
+        return data;
     }
 
     /// <summary>
@@ -2820,7 +2842,7 @@ public partial class Mat : CvObject
     /// <returns></returns>
     public MemoryStream ToMemoryStream(string ext = ".png", ImageEncodingParam[]? prms = null)
     {
-        var bytes = ToBytes(ext, prms);
+        var bytes = ImEncode(ext, prms);
         return new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
     }
 
