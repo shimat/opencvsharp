@@ -669,16 +669,17 @@ public class MatTest : TestBase
         Mat dst = floats;
         using var integers = new Mat<int>(1, 1, Scalar.All(7));
 
-        Assert.Throws<OpenCvSharpException>(() => dst.PushBack(1));
         Assert.Throws<OpenCvSharpException>(() => dst.PushBack(integers));
         Assert.True(dst.Empty());
         Assert.Equal(MatType.CV_32FC1, dst.Type());
 
-        dst.PushBack(1f);
-        Assert.Throws<OpenCvSharpException>(() => dst.PushBack(2));
+        using var row = new Mat<float>(1, 1, Scalar.All(1));
+        dst.PushBack(row);
+        Assert.Throws<OpenCvSharpException>(() => dst.PushBack(integers));
         Assert.Equal(1f, floats[0, 0]);
         dst.PopBack(1);
-        dst.PushBack(3f);
+        row[0, 0] = 3;
+        dst.PushBack(row);
         Assert.Equal(3f, floats[0, 0]);
     }
 
@@ -686,7 +687,8 @@ public class MatTest : TestBase
     public void PushBackAcceptsEquivalentPixelTypes()
     {
         using var points = new Mat<Point>();
-        points.PushBack(new Size(3, 4));
+        using var sizes = new Mat<Size>(1, 1, new Scalar(3, 4));
+        points.PushBack(sizes);
         using var vectors = new Mat<Vec2i>(1, 1, new Scalar(5, 6));
         points.PushBack(vectors);
         Assert.Equal(new Point(3, 4), points[0, 0]);
@@ -699,7 +701,7 @@ public class MatTest : TestBase
         using var parent = new Mat<float>(3, 4, Scalar.All(42));
         using var roi = parent.SubMat(new Rect(1, 1, 2, 2));
         parent.Release();
-        Assert.Throws<ObjectDisposedException>(() => parent.PushBack(1f));
+        Assert.Throws<ObjectDisposedException>(() => parent.PushBack(roi));
         Assert.Throws<OpenCvSharpException>(() => roi.Create(1, 1, MatType.CV_32SC1));
         Assert.Equal(42f, roi[1, 1]);
     }
@@ -708,9 +710,10 @@ public class MatTest : TestBase
     public void PushBack()
     {
         using var m = new Mat<double>();
-        m.PushBack(1.2);
-        m.PushBack(3.4);
-        m.PushBack(5.6);
+        using var first = Mat.FromArray(1.2, 3.4);
+        using var last = Mat.FromArray(5.6);
+        m.PushBack(first);
+        m.PushBack(last);
 
         Assert.Equal(1.2, m.Get<double>(0), 6);
         Assert.Equal(3.4, m.Get<double>(1), 6);
