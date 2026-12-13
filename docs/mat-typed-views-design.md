@@ -2,9 +2,17 @@
 
 **Status** - Design exploration for [#2254](https://github.com/shimat/opencvsharp/issues/2254). Resume after the current NuGet release. No API change or deprecation has been approved. This document does not block the release.
 
-## Recommendation to test
+## Agreed direction for the next design cycle
 
-Keep `Mat` as the main OpenCV interchange type. Prototype checked typed access (C) and a retained typed header (B). Keep `Mat<T>` available during evaluation. Decide independently whether to retain its name, its inheritance from `Mat`, and its ability to act as an OpenCV output. In particular, a stack-only view cannot replace the existing public `Mat<Point>[]` return type.
+Keep `Mat` as the default for OpenCV calls. Favor retaining `Mat<T>` for typed signatures and results, consistent with C++ `cv::Mat_<T>`. Revisit whether it should inherit from `Mat`. Prioritize a lightweight, checked `MatView<T>` for temporary pixel access. The view name and lifetime rules are provisional.
+
+| Role | Preferred use | What the prototype must establish |
+| --- | --- | --- |
+| `Mat` | Default storage and interchange type, including outputs that may change type | Preserve familiar C++ call patterns and explicit conversion semantics |
+| `Mat<T>` | Durable typed parameters, fields and results such as `Mat<Point>[]` | Compare hardened inheritance (A) with an independent header through composition (B). Test typed outputs separately. |
+| `MatView<T>` | Short-lived typed access to pixels, including non-contiguous rows | Prototype checked borrowing (C), measure overhead and specify what happens when the owner changes or is disposed. |
+
+Start with C for access and B for durable typed matrices. Compare A on the same examples before deciding the inheritance question. A stack-only view cannot replace a returned array of typed matrices. Removing `Mat<T>` would require a separate proposal with consumer evidence and a migration path.
 
 Judge each option by how easily an OpenCV C++ example ports to C#, including the meaning of output arguments, shallow copies, and reshape operations. Record differences that callers would have to learn. Do not use upstream frequency alone to decide removal.
 
@@ -78,7 +86,7 @@ SetFirst(gray.AsView<byte>());
 static void SetFirst(MatView<byte> pixels) => pixels[0, 0] = 255;
 
 // A separate header for storing a typed result or returning an ROI.
-using var retained = gray.Retain<byte>();
+using Mat<byte> retained = gray.Retain<byte>();
 ```
 
 - **Borrowed access.** Prototype a scoped `MatView<T>` for synchronous loops. Reuse [MatRowAccessor](../src/OpenCvSharp/Modules/core/Mat/MatRowAccessor.cs) where layout permits. Require the owner to stay alive and unchanged during the borrow. Compare a scoped callback with explicit borrow rules. A callback alone cannot stop mutation via another reference. If invalidation cannot be detected or prevented at an acceptable cost, prefer a retained header for the safe API. Document the lifetime of any row span or returned reference.
@@ -100,10 +108,10 @@ using var retained = gray.Retain<byte>();
 - Package, tag, submodule SHA and linked prototype commits
 - C++ translations and downstream source and binary impact
 - Selected lifetime and output rules, including failure behavior
-- Fate of the Mat<T> name, inheritance, typed factories and return types
+- Choice of inheritance or composition for `Mat<T>`, typed factories and return types
 - Measurements, rejected alternatives, deprecations, analyzer scope and migration examples
 
-Retain a typed owning or retained abstraction if durable typed signatures prove valuable. Prefer A if enforcing the same safety contract through the current hierarchy is feasible at lower compatibility cost. Consider removal only after demonstrating replacements for real consumers. A migration must preserve sharing, disposal, evaluation count and overload selection. Skip automatic fixes when equivalence cannot be established.
+Keep the existing hierarchy if it can enforce the same safety contract at lower compatibility cost. Otherwise document how composition would preserve the typed use cases. A migration must preserve sharing, disposal, evaluation count and overload selection. Skip automatic fixes when equivalence cannot be established.
 
 ## Appendix - Reproduce the survey
 
