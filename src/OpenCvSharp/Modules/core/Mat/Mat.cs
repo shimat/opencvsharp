@@ -2523,8 +2523,32 @@ public partial class Mat : CvObject
     /// Keep the matrix alive and its storage unchanged while using the reference.
     /// For pixel loops, use <see cref="AsView{T}"/> and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
-    public ref T At<T>(int i0, int i1) where T : unmanaged
-        => ref AtPixel<T>(GetViewLayout(), i0, i1);
+    public unsafe ref T At<T>(int i0, int i1) where T : unmanaged
+    {
+        ThrowIfDisposed();
+        if (!useManagedAt && Mat<T>.ElementType is { } expected)
+        {
+            try
+            {
+                var address = NativeMethods.core_Mat_tryAt2d(Handle, i0, i1, expected, sizeof(T));
+                if (address != 0)
+                {
+                    ref var pixel = ref Unsafe.AsRef<T>((void*)address);
+                    GC.KeepAlive(this);
+                    return ref pixel;
+                }
+            }
+            catch (EntryPointNotFoundException)
+            {
+                useManagedAt = true;
+            }
+        }
+
+        // Preserve the same exceptions for invalid calls and support older runtimes.
+        return ref AtPixel<T>(GetViewLayout(), i0, i1);
+    }
+
+    private static volatile bool useManagedAt;
 
     /// <summary>Returns a pixel reference at the specified coordinates of a 3D matrix.</summary>
     public ref T At<T>(int i0, int i1, int i2) where T : unmanaged

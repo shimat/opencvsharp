@@ -5,6 +5,25 @@ namespace OpenCvSharp.Tests.Core;
 public class MatAtTest
 {
     [Fact]
+    public void TwoCoordinatesCheckTypeAndBoundsBeforeWriting()
+    {
+        using var image = new Mat(2, 5, MatType.CV_8UC1, Scalar.All(7));
+        using var roi = image.ColRange(1, 4);
+        Assert.Throws<OpenCvSharpException>(() => roi.At<sbyte>(0, 0) = -1);
+        Assert.Throws<OpenCvSharpException>(() => roi.At<Vec3b>(0, 0) = default);
+        Assert.Throws<ArgumentOutOfRangeException>(() => roi.At<byte>(1, -1) = 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => roi.At<byte>(0, 3) = 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => roi.At<byte>(int.MinValue, 1) = 0);
+        Assert.Throws<ArgumentOutOfRangeException>(() => roi.At<byte>(1, int.MaxValue) = 0);
+        Assert.All(image.ToRawBytes(), value => Assert.Equal(7, value));
+
+        roi.At<byte>(1, 2) = 42;
+        Assert.Equal(42, image.At<byte>([1, 3]));
+        roi.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => roi.At<byte>(0, 0));
+    }
+
+    [Fact]
     public void SingleIndexAcceptsOnlyVectorsAndColumns()
     {
         byte[] data = [1, 2, 3, 4, 5, 6];

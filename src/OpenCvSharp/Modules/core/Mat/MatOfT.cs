@@ -40,7 +40,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
 
     // Cache the mapping per closed type. Throw on use so an unsupported T does not
     // surface as a TypeInitializationException.
-    private static readonly MatType? ElementType =
+    internal static readonly MatType? ElementType =
         TypeMap.TryGetValue(typeof(TElem), out var type) ? type : null;
 
     internal static MatType GetMatType() =>
