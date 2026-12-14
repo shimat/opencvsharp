@@ -95,10 +95,90 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void AsTypedSharesStridedPixelsAcrossEquivalentLayouts()
+    {
+        using var source = new Mat<Point>(2, 4, Scalar.All(0));
+        using var roi = source.ColRange(1, 3);
+        using var vectors = roi.AsTyped<Vec2i>();
+        Assert.NotEqual(roi.CvPtr, vectors.CvPtr);
+        Assert.Equal(roi.Data, vectors.Data);
+        Assert.Equal(roi.Step(), vectors.Step());
+        vectors[1, 0] = new Vec2i(3, 4);
+        Assert.Equal(new Point(3, 4), source[1, 1]);
+        source[0, 2] = new Point(5, 6);
+        Assert.Equal(new Vec2i(5, 6), vectors[0, 1]);
+    }
+
+    [Fact]
+    public void AsTypedRetainsOriginalStorageAcrossReallocationAndDisposal()
+    {
+        using var source = new Mat<byte>(2, 3, Scalar.All(7));
+        using var retained = source.AsTyped<byte>();
+        Assert.NotSame(source, retained);
+        source.Create(4, 5, MatType.CV_8UC1);
+        source.Dispose();
+        Assert.Equal(new Size(3, 2), retained.Size());
+        Assert.Equal((byte)7, retained[1, 2]);
+        Assert.Throws<ObjectDisposedException>(() => source.AsTyped<byte>());
+    }
+
+    private sealed class DerivedByteMat : Mat<byte>
+    {
+        private readonly bool initialized;
+        public static int IncompleteFinalizations { get; private set; }
+        public bool ManagedCleanupCalled { get; private set; }
+
+        public DerivedByteMat(Mat source) : base(source) => initialized = true;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing && !initialized)
+                IncompleteFinalizations++;
+            base.Dispose(disposing);
+        }
+
+        protected override void DisposeManaged()
+        {
+            if (!initialized)
+                throw new InvalidOperationException("Derived constructor has not run.");
+            ManagedCleanupCalled = true;
+            base.DisposeManaged();
+        }
+    }
+
+    [Fact]
+    public void TypedConstructorFailureSkipsDerivedCleanup()
+    {
+        using var source = Mat<float>.WrapPixelData(1, 1, new float[] { 42 });
+        Assert.Throws<OpenCvSharpException>(() => new DerivedByteMat(source));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Assert.Equal(0, DerivedByteMat.IncompleteFinalizations);
+        Assert.Equal(42f, source[0, 0]);
+
+        using var valid = new Mat<byte>(1, 1);
+        var derived = new DerivedByteMat(valid);
+        derived.Dispose();
+        Assert.True(derived.ManagedCleanupCalled);
+    }
+
+    [Fact]
+    public void AsTypedRejectsIncompatiblePixelsWithoutConversion()
+    {
+        using var source = new Mat(1, 1, MatType.CV_32SC2, new Scalar(3, 4));
+        Assert.Throws<OpenCvSharpException>(() => source.AsTyped<int>());
+        Assert.Throws<OpenCvSharpException>(() => source.AsTyped<Vec2f>());
+        Assert.Throws<NotSupportedException>(() => source.AsTyped<decimal>());
+        using (var size = source.AsTyped<Size>())
+            Assert.Equal(new Size(3, 4), size[0, 0]);
+        Assert.Equal(new Point(3, 4), source.At<Point>(0, 0));
+    }
+
+    [Fact]
     public void TypedOutputFromDefaultEmptyMatHasExpectedDepth()
     {
         using var empty = new Mat();
-        using var dst = new Mat<float>(empty);
+        using var dst = empty.AsTyped<float>();
         using var src = new Mat(2, 3, MatType.CV_32FC3, Scalar.All(1));
         Cv2.CvtColor(src, dst, ColorConversionCodes.BGR2GRAY);
         Assert.Equal(MatType.CV_32FC1, dst.Type());

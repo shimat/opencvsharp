@@ -99,6 +99,24 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     public Mat(Mat mat)
         : base(mat)
     {
+        try
+        {
+            InitializeTypedHeader();
+        }
+        catch
+        {
+            // Release the header and its pin without dispatching to a partially constructed subclass.
+            // CvObject's finalizer would otherwise call the virtual Dispose(false) later.
+#pragma warning disable CA1816 // Construction failed, so the caller cannot dispose this instance.
+            GC.SuppressFinalize(this);
+#pragma warning restore CA1816
+            base.DisposeManaged();
+            throw;
+        }
+    }
+
+    private void InitializeTypedHeader()
+    {
         var expected = GetMatType();
         var actual = Type();
         if (actual == expected)

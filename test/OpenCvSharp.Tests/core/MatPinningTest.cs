@@ -15,6 +15,7 @@ public class MatPinningTest
     [InlineData("diag")]
     [InlineData("reshape")]
     [InlineData("typed")]
+    [InlineData("asTyped")]
     [InlineData("identity")]
     [InlineData("typedIdentity")]
     [InlineData("expressionRow")]
@@ -277,6 +278,7 @@ public class MatPinningTest
                 "diag" => parent.Diag(),
                 "reshape" => parent.ReshapeChannels(1, 2),
                 "typed" => typed.SubMat(roi),
+                "asTyped" => parent.AsTyped<byte>(),
                 "identity" => parent.Plus().ToMat(),
                 "typedIdentity" => parent.Plus().ToMat<byte>(),
                 "expressionRow" => typed.T().T().Row(1).ToMat<byte>(),
