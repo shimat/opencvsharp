@@ -548,7 +548,8 @@ public partial class Mat : CvObject
     /// <param name="imageBytes"></param>
     /// <param name="mode"></param>
     /// <returns></returns>
-    public static Mat FromImageData(byte[] imageBytes, ImreadModes mode = ImreadModes.Color) 
+    [Obsolete("Use Mat.ImDecode() instead.")]
+    public static Mat FromImageData(byte[] imageBytes, ImreadModes mode = ImreadModes.Color)
         => ImDecode(imageBytes, mode);
 
     /// <summary>
@@ -557,8 +558,9 @@ public partial class Mat : CvObject
     /// <param name="span">The input slice of bytes.</param>
     /// <param name="mode">The same flags as in imread</param>
     /// <returns></returns>
-    public static Mat FromImageData(ReadOnlySpan<byte> span, ImreadModes mode = ImreadModes.Color) 
-        => Cv2.ImDecode(span, mode);
+    [Obsolete("Use Mat.ImDecode() instead.")]
+    public static Mat FromImageData(ReadOnlySpan<byte> span, ImreadModes mode = ImreadModes.Color)
+        => ImDecode(span, mode);
 
     #endregion
 
@@ -2635,13 +2637,8 @@ public partial class Mat : CvObject
             throw new ArgumentException($"Type argument {typeof(T)} is not supported");
 
         var actual = Type();
-        // Preserve the historical signed/unsigned bit copies for 8- and 16-bit arrays.
-        var compatible = ((typeof(T) == typeof(byte) || typeof(T) == typeof(sbyte)) &&
-                          (actual == MatType.CV_8UC1 || actual == MatType.CV_8SC1)) ||
-                         ((typeof(T) == typeof(short) || typeof(T) == typeof(ushort)) &&
-                          (actual == MatType.CV_16UC1 || actual == MatType.CV_16SC1));
-        if ((actual != expected && !compatible) || sizeof(T) != ElemSize())
-            throw new OpenCvSharpException("Mat data type is not compatible: " + actual);
+        if (actual != expected || sizeof(T) != ElemSize())
+            throw new OpenCvSharpException($"Array element type {typeof(T)} ({expected}) is incompatible with Mat type {actual}.");
     }
 
     private void RequireRectangularShape()
@@ -2659,7 +2656,8 @@ public partial class Mat : CvObject
         {
             if (IsContinuous())
             {
-                var bytes = checked(Total() * sizeof(T));
+                // Reads allocate an exact buffer (pixels or raw bytes). Writes may supply extra elements.
+                var bytes = checked((write ? Total() : data.LongLength) * sizeof(T));
                 var pixels = DataPointer;
                 Buffer.MemoryCopy(write ? buffer : pixels, write ? pixels : buffer, bytes, bytes);
                 GC.KeepAlive(this);
@@ -2694,7 +2692,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
@@ -2721,7 +2720,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
@@ -2760,7 +2760,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     public bool SetArray<T>(T[] data)
         where T : unmanaged
@@ -2774,7 +2775,8 @@ public partial class Mat : CvObject
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
     /// <returns>True if the copy succeeded.</returns>
     public bool SetRectangularArray<T>(T[,] data)
         where T : unmanaged
@@ -2802,15 +2804,34 @@ public partial class Mat : CvObject
     #region To*
 
     /// <summary>
-    /// Encodes an image into a memory buffer.
+    /// Encodes the image as a file in memory. For unencoded pixels, use <see cref="ToRawBytes"/>.
     /// </summary>
-    /// <param name="ext">Encodes an image into a memory buffer.</param>
+    /// <param name="ext">File extension selecting the encoder. Defaults to PNG.</param>
     /// <param name="prms">Format-specific parameters.</param>
-    /// <returns></returns>
-    public byte[] ToBytes(string ext = ".png", ImageEncodingParam[]? prms = null)
+    public byte[] ImEncode(string ext = ".png", ImageEncodingParam[]? prms = null)
     {
         Cv2.ImEncode(ext, this, out var buf, prms);
         return buf;
+    }
+
+    /// <inheritdoc cref="ImEncode"/>
+    [Obsolete("Use ImEncode() for encoded images or ToRawBytes() for unencoded pixels.")]
+    public byte[] ToBytes(string ext = ".png", ImageEncodingParam[]? prms = null)
+        => ImEncode(ext, prms);
+
+    /// <summary>
+    /// Copies the matrix elements into a packed byte array in row-major order, skipping padding.
+    /// Preserves channel order and native byte order. The result contains no shape or type metadata.
+    /// For an encoded image file, use <see cref="ImEncode"/>.
+    /// </summary>
+    public byte[] ToRawBytes()
+    {
+        if (Empty())
+            return [];
+
+        var data = new byte[checked(Total() * ElemSize())];
+        CopyFlatArray(data, write: false);
+        return data;
     }
 
     /// <summary>
@@ -2821,7 +2842,7 @@ public partial class Mat : CvObject
     /// <returns></returns>
     public MemoryStream ToMemoryStream(string ext = ".png", ImageEncodingParam[]? prms = null)
     {
-        var bytes = ToBytes(ext, prms);
+        var bytes = ImEncode(ext, prms);
         return new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
     }
 

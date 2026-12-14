@@ -260,6 +260,34 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void ArrayConversionsRequireMatchingSignedness()
+    {
+        Check<byte, sbyte>(byte.MinValue, byte.MaxValue);
+        Check<sbyte, byte>(sbyte.MinValue, sbyte.MaxValue);
+        Check<ushort, short>(ushort.MinValue, ushort.MaxValue);
+        Check<short, ushort>(short.MinValue, short.MaxValue);
+
+        static void Check<T, TOther>(T min, T max)
+            where T : unmanaged
+            where TOther : unmanaged
+        {
+            using var mat = new Mat<T>(1, 2);
+            T[] values = [min, max];
+            Assert.True(mat.SetArray(values));
+            Assert.Throws<OpenCvSharpException>(() => mat.GetArray(out TOther[] _));
+            Assert.Throws<OpenCvSharpException>(() => mat.SetArray(new TOther[2]));
+            Assert.Equal(values, mat.ToArray());
+
+            Assert.True(mat.SetRectangularArray(new T[,] { { max, min } }));
+            Assert.Throws<OpenCvSharpException>(() => mat.GetRectangularArray(out TOther[,] _));
+            Assert.Throws<OpenCvSharpException>(() => mat.SetRectangularArray(new TOther[1, 2]));
+            var result = mat.ToRectangularArray();
+            Assert.Equal(max, result[0, 0]);
+            Assert.Equal(min, result[0, 1]);
+        }
+    }
+
+    [Fact]
     public void ArrayConversionsUseElementTypesAndPreserveEmptyAxes()
     {
         using var vector = Mat<uint>.WrapPixelData([2], new uint[] { 1, uint.MaxValue });
@@ -1660,10 +1688,53 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void ToRawBytesPreservesBitsAndReturnsIndependentStorage()
+    {
+        using var empty = new Mat();
+        Assert.Empty(empty.ToRawBytes());
+        using var signed = new Mat<sbyte>(1, 2);
+        signed.SetArray(new sbyte[] { -1, -128 });
+        Assert.Equal(new byte[] { 255, 128 }, signed.ToRawBytes());
+
+        using var image = new Mat(1, 2, MatType.CV_16UC1);
+        image.SetArray(new ushort[] { 0x1234, 0x5678 });
+        var bytes = image.ToRawBytes();
+        image.SetTo(Scalar.All(0));
+        Assert.Equal(BitConverter.GetBytes((ushort)0x1234).Concat(BitConverter.GetBytes((ushort)0x5678)), bytes);
+    }
+
+    [Fact]
+    public void ToRawBytesPacksMultiChannelRoi()
+    {
+        using var image = new Mat(2, 2, MatType.CV_8UC3);
+        image.SetArray(new[] { new Vec3b(0, 0, 0), new Vec3b(1, 2, 3), new Vec3b(0, 0, 0), new Vec3b(4, 5, 6) });
+        using var roi = image.Col(1);
+        Assert.False(roi.IsContinuous());
+        Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, roi.ToRawBytes());
+    }
+
+    [Fact]
+    public void ImEncodePreservesLegacyImageConversions()
+    {
+        using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
+        ImageEncodingParam[] options = [new(ImwriteFlags.PngCompression, 1)];
+        var png = image.ImEncode(".png", options);
+        Assert.True(Cv2.ImEncode(".png", image, out var expected, options));
+        Assert.Equal(expected, png);
+#pragma warning disable CS0618 // Exercise the obsolete aliases.
+        Assert.Equal(png, image.ToBytes(".png", options));
+        using var array = Mat.FromImageData(png, ImreadModes.Unchanged);
+        using var span = Mat.FromImageData(png.AsSpan(), ImreadModes.Unchanged);
+#pragma warning restore CS0618
+        Assert.Equal(image.ToRawBytes(), array.ToRawBytes());
+        Assert.Equal(image.ToRawBytes(), span.ToRawBytes());
+    }
+
+    [Fact]
     public void EncodeWritesOnlyTheEncodedBytes()
     {
         using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
-        var expected = image.ToBytes();
+        var expected = image.ImEncode();
         using var stream = new System.IO.MemoryStream();
         Assert.True(Cv2.ImEncode(".png", image, stream));
         Assert.Equal(expected, stream.ToArray());
