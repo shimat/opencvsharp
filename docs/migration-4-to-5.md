@@ -68,7 +68,16 @@ roi.AtLinear<byte>(2) = 42; // Second row, first pixel of the ROI
 Console.WriteLine(image.At<byte>(1, 1)); // 42
 ```
 
-`AtLinear<T>(index)` counts whole pixels from zero in row-major order and skips padding. `At<T>` and `AtLinear<T>` now check coordinates and require the complete pixel type in both Debug and Release. Use `AsRawRows<T>()` for intentional component access. Keep the matrix alive and its storage stable for the lifetime of each reference.
+`AtLinear<T>(index)` counts whole pixels from zero in row-major order and skips padding. `At<T>` and `AtLinear<T>` now check coordinates and require the complete pixel type in both Debug and Release. Keep the matrix alive and its storage stable for the lifetime of each reference.
+
+`AsRawRows<T>()` supports only 2D matrices. For a 3D `CV_8UC3` matrix, replace `At<byte>(0, 0, 0)` with a reference to the whole pixel and access its first channel through `Item0`.
+
+```csharp
+using var volume = new Mat(new MatShape(2, 3, 4), MatType.CV_8UC3, Scalar.All(0));
+ref Vec3b pixel = ref volume.At<Vec3b>(0, 0, 0);
+pixel.Item0 = 42;
+Console.WriteLine(volume.At<Vec3b>(0, 0, 0).Item0); // 42
+```
 
 ### Disposing matrices and changing row counts
 
