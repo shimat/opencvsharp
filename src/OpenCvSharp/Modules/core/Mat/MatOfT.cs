@@ -38,7 +38,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         }
     }
 
-    private static MatType GetMatType()
+    internal static MatType GetMatType()
     {
         var type = typeof(TElem);
         if (TypeMap.TryGetValue(type, out var value))

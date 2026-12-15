@@ -184,15 +184,11 @@ dotnet_diagnostic.OCVS003.severity = warning
 
 Rows may contain padding, and a region of interest is not necessarily continuous. Do not calculate every row as `DataPointer + row * width * elementSize` unless continuity is guaranteed.
 
-Use `AsRows<T>()` for fast row-by-row access:
+Use a typed view and acquire all rows before the loop.
 
 ```csharp
-if (image.Type() != MatType.CV_8UC3)
-{
-    throw new ArgumentException("Expected CV_8UC3.", nameof(image));
-}
-
-var rows = image.AsRows<Vec3b>();
+using var view = image.AsView<Vec3b>();
+var rows = view.AsRows();
 for (var y = 0; y < rows.Count; y++)
 {
     Span<Vec3b> row = rows[y];
@@ -204,7 +200,7 @@ for (var y = 0; y < rows.Count; y++)
 }
 ```
 
-`AsRows<T>()` captures the data pointer, stride, and dimensions. Do not dispose or reallocate the `Mat` while the accessor or one of its spans is in use. `AsSpan<T>()` returns an empty span for a non-continuous matrix.
+`view.AsRows()` rechecks the layout once and captures the data pointer, stride, and dimensions. Keep the accessor and its spans within the view's scope. Do not dispose or reallocate the `Mat` during access. Use `image.AsRawRows<T>()` to reinterpret individual components without pixel type validation. `AsSpan<T>()` returns an empty span for a non-continuous matrix.
 
 Prefer an existing `Cv2` operation over a managed pixel loop when OpenCV already provides the transformation. The native implementation can use vectorization, parallelism, and optimized libraries that a per-pixel P/Invoke or general managed loop cannot match.
 

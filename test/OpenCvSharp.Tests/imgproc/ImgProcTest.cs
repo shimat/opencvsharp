@@ -568,7 +568,8 @@ public class ImgProcTest : TestBase
         if (height != expected.GetLength(0) || width != expected.GetLength(1))
             throw new ArgumentException("size mismatch");
 
-        var rows = img.AsRows<Vec3b>();
+        using var view = img.AsView<Vec3b>();
+        var rows = view.AsRows();
         for (var y = 0; y < height; y++)
         {
             var row = rows[y];

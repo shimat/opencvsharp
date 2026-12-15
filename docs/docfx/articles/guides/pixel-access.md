@@ -1,6 +1,6 @@
 # Pixel Access
 
-OpenCvSharp provides several ways to access matrix elements. Use `Mat.At<T>` for occasional access and `Mat.AsRows<T>` for loops that process many pixels. Prefer an OpenCV operation such as `Cv2.CvtColor`, `Cv2.LUT`, or `Cv2.Transform` when one already expresses the operation because native operations are usually faster than a managed pixel loop.
+Use `Mat.At<T>` for occasional access and a typed view from `Mat.AsView<T>()` for pixel loops. Prefer an OpenCV operation such as `Cv2.CvtColor`, `Cv2.LUT`, or `Cv2.Transform` when one already expresses the operation because native operations are usually faster than a managed pixel loop.
 
 ## Match the element type
 
@@ -38,16 +38,12 @@ The first coordinate is the row (`y`) and the second coordinate is the column (`
 
 ## Process every pixel
 
-`AsRows<T>` captures the matrix data pointer and row stride once. It handles non-contiguous matrices and row padding, so it is suitable for both complete images and regions of interest:
+`AsView<T>()` validates the pixel type and two-dimensional shape. Call `view.AsRows()` once before a loop to check the current layout and capture the row stride. Indexing the returned accessor checks row bounds without calling native code. Each row excludes padding, including in a region of interest.
 
 ```csharp
 using var image = Cv2.ImRead("input.jpg", ImreadModes.Color);
-if (image.Type() != MatType.CV_8UC3)
-{
-    throw new InvalidOperationException($"Expected CV_8UC3, but received {image.Type()}.");
-}
-
-var rows = image.AsRows<Vec3b>();
+using var view = image.AsView<Vec3b>();
+var rows = view.AsRows();
 for (int y = 0; y < rows.Count; y++)
 {
     Span<Vec3b> row = rows[y];
@@ -61,7 +57,13 @@ for (int y = 0; y < rows.Count; y++)
 }
 ```
 
-This example swaps the blue and red channels. For this particular operation, `Cv2.CvtColor(image, image, ColorConversionCodes.BGR2RGB)` is simpler and normally faster; the loop demonstrates access for operations that cannot be expressed by an existing OpenCV function.
+This example swaps the blue and red channels. For this particular operation, `Cv2.CvtColor(image, image, ColorConversionCodes.BGR2RGB)` is simpler and normally faster.
+
+Keep all row accessors, spans and pixel references inside the view's `using` scope. Do not dispose the matrix or change its storage while using them. Each call to `view.RowSpan(y)` or `view.AsRows()` rechecks the layout. Previously returned rows cannot detect changes.
+
+## Access raw components
+
+Check `image.Type()` before interpreting raw bytes as color components. For a 640-pixel BGR row of type `CV_8UC3`, `image.AsRawRows<byte>()` returns 1920 bytes, one per component. A typed `Vec3b` view returns 640 pixels. A `CV_16UC3` row of the same width contains 3840 bytes. Use `image.AsRawRows<ushort>()` for its 1920 components. Raw access skips pixel type validation and performs no numeric conversion. Keep the matrix alive and its storage unchanged throughout access.
 
 ## Access a single row
 
@@ -77,11 +79,11 @@ The span excludes any padding bytes between rows.
 
 ## Continuous matrices
 
-`AsSpan<T>` returns a span over the entire matrix only when `Mat.IsContinuous()` is true. It returns an empty span for a non-contiguous matrix. Prefer `AsRows<T>` unless the algorithm specifically requires one flat continuous buffer.
+`AsSpan<T>` returns a span over the entire matrix only when `Mat.IsContinuous()` is true. It returns an empty span for a non-contiguous matrix. Prefer `view.AsRows()` for pixel loops that also need to handle strided data.
 
 ## Obsolete indexers
 
-`GetGenericIndexer<T>` and its indexer class use marshaling for each element and are obsolete. Existing code should move to `At<T>` or `AsRows<T>`. `Mat<T>.GetIndexer()` remains available, but `AsRows<T>` avoids creating a typed wrapper and makes row-stride handling explicit.
+`GetGenericIndexer<T>` and its indexer class use marshaling for each element and are obsolete. Existing code should move to `At<T>` or a typed view. `Mat<T>.GetIndexer()` remains available. The obsolete `Mat.AsRows<T>()` forwards to `Mat.AsRawRows<T>()`.
 
 ## Official OpenCV references
 

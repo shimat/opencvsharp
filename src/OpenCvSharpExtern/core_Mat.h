@@ -754,6 +754,29 @@ CVAPI(ExceptionStatus) core_Mat_flags(cv::Mat *self, int *returnValue)
     });
 }
 
+struct MatViewLayout
+{
+    const uchar *data;
+    size_t step;
+    int rows, cols, type, elemSize, dims;
+};
+
+CVAPI(ExceptionStatus) core_Mat_viewLayout(const cv::Mat *self, MatViewLayout *layout)
+{
+    return cvTry([&] {
+        // A borrowed 2D header can be replaced by an output of any dimensionality.
+        // Never read a row stride or element size from a scalar or default header.
+        if (self->dims != 2)
+        {
+            *layout = {};
+            layout->dims = self->dims;
+            return;
+        }
+        *layout = {self->data, self->step[0], self->rows, self->cols, self->type(),
+                   static_cast<int>(self->elemSize()), self->dims};
+    });
+}
+
 CVAPI(ExceptionStatus) core_Mat_dims(cv::Mat *self, int *returnValue)
 {
     return cvTry([&] {

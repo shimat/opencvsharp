@@ -128,10 +128,9 @@ public class ConnectedComponents
             colors[i] = Scalar.RandomColor().ToVec3b();
         }
 
-        // Reads straight from the plain int[,] buffer (fast array indexing) and writes via
-        // Mat.AsRows (no P/Invoke per pixel), instead of the previous Mat<Vec3b> generic indexer.
         var labelsBuffer = Labels.GetBuffer();
-        var imgRows = img.AsRows<Vec3b>();
+        using var view = img.AsView<Vec3b>();
+        var imgRows = view.AsRows();
         for (var y = 0; y < height; y++)
         {
             var imgRow = imgRows[y];

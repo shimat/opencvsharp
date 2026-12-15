@@ -275,7 +275,7 @@ public static class WriteableBitmapConverter
             var pixels = new byte[checked(h * stride)];
             int mask = (1 << bpp) - 1;
             bool indexed = IsPackedIndex(dst.Format);
-            var rows = src.AsRows<byte>();
+            var rows = src.AsRawRows<byte>();
             for (int y = 0; y < h; y++)
             {
                 var row = rows[y];
@@ -300,7 +300,7 @@ public static class WriteableBitmapConverter
             if (src.Type() != MatType.CV_32FC3)
                 throw new ArgumentException("Rgb128Float requires CV_32FC3.", nameof(src));
             var pixels = new float[checked(w * 4)];
-            var rows = src.AsRows<float>();
+            var rows = src.AsRawRows<float>();
             for (int y = 0; y < h; y++)
             {
                 var row = rows[y];
