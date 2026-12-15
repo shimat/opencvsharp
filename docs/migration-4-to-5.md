@@ -70,6 +70,23 @@ Console.WriteLine(image.At<byte>(1, 1)); // 42
 
 `AtLinear<T>(index)` counts whole pixels from zero in row-major order and skips padding. `At<T>` and `AtLinear<T>` now check coordinates and require the complete pixel type in both Debug and Release. Use `AsRawRows<T>()` for intentional component access. Keep the matrix alive and its storage stable for the lifetime of each reference.
 
+### Disposing matrices and changing row counts
+
+`Mat.Release()` is obsolete. It still disposes the entire wrapper. Use `using` or `Dispose()` for cleanup and `Create` on a live matrix to reuse the wrapper.
+
+`Reserve`, `Resize`, `PopBack` and `PushBack(Mat)` operate along the first dimension of matrices with at least two dimensions. Use an N x 1 matrix for a growable vector. Native row growth can lose data on a true 1D vector. Specify the inner dimensions before growing, or append a matrix to an empty destination to establish its shape. Negative counts and removals beyond the first dimension are rejected.
+
+```csharp
+using var rows = new Mat<float>(0, 3);
+rows.Reserve(100);             // Capacity only. The matrix still has zero rows.
+rows.Resize(2, Scalar.All(1)); // Two rows of three floats.
+rows.PopBack();                // One row remains.
+```
+
+`ReserveBuffer` takes bytes and may replace the shape and contents. On an empty `Mat<T>` a positive request creates one row of whole pixels of the declared type. A zero-byte request leaves the header unchanged.
+
+Finish using borrowed references, spans and row accessors before changing storage or shape. Reacquire a view after a change. An independent `AsTyped<T>()` header keeps the original allocation alive across reallocation, but still shares writes while the storage is shared. Callers remain responsible for the lifetime of external pointers.
+
 ### Choose typed pixels or raw row data
 
 `Mat.AsRows<T>()` is obsolete. Rename it to `Mat.AsRawRows<T>()` to keep the existing byte interpretation, including access to individual channels. For typed 2D pixels, borrow a view and call its non-generic `AsRows()` once before the loop.

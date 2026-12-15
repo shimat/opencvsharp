@@ -5,6 +5,25 @@ namespace OpenCvSharp.Tests.Core;
 
 public class MatViewTest
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BorrowDetectsStorageOrShapeChange(bool reallocate)
+    {
+        using var mat = new Mat<byte>(2, 3, Scalar.All(42));
+        using var alias = mat.AsTyped<byte>();
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var view = mat.AsView<byte>();
+            if (reallocate)
+                mat.Reserve(128);
+            else
+                mat.PopBack();
+            view.AsRows();
+        });
+        Assert.Equal(42, alias[1, 2]);
+    }
+
     [Fact]
     public void TypedAndRawRowsSharePixelsAndSkipPadding()
     {

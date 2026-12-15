@@ -801,6 +801,83 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void InvalidRowOperationsLeaveTheHeaderUnchanged()
+    {
+        using var mat = new Mat<float>(2, 3, Scalar.All(42));
+        var data = mat.Data;
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.Reserve(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.ReserveBuffer(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.Resize(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.Resize(-1, Scalar.All(0)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.PopBack(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.PopBack(3));
+        mat.PopBack(0);
+        Assert.Equal(data, mat.Data);
+        Assert.Equal(new Size(3, 2), mat.Size());
+        Assert.Equal(42f, mat[1, 2]);
+    }
+
+    [Fact]
+    public void RowOperationsRejectTrueVectorsBeforeNativeReallocation()
+    {
+        using var vector = Mat<byte>.WrapPixelData([1], new byte[] { 11 });
+        using var column = new Mat<byte>(2, 1, Scalar.All(42));
+        Assert.Throws<InvalidOperationException>(() => vector.Reserve(32));
+        Assert.Throws<InvalidOperationException>(() => vector.Resize(32, Scalar.All(9)));
+        Assert.Throws<InvalidOperationException>(() => vector.PopBack());
+        Assert.Throws<InvalidOperationException>(() => vector.PushBack(column));
+        Assert.Throws<InvalidOperationException>(() => column.PushBack(vector));
+        Assert.Equal(11, vector.At<byte>(0));
+        column.Resize(3, Scalar.All(9));
+        Assert.Equal(9, column.At<byte>(2));
+    }
+
+    [Fact]
+    public void RowOperationsPreserveInnerDimensions()
+    {
+        using var tensor = Mat<byte>.WrapPixelData([2, 2, 2], new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+        tensor.Resize(3, Scalar.All(10));
+        Assert.Equal(8, tensor.At<byte>(1, 1, 1));
+        Assert.Equal(10, tensor.At<byte>(2, 1, 1));
+        tensor.PopBack();
+        Assert.Equal(2, tensor.Size(0));
+        Assert.Equal(8L, tensor.Total());
+    }
+
+    [Fact]
+    public void RowGrowthRequiresAnInnerShape()
+    {
+        using var mat = new Mat<float>();
+        mat.Reserve(0);
+        Assert.Throws<InvalidOperationException>(() => mat.Reserve(1));
+        Assert.Throws<InvalidOperationException>(() => mat.Resize(1));
+        using var scalar = Mat.WrapPixelData([], MatType.CV_32FC1, new float[1]);
+        Assert.Throws<InvalidOperationException>(() => scalar.Resize(1));
+        Assert.Throws<InvalidOperationException>(() => mat.PushBack(scalar));
+    }
+
+    [Fact]
+    public void ReserveBufferRoundsUpToWholeTypedPixels()
+    {
+        using Mat mat = new Mat<Point>();
+        mat.ReserveBuffer(9);
+        Assert.Equal(MatType.CV_32SC2, mat.Type());
+        Assert.Equal(2L, mat.Total());
+        mat.At<Point>(0, 1) = new Point(3, 4);
+        mat.ReserveBuffer(0);
+        Assert.Equal(new Point(3, 4), mat.At<Point>(0, 1));
+    }
+
+    [Fact]
+    public void ResizeFromZeroRowsPreservesWidthAndFillsNewRows()
+    {
+        using var mat = new Mat<float>(0, 3);
+        mat.Resize(2, Scalar.All(42));
+        Assert.Equal(new Size(3, 2), mat.Size());
+        Assert.Equal(42f, mat[1, 2]);
+    }
+
+    [Fact]
     public void Reserve()
     {
         using var mat = new Mat(1, 1, MatType.CV_8UC1);
@@ -871,7 +948,9 @@ public class MatTest : TestBase
     {
         using var parent = new Mat<float>(3, 4, Scalar.All(42));
         using var roi = parent.SubMat(new Rect(1, 1, 2, 2));
+#pragma warning disable CS0618 // The legacy alias must still dispose the parent.
         parent.Release();
+#pragma warning restore CS0618
         Assert.Throws<ObjectDisposedException>(() => parent.PushBack(roi));
         Assert.Throws<OpenCvSharpException>(() => roi.Create(1, 1, MatType.CV_32SC1));
         Assert.Equal(42f, roi[1, 1]);

@@ -486,8 +486,9 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Releases the resources
+    /// Disposes this instance permanently. The header cannot be reused.
     /// </summary>
+    [Obsolete("Use Dispose() or a using declaration. Release() permanently disposes this Mat.")]
     public void Release() => Dispose();
 
     /// <summary>
@@ -1488,6 +1489,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         if (ExpectedType is { } expected)
             CheckOutputType(expected, type);
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_create1(Handle, rows, cols, type));
     }
@@ -1513,35 +1515,62 @@ public partial class Mat : CvObject
             throw new ArgumentException("sizes.Length < 2");
         if (ExpectedType is { } expected)
             CheckOutputType(expected, type);
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_create2(Handle, sizes.Length, sizes, type));
     }
+
+    // OpenCV 5 implements growth through rowRange, which cannot copy a true
+    // one-dimensional vector reliably. A column matrix is safe.
+    private void RequireRowAxis()
+    {
+        if (Dims < 2)
+            throw new InvalidOperationException("Row operations require at least two dimensions. Use an N x 1 matrix for a vector.");
+    }
+
+    private void CheckRowCount(int sz)
+    {
+        ThrowIfDisposed();
+        ArgumentOutOfRangeException.ThrowIfNegative(sz);
+        RequireRowAxis();
+        if (sz > 0 && Total(1) == 0)
+            throw new InvalidOperationException("A non-empty row shape is required. Specify the column count or use PushBack(Mat) first.");
+    }
         
     /// <summary>
-    /// Reserves space for the certain number of rows.
-    ///
-    /// The method reserves space for sz rows. If the matrix already has enough space to store sz rows,
-    /// nothing happens. If the matrix is reallocated, the first Mat::rows rows are preserved. The method
-    /// emulates the corresponding method of the STL vector class.
+    /// Reserves capacity along the first dimension, preserving the shape and pixels.
+    /// Reallocation invalidates borrowed pixel references and spans.
     /// </summary>
     /// <param name="sz">Number of rows.</param>
     public void Reserve(int sz)
     {
-        ThrowIfDisposed();
+        CheckRowCount(sz);
+        if (sz == 0)
+            return;
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reserve(Handle, new IntPtr(sz)));
     }
 
     /// <summary>
-    /// Reserves space for the certain number of bytes.
-    ///
-    /// The method reserves space for sz bytes. If the matrix already has enough space to store sz bytes,
-    /// nothing happens. If matrix has to be reallocated its previous content could be lost.
+    /// Reserves byte storage. The shape and contents may change. For an empty typed
+    /// matrix, allocates one row rounded up to a whole number of pixels.
     /// </summary>
     /// <param name="sz">Number of bytes.</param>
     public void ReserveBuffer(int sz)
     {
         ThrowIfDisposed();
+        ArgumentOutOfRangeException.ThrowIfNegative(sz);
+        if (sz == 0)
+            return;
+        // Native reserveBuffer defaults to CV_8UC1 for every empty header.
+        if (ExpectedType is { } expected && Empty())
+        {
+            var bytes = RequiredBytes([], expected, []);
+            Create(1, checked((int)((sz - 1) / bytes + 1)), expected);
+            return;
+        }
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reserveBuffer(Handle, new IntPtr(sz)));
     }
@@ -1552,7 +1581,8 @@ public partial class Mat : CvObject
     /// <param name="sz">New number of rows.</param>
     public void Resize(int sz)
     {
-        ThrowIfDisposed();
+        CheckRowCount(sz);
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_resize1(Handle, new IntPtr(sz)));
     }
@@ -1564,18 +1594,25 @@ public partial class Mat : CvObject
     /// <param name="s">Value assigned to the newly added elements.</param>
     public void Resize(int sz, Scalar s)
     {
-        ThrowIfDisposed();
+        CheckRowCount(sz);
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_resize2(Handle, new IntPtr(sz), s));
     }
         
     /// <summary>
-    /// removes several hyper-planes from bottom of the matrix (Mat.pop_back)
+    /// Removes trailing rows (hyperplanes along the first dimension).
     /// </summary>
-    /// <param name="nElems"></param>
+    /// <param name="nElems">Number of rows to remove.</param>
     public void PopBack(int nElems = 1)
     {
         ThrowIfDisposed();
+        ArgumentOutOfRangeException.ThrowIfNegative(nElems);
+        if (nElems == 0)
+            return;
+        RequireRowAxis();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(nElems, Size(0));
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_pop_back(Handle, new IntPtr(nElems)));
     }
@@ -1593,6 +1630,12 @@ public partial class Mat : CvObject
         m.ThrowIfDisposed();
         if (ExpectedType is { } expected)
             CheckOutputType(expected, m.Type());
+        if (m.Empty())
+            return;
+        m.RequireRowAxis();
+        if (!Empty())
+            RequireRowAxis();
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_push_back_Mat(Handle, m.CvPtr));
         GC.KeepAlive(m);

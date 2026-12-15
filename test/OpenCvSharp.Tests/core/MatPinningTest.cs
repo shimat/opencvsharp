@@ -79,6 +79,52 @@ public class MatPinningTest
     }
 
     [Fact]
+    public void InPlaceRowChangesKeepTheArrayPinned()
+    {
+        using var parent = CreateParent(out var array);
+        parent.Reserve(4);
+        parent.PopBack();
+        parent.Resize(4, Scalar.All(0));
+        Collect();
+        VerifyWrite(parent, array, 0);
+    }
+
+    [Theory]
+    [InlineData("resize")]
+    [InlineData("push")]
+    [InlineData("create")]
+    [InlineData("buffer")]
+    public void ReplacingStorageDropsTheArrayPin(string operation)
+    {
+        using var parent = CreateParent(out var array);
+        switch (operation)
+        {
+            case "resize": parent.Resize(5); break;
+            case "push": parent.PushBack(parent); break;
+            case "create": parent.Create(8, 4, MatType.CV_8UC1); break;
+            case "buffer": parent.ReserveBuffer(64); break;
+        }
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(parent);
+    }
+
+    [Fact]
+    public void ReallocationReleasesOnlyTheReplacedHeadersPin()
+    {
+        using var parent = CreateParent(out var array);
+        using var child = parent.AsTyped<byte>();
+        parent.Reserve(16);
+        Assert.NotEqual(child.Data, parent.Data);
+        Collect();
+        VerifyWrite(child, array, 0);
+        child.Dispose();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(parent);
+    }
+
+    [Fact]
     public void UntrackedAliasDoesNotUnpinDestination()
     {
         using var parent = CreateParent(out var array);
