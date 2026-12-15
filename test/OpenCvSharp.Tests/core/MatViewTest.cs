@@ -5,6 +5,19 @@ namespace OpenCvSharp.Tests.Core;
 
 public class MatViewTest
 {
+    [Fact]
+    public void ReleaseInvalidatesBorrowWithoutDisposingOwner()
+    {
+        using var mat = new Mat<byte>(2, 3);
+        Assert.Throws<InvalidOperationException>(() =>
+        {
+            using var view = mat.AsView<byte>();
+            mat.Release();
+            view.RowSpan(0);
+        });
+        Assert.True(mat.Empty());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

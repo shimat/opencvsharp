@@ -486,10 +486,16 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Disposes this instance permanently. The header cannot be reused.
+    /// Releases this header's reference to the pixel data and leaves the matrix empty and reusable.
+    /// Independent headers retain their references. Finish using borrowed pixel references and spans
+    /// before calling this method. Use <c>Dispose()</c> or a using declaration for final cleanup.
     /// </summary>
-    [Obsolete("Use Dispose() or a using declaration. Release() permanently disposes this Mat.")]
-    public void Release() => Dispose();
+    public void Release()
+    {
+        ThrowIfDisposed();
+        NativeMethods.HandleException(NativeMethods.core_Mat_release(Handle));
+        HeaderPin.Set(ref headerPin, Handle, null);
+    }
 
     /// <summary>
     /// Wraps a native cv::Mat* pointer in a SafeHandle.

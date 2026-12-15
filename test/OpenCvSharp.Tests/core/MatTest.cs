@@ -948,12 +948,32 @@ public class MatTest : TestBase
     {
         using var parent = new Mat<float>(3, 4, Scalar.All(42));
         using var roi = parent.SubMat(new Rect(1, 1, 2, 2));
-#pragma warning disable CS0618 // The legacy alias must still dispose the parent.
         parent.Release();
-#pragma warning restore CS0618
-        Assert.Throws<ObjectDisposedException>(() => parent.PushBack(roi));
+        Assert.True(parent.Empty());
+        Assert.False(parent.IsDisposed);
+        parent.PushBack(roi);
+        Assert.Equal(42f, parent[0, 0]);
         Assert.Throws<OpenCvSharpException>(() => roi.Create(1, 1, MatType.CV_32SC1));
         Assert.Equal(42f, roi[1, 1]);
+    }
+
+    [Fact]
+    public void ReleaseKeepsTheTypedHeaderReusableUntilDisposed()
+    {
+        using Mat mat = new Mat<float>(2, 3);
+        var header = mat.CvPtr;
+        mat.Release();
+        mat.Release();
+        Assert.Equal(header, mat.CvPtr);
+        Assert.True(mat.Empty());
+        Assert.Equal(IntPtr.Zero, mat.Data);
+        Assert.Equal(MatType.CV_32FC1, mat.Type());
+        Assert.Throws<OpenCvSharpException>(() => mat.Create(1, 1, MatType.CV_32SC1));
+        mat.Create(1, 1, MatType.CV_32FC1);
+        mat.At<float>(0, 0) = 7;
+        Assert.Equal(7f, mat.At<float>(0, 0));
+        mat.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => mat.Release());
     }
 
     [Fact]

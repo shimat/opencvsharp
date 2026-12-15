@@ -79,6 +79,21 @@ public class MatPinningTest
     }
 
     [Fact]
+    public void ReleaseDropsOnlyThisHeadersPin()
+    {
+        using var parent = CreateParent(out var array);
+        using var alias = parent.AsTyped<byte>();
+        parent.Release();
+        Collect();
+        VerifyWrite(alias, array, 0);
+        alias.Release();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(parent);
+        GC.KeepAlive(alias);
+    }
+
+    [Fact]
     public void InPlaceRowChangesKeepTheArrayPinned()
     {
         using var parent = CreateParent(out var array);

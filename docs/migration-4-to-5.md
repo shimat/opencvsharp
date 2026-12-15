@@ -72,7 +72,15 @@ Console.WriteLine(image.At<byte>(1, 1)); // 42
 
 ### Disposing matrices and changing row counts
 
-`Mat.Release()` is obsolete. It still disposes the entire wrapper. Use `using` or `Dispose()` for cleanup and `Create` on a live matrix to reuse the wrapper.
+**Breaking change:** `Mat.Release()` previously called `Dispose()`. Replace cleanup calls with `Dispose()` or a `using` declaration. Existing calls still compile, but now leave the native header alive until disposal.
+
+Like C++ `cv::Mat::release()`, `Release()` drops this header's reference to the pixels and leaves an empty, reusable matrix. Other headers such as ROIs retain their own references. A typed matrix still requires its declared pixel type. Update OpenCvSharpExtern together with the managed package.
+
+```csharp
+using var image = new Mat<float>(480, 640);
+image.Release(); // Empty and still usable.
+image.Create(240, 320, MatType.CV_32FC1);
+```
 
 `Reserve`, `Resize`, `PopBack` and `PushBack(Mat)` operate along the first dimension of matrices with at least two dimensions. Use an N x 1 matrix for a growable vector. Native row growth can lose data on a true 1D vector. Specify the inner dimensions before growing, or append a matrix to an empty destination to establish its shape. Negative counts and removals beyond the first dimension are rejected.
 
