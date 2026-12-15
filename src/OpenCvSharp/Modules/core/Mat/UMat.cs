@@ -175,14 +175,16 @@ public class UMat : CvObject
     /// <param name="rowRange">Range of the m rows to take. As usual, the range start is inclusive and the range end is exclusive. 
     /// Use Range.All to take all the rows.</param>
     /// <param name="colRange">Range of the m columns to take. Use Range.All to take all the columns.</param>
-    /// <param name="usageFlags">usage flags for allocator</param>
+    /// <param name="usageFlags">Must be None. A range shares the source allocation.</param>
     public UMat(UMat m, Range rowRange, Range colRange, UMatUsageFlags usageFlags = UMatUsageFlags.None)
     {
         ArgumentNullException.ThrowIfNull(m);
         m.ThrowIfDisposed();
 
-        NativeMethods.HandleException(NativeMethods.core_UMat_new7(m.ptr, rowRange, colRange, (int)usageFlags, out var p));
-        GC.KeepAlive(m);
+        if (usageFlags != UMatUsageFlags.None)
+            throw new ArgumentException("A UMat range shares the source allocation.", nameof(usageFlags));
+
+        NativeMethods.HandleException(NativeMethods.core_UMat_new7(m.Handle, rowRange, colRange, out var p));
         InitSafeHandle(p);
         ShareBacking(m);
     }
@@ -928,7 +930,7 @@ public class UMat : CvObject
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
-            NativeMethods.core_UMat_create1(Handle, rows, cols, type));
+            NativeMethods.core_UMat_create1(Handle, rows, cols, type, (int)UMatUsageFlags.None));
     }
 
     /// <summary>
@@ -948,11 +950,12 @@ public class UMat : CvObject
     /// <param name="type">New matrix type.</param>
     public void Create(MatType type, params int[] sizes)
     {
+        ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(sizes);
         if (sizes.Length < 2)
             throw new ArgumentException("sizes.Length < 2");
         NativeMethods.HandleException(
-            NativeMethods.core_UMat_create2(Handle, sizes.Length, sizes, type));
+            NativeMethods.core_UMat_create2(Handle, sizes.Length, sizes, type, (int)UMatUsageFlags.None));
     }
 
     /// <summary>

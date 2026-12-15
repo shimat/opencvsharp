@@ -7,6 +7,34 @@ namespace OpenCvSharp.Tests.Core;
 public class UMatTest
 {
     [Fact]
+    public void RangeConstructorSharesTheSelectedPixels()
+    {
+        using var source = new UMat(4, 5, MatType.CV_8UC1, Scalar.All(0));
+        var rows = new Range(1, 3);
+        var cols = new Range(2, 5);
+        Assert.Throws<ArgumentException>(() => new UMat(source, rows, cols, UMatUsageFlags.HostMemory));
+        using var roi = new UMat(source, rows, cols);
+        Assert.Equal(new Size(3, 2), roi.Size());
+        using (var pixels = roi.GetMat(AccessFlag.WRITE))
+            pixels.At<byte>(0, 0) = 42;
+        using var parent = source.GetMat(AccessFlag.READ);
+        Assert.Equal(42, parent.At<byte>(1, 2));
+        Assert.Equal(0, parent.At<byte>(0, 0));
+    }
+
+    [Fact]
+    public void CreateAllocatesImagesAndTensors()
+    {
+        using var mat = new UMat();
+        mat.Create(2, 3, MatType.CV_8UC1);
+        Assert.Equal(new Size(3, 2), mat.Size());
+        mat.Create(MatType.CV_32FC1, 2, 3, 4);
+        Assert.Equal(3, mat.Dims);
+        Assert.Equal(24, mat.Total());
+        Assert.Equal(MatType.CV_32FC1, mat.Type());
+    }
+
+    [Fact]
     public void ConstructTensorWithAndWithoutInitialValue()
     {
         int[] sizes = [2, 3, 4];
