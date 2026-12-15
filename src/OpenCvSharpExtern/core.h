@@ -1,6 +1,7 @@
 #pragma once
 
 #include "include_opencv.h"
+#include <cstdint>
 
 // ReSharper disable IdentifierTypo
 // ReSharper disable CppInconsistentNaming
@@ -8,6 +9,13 @@
 
 #pragma region core.hpp
 
+// Permanent bootstrap signature for every profile. Bump major and reset minor for
+// incompatible changes, or bump minor when adding backward-compatible functionality.
+CVAPI(void) core_getBindingAbiVersion(int32_t* major, int32_t* minor)
+{
+    *major = 1;
+    *minor = 0;
+}
 
 CVAPI(interop::RotatedRect) core_RotatedRect_byThreeVertexPoints(
     interop::Point2f p1, interop::Point2f p2, interop::Point2f p3)

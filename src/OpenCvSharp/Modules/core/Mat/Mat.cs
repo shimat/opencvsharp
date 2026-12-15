@@ -2575,29 +2575,20 @@ public partial class Mat : CvObject
     public unsafe ref T At<T>(int i0, int i1) where T : unmanaged
     {
         ThrowIfDisposed();
-        if (!useManagedAt && Mat<T>.ElementType is { } expected)
+        if (Mat<T>.ElementType is { } expected)
         {
-            try
+            var address = NativeMethods.core_Mat_tryAt2d(Handle, i0, i1, expected, sizeof(T));
+            if (address != 0)
             {
-                var address = NativeMethods.core_Mat_tryAt2d(Handle, i0, i1, expected, sizeof(T));
-                if (address != 0)
-                {
-                    ref var pixel = ref Unsafe.AsRef<T>((void*)address);
-                    GC.KeepAlive(this);
-                    return ref pixel;
-                }
-            }
-            catch (EntryPointNotFoundException)
-            {
-                useManagedAt = true;
+                ref var pixel = ref Unsafe.AsRef<T>((void*)address);
+                GC.KeepAlive(this);
+                return ref pixel;
             }
         }
 
-        // Preserve the same exceptions for invalid calls and support older runtimes.
+        // Use managed validation to report the specific error.
         return ref AtPixel<T>(GetViewLayout(), i0, i1);
     }
-
-    private static volatile bool useManagedAt;
 
     /// <summary>Returns a pixel reference at the specified coordinates of a 3D matrix.</summary>
     public ref T At<T>(int i0, int i1, int i2) where T : unmanaged

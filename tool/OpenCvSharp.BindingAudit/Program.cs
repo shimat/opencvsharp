@@ -32,6 +32,11 @@ var names = imports.Select(g => g.Key).Union(native.Select(g => g.Key)).Union(ex
 using var output = new StreamWriter(args[2]);
 output.WriteLine("Symbol\tManaged\tVisibility\tManagedArity\tCallers\tNative\tNativeArity\tExported");
 var errors = 0;
+if (exports is not null && !exports.Contains("core_getBindingAbiVersion"))
+{
+    Console.Error.WriteLine("Missing core_getBindingAbiVersion export. Every native profile must provide the binding ABI.");
+    errors++;
+}
 foreach (var name in names)
 {
     var definitions = native[name].ToArray();

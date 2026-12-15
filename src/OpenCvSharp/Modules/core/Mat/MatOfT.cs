@@ -29,14 +29,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
 
     internal sealed override Mat<TElem> CreateSlice(IntPtr header) => new(header, this);
 
-    internal sealed override int OutputProxyKind
-    {
-        get
-        {
-            NativeMethods.EnsureFixedMatOutputSupport();
-            return ~GetMatType().Value;
-        }
-    }
+    internal sealed override int OutputProxyKind => ~GetMatType().Value;
 
     // Cache the mapping per closed type. Throw on use so an unsupported T does not
     // surface as a TypeInitializationException.
