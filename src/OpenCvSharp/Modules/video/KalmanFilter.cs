@@ -11,9 +11,21 @@ namespace OpenCvSharp;
 /// <remarks>
 /// Matrix getters return independent headers sharing the current pixels. Replacing or releasing
 /// a returned header leaves the filter's header intact. Use the setter to replace a field.
+/// Operations on one filter are serialized. Synchronize access to shared pixels separately.
 /// </remarks>
 public class KalmanFilter : CvObject
 {
+    // A field pointer is borrowed until its header has been copied. Hold the same lock
+    // across both native calls and every operation that can replace or delete the field.
+    private readonly object syncRoot = new();
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        lock (syncRoot)
+            base.Dispose(disposing);
+    }
+
     #region Init & Disposal
 
     /// <summary>
@@ -59,22 +71,28 @@ public class KalmanFilter : CvObject
 
     private Mat GetMatrix(MatrixField accessor)
     {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(accessor(Handle, out var field));
-        var result = Mat.FromBorrowedHeader(field);
-        GC.KeepAlive(this);
-        return result;
+        lock (syncRoot)
+        {
+            ThrowIfDisposed();
+            NativeMethods.HandleException(accessor(Handle, out var field));
+            var result = Mat.FromBorrowedHeader(field);
+            GC.KeepAlive(this);
+            return result;
+        }
     }
 
     private void SetMatrix(MatrixField accessor, Mat value)
     {
-        ArgumentNullException.ThrowIfNull(value);
-        value.ThrowIfDisposed();
-        ThrowIfDisposed();
-        NativeMethods.HandleException(accessor(Handle, out var field));
-        // Copy directly into the filter, including when the field has no allocation yet.
-        using var destination = new Mat(field, ownsHandle: false, owner: this);
-        value.CopyTo(destination);
+        lock (syncRoot)
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            value.ThrowIfDisposed();
+            ThrowIfDisposed();
+            NativeMethods.HandleException(accessor(Handle, out var field));
+            // Copy directly into the filter, including when the field has no allocation yet.
+            using var destination = new Mat(field, ownsHandle: false, owner: this);
+            value.CopyTo(destination);
+        }
     }
 
     /// <summary>
@@ -180,10 +198,13 @@ public class KalmanFilter : CvObject
     /// <param name="type"></param>
     public void Init(int dynamParams, int measureParams, int controlParams = 0, int type = MatType.CV_32F)
     {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(
-            NativeMethods.video_KalmanFilter_init(
-                Handle, dynamParams, measureParams, controlParams, type));
+        lock (syncRoot)
+        {
+            ThrowIfDisposed();
+            NativeMethods.HandleException(
+                NativeMethods.video_KalmanFilter_init(
+                    Handle, dynamParams, measureParams, controlParams, type));
+        }
     }
 
     /// <summary>
@@ -193,11 +214,14 @@ public class KalmanFilter : CvObject
     /// <returns></returns>
     public Mat Predict(Mat? control = null)
     {
-        ThrowIfDisposed();
+        lock (syncRoot)
+        {
+            ThrowIfDisposed();
 
-        NativeMethods.HandleException(
-            NativeMethods.video_KalmanFilter_predict(Handle, control?.Handle ?? OpenCvSafeHandle.Null, out var ret));
-        return new Mat(ret);
+            NativeMethods.HandleException(
+                NativeMethods.video_KalmanFilter_predict(Handle, control?.Handle ?? OpenCvSafeHandle.Null, out var ret));
+            return new Mat(ret);
+        }
     }
 
     /// <summary>
@@ -207,14 +231,17 @@ public class KalmanFilter : CvObject
     /// <returns></returns>
     public Mat Correct(Mat measurement)
     {
-        ThrowIfDisposed();
-        ArgumentNullException.ThrowIfNull(measurement);
-        measurement.ThrowIfDisposed();
+        lock (syncRoot)
+        {
+            ThrowIfDisposed();
+            ArgumentNullException.ThrowIfNull(measurement);
+            measurement.ThrowIfDisposed();
 
-        NativeMethods.HandleException(
-            NativeMethods.video_KalmanFilter_correct(Handle, measurement.CvPtr, out var ret));
-        GC.KeepAlive(measurement);
-        return new Mat(ret);
+            NativeMethods.HandleException(
+                NativeMethods.video_KalmanFilter_correct(Handle, measurement.CvPtr, out var ret));
+            GC.KeepAlive(measurement);
+            return new Mat(ret);
+        }
     }
 
     #endregion

@@ -61,6 +61,20 @@ namespace OpenCvSharp.Tests.VideoIO;
         }
 
         [Fact]
+        public void RejectedReadAdvancesImageSequence()
+        {
+            using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
+            using Mat wrong = new Mat<byte>();
+            Assert.Throws<OpenCVException>(() => capture.Read(wrong));
+
+            using var next = new Mat();
+            Assert.True(capture.Read(next));
+            using var expected = Cv2.ImRead("_data/image/blob/shapes2.png", ImreadModes.Color);
+            Cv2.CvtColor(next, next, ColorConversionCodes.BGRA2BGR);
+            ImageEquals(expected, next);
+        }
+
+        [Fact]
         public void RetrievingIntoExistingStorageKeepsTheArrayPinned()
         {
             using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);

@@ -5,6 +5,40 @@ namespace OpenCvSharp.Tests.Video;
 public class KalmanTest : TestBase
 {
     [Fact]
+    public void ConcurrentReplacementKeepsAcquiredHeadersValid()
+    {
+        using var filter = new KalmanFilter(2, 1);
+        using var small = new Mat(2, 1, MatType.CV_32FC1, Scalar.All(2));
+        using var large = new Mat(3, 1, MatType.CV_32FC1, Scalar.All(3));
+        filter.StatePost = small;
+        Parallel.Invoke(
+            () =>
+            {
+                for (var i = 0; i < 500; i++)
+                    filter.StatePost = i % 2 == 0 ? large : small;
+            },
+            () =>
+            {
+                for (var i = 0; i < 500; i++)
+                {
+                    using var state = filter.StatePost;
+                    Assert.InRange(state.Rows, 2, 3);
+                    Assert.Equal((float)state.Rows, state.At<float>(state.Rows - 1, 0));
+                }
+            });
+    }
+
+    [Fact]
+    public void AcquiredHeaderSurvivesFilterDisposal()
+    {
+        using var filter = new KalmanFilter(2, 1);
+        using var state = filter.StatePost;
+        filter.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => filter.StatePost);
+        Assert.Equal(0f, state.At<float>(1, 0));
+    }
+
+    [Fact]
     public void StateHeadersSharePixelsButCanBeResizedRecreatedAndReleasedIndependently()
     {
         using var filter = new KalmanFilter(2, 1);

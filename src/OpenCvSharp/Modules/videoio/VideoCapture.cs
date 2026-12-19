@@ -1481,6 +1481,10 @@ public class VideoCapture : CvObject
     /// frames in video file), the method returns false and the function returns empty image (with %cv::Mat, test it with Mat::empty()).
     /// </summary>
     /// <returns>`false` if no frames has been grabbed</returns>
+    /// <remarks>
+    /// A typed destination can reject the frame after it has been grabbed. Read does not rewind
+    /// the stream. Use a plain Mat if the frame format is unknown.
+    /// </remarks>
     public bool Read(OutputArray image)
     {
         ThrowIfDisposed();
@@ -1501,6 +1505,10 @@ public class VideoCapture : CvObject
     /// frames in video file), the method returns false and the function returns empty image (with %cv::Mat, test it with Mat::empty()).
     /// </summary>
     /// <returns>`false` if no frames has been grabbed</returns>
+    /// <remarks>
+    /// A typed destination can reject the frame after it has been grabbed. Read does not rewind
+    /// the stream. Use a plain Mat if the frame format is unknown.
+    /// </remarks>
     public bool Read(Mat image)
     {
         ThrowIfDisposed();
