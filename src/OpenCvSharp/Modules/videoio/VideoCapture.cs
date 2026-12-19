@@ -1404,9 +1404,10 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
 
+        using var change = image.Source is Mat mat ? new Mat.StorageChange(mat) : default;
         NativeMethods.HandleException(
             NativeMethods.videoio_VideoCapture_retrieve_OutputArray(Handle, image.Proxy, flag, out var ret));
-
+        GC.KeepAlive(image.Source);
         return ret != 0;
     }
 
@@ -1421,14 +1422,7 @@ public class VideoCapture : CvObject
     /// <param name="streamIdx">non-zero streamIdx is only valid for multi-head camera live streams</param>
     /// <returns></returns>
     public bool Retrieve(OutputArray image, CameraChannels streamIdx)
-    {
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_retrieve_OutputArray(Handle, image.Proxy, (int)streamIdx, out var ret));
-
-        return ret != 0;
-    }
+        => Retrieve(image, (int)streamIdx);
         
     /// <summary>
     /// Decodes and returns the grabbed video frame.
@@ -1444,9 +1438,7 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(image);
-        var result = Retrieve((OutputArray)image, flag);
-        GC.KeepAlive(image);
-        return result;
+        return Retrieve((OutputArray)image, flag);
     }
 
     /// <summary>
@@ -1493,9 +1485,10 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
 
+        using var change = image.Source is Mat mat ? new Mat.StorageChange(mat) : default;
         NativeMethods.HandleException(
             NativeMethods.videoio_VideoCapture_read_OutputArray(Handle, image.Proxy, out var ret));
-
+        GC.KeepAlive(image.Source);
         return ret != 0;
     }
         
@@ -1512,9 +1505,7 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(image);
-        var result = Read((OutputArray)image);
-        GC.KeepAlive(image);
-        return result;
+        return Read((OutputArray)image);
     }
 
     /// <summary>

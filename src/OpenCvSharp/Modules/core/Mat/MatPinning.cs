@@ -10,7 +10,7 @@ public partial class Mat
 
     // A resize can change the allocation without changing the shape (Reserve), or
     // change the shape without detaching. Only this header's old pin may be dropped.
-    private readonly ref struct StorageChange(Mat mat)
+    internal readonly ref struct StorageChange(Mat mat)
     {
         private readonly IntPtr start = mat.Pin is null ? IntPtr.Zero : mat.DataStart;
 

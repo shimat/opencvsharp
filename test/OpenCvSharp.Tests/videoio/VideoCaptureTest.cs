@@ -61,6 +61,56 @@ namespace OpenCvSharp.Tests.VideoIO;
         }
 
         [Fact]
+        public void RetrievingIntoExistingStorageKeepsTheArrayPinned()
+        {
+            using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
+            Assert.True(capture.Grab());
+            using var reference = capture.RetrieveMat();
+            using var frame = WrapFrame(reference.Rows, reference.Cols, out var array);
+            var data = frame.Data;
+            Assert.True(capture.Retrieve(frame));
+            Assert.Equal(data, frame.Data);
+            GC.Collect();
+            Assert.True(array.IsAlive);
+            ImageEquals(reference, frame);
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static Mat WrapFrame(int rows, int cols, out WeakReference array)
+        {
+            var pixels = new byte[rows * cols * 3];
+            array = new WeakReference(pixels);
+            return Mat.WrapPixelData(rows, cols, MatType.CV_8UC3, pixels);
+        }
+
+        [Theory]
+        [InlineData("read")]
+        [InlineData("retrieve")]
+        [InlineData("channel")]
+        public void ReplacingFrameStorageDropsOnlyItsOwnPin(string operation)
+        {
+            using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
+            using var frame = WrapFrame(1, 1, out var array);
+            using (var alias = frame.AsTyped<Vec3b>())
+            {
+                if (operation != "read")
+                    Assert.True(capture.Grab());
+                Assert.True(operation switch
+                {
+                    "read" => capture.Read(frame),
+                    "retrieve" => capture.Retrieve(frame),
+                    _ => capture.Retrieve((OutputArray)frame, CameraChannels.OpenNI_DepthMap),
+                });
+                Assert.NotEqual(alias.Data, frame.Data);
+                GC.Collect();
+                Assert.True(array.IsAlive);
+            }
+            GC.Collect();
+            Assert.False(array.IsAlive);
+            GC.KeepAlive(frame);
+        }
+
+        [Fact]
         public void ReadImageSequence()
         {
             using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
