@@ -285,6 +285,16 @@ These wrap OpenCV functions that were removed in OpenCV 5 (no replacement), so t
 
 ## 6. Changed signatures
 
+**Direct callers of three public `OpenCvSharp.Internal.NativeMethods` methods must update and recompile.** Their previous managed signatures disagreed with OpenCvSharpExtern. Replacing the native library alone cannot fix a `MissingMethodException` in a caller compiled against the old signatures.
+
+| Low-level method | Signature change | Recommended managed API |
+| --- | --- | --- |
+| `core_UMat_new7` | The source is now an `OpenCvSafeHandle`. The extra `usageFlags` argument before the output pointer was removed. | `new UMat(source, rowRange, colRange)` |
+| `core_UMat_create1` | Added a final `int usageFlags` argument. | `mat.Create(rows, cols, type)` |
+| `core_UMat_create2` | Added a final `int usageFlags` argument. | `mat.Create(type, sizes)` |
+
+The high-level `UMat` signatures are unchanged. Both `Create` overloads pass `UMatUsageFlags.None`. The range constructor shares the source allocation, so omit the optional flags or pass `None`. Other values now throw `ArgumentException`.
+
 Caffe model support was dropped; these constructors now take ONNX model paths:
 
 | Before (OpenCvSharp4) | After (OpenCvSharp5) |
