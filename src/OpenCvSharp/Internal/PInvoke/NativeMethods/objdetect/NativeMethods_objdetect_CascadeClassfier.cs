@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus objdetect_CascadeClassifier_read(OpenCvSafeHandle obj, IntPtr fn, out int returnValue);

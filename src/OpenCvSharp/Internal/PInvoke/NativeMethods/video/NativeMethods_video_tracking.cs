@@ -22,7 +22,7 @@ public struct CvECCParameters
     public int Interpolation;
 }
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus video_CamShift(

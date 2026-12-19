@@ -9,7 +9,7 @@ using OpenCvSharp.Aruco;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus objdetect_QRCodeDetectorAruco_new(out IntPtr returnValue);

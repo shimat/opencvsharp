@@ -34,7 +34,7 @@ public struct CvGPCMatchingParams
     public int UseOpenCL;
 }
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     #region GPCTrainingSamples
 

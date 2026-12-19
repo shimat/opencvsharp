@@ -13,7 +13,7 @@ namespace OpenCvSharp.Internal;
 internal readonly record struct MatViewLayout(
     nint Data, nuint Step, int Rows, int Cols, MatType Type, int ElemSize, int Dims);
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ulong core_Mat_sizeof();

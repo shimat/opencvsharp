@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 namespace OpenCvSharp.Internal; 
 
 // ReSharper disable InconsistentNaming
-static partial class NativeMethods
+partial class NativeMethods
 {
     // readNet (UTF-8 everywhere; non-ANSI paths read via wide + buffer overload on Windows, with the
     // framework inferred from the model extension when not given)

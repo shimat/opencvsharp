@@ -8,7 +8,7 @@ using OpenCvSharp.Detail;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // Estimator
 

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // imread (UTF-8 everywhere; the native side converts to a wide path on Windows so non-ANSI names work)
 
