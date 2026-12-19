@@ -66,7 +66,7 @@ namespace OpenCvSharp.Tests.VideoIO;
             using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
             Assert.True(capture.Grab());
             using var reference = capture.RetrieveMat();
-            using var frame = WrapFrame(reference.Rows, reference.Cols, out var array);
+            using var frame = WrapFrame(reference.Rows, reference.Cols, reference.Type(), out var array);
             var data = frame.Data;
             Assert.True(capture.Retrieve(frame));
             Assert.Equal(data, frame.Data);
@@ -76,11 +76,11 @@ namespace OpenCvSharp.Tests.VideoIO;
         }
 
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static Mat WrapFrame(int rows, int cols, out WeakReference array)
+        private static Mat WrapFrame(int rows, int cols, MatType type, out WeakReference array)
         {
-            var pixels = new byte[rows * cols * 3];
+            var pixels = new byte[rows * cols * type.Channels];
             array = new WeakReference(pixels);
-            return Mat.WrapPixelData(rows, cols, MatType.CV_8UC3, pixels);
+            return Mat.WrapPixelData(rows, cols, type, pixels);
         }
 
         [Theory]
@@ -90,7 +90,7 @@ namespace OpenCvSharp.Tests.VideoIO;
         public void ReplacingFrameStorageDropsOnlyItsOwnPin(string operation)
         {
             using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
-            using var frame = WrapFrame(1, 1, out var array);
+            using var frame = WrapFrame(1, 1, MatType.CV_8UC3, out var array);
             using (var alias = frame.AsTyped<Vec3b>())
             {
                 if (operation != "read")
