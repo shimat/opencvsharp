@@ -52,7 +52,6 @@ public class TrackerKCFTest : TrackerTestBase
         var callbackInvoked = false;
         tracker.SetFeatureExtractor((image, roi, features) =>
         {
-            callbackInvoked = true;
             Assert.False(image.Empty());
             Assert.True(roi.Width > 0);
             Assert.True(roi.Height > 0);
@@ -63,13 +62,18 @@ public class TrackerKCFTest : TrackerTestBase
             // guaranteed to be in-bounds for image - build a synthetic patch instead.
             using var synthetic = new Mat(roi.Height, roi.Width, MatType.CV_32FC1, Scalar.All(0));
             synthetic.CopyTo(features);
+            image.Create(1, 1, MatType.CV_8UC1);
+            // Callback exceptions are caught by the trampoline. Record success last.
+            callbackInvoked = image.Rows == 1 && image.Cols == 1 && !features.Empty();
         });
 
         using var image = LoadImage("lenna.png");
+        var originalSize = image.Size();
         var bb = new Rect(220, 60, 200, 220);
         tracker.Init(image, bb);
         tracker.Update(image, ref bb);
 
         Assert.True(callbackInvoked);
+        Assert.Equal(originalSize, image.Size());
     }
 }

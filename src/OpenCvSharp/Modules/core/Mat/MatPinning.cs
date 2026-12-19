@@ -8,6 +8,19 @@ public partial class Mat
     private HeaderPin? headerPin;
     private ArrayPinningLifetime? Pin => headerPin?.Lifetime;
 
+    // A resize can change the allocation without changing the shape (Reserve), or
+    // change the shape without detaching. Only this header's old pin may be dropped.
+    internal readonly ref struct StorageChange(Mat mat)
+    {
+        private readonly IntPtr start = mat.Pin is null ? IntPtr.Zero : mat.DataStart;
+
+        public void Dispose()
+        {
+            if (start != IntPtr.Zero && mat.DataStart != start)
+                HeaderPin.Set(ref mat.headerPin, mat.Handle, null);
+        }
+    }
+
     private static nint[]? GetPixelSteps(int[] shape, IEnumerable<long>? steps)
     {
         if (steps is null)

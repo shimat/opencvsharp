@@ -129,12 +129,12 @@ CVAPI(ExceptionStatus) core_Mat_new12(cv::Mat *mat, cv::Mat **returnValue)
     });
 }
 
-/*CVAPI(ExceptionStatus) core_Mat_release(cv::Mat *self)
+CVAPI(ExceptionStatus) core_Mat_release(cv::Mat *self)
 {
     return cvTry([&] {
         self->release();
     });
-}*/
+}
 CVAPI(ExceptionStatus) core_Mat_delete(cv::Mat *self)
 {
     return cvTry([&] {

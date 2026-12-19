@@ -79,7 +79,36 @@ pixel.Item0 = 42;
 Console.WriteLine(volume.At<Vec3b>(0, 0, 0).Item0); // 42
 ```
 
+### Disposing matrices and changing row counts
+
+**Breaking change:** `Mat.Release()` previously called `Dispose()`. Replace cleanup calls with `Dispose()` or a `using` declaration. Existing calls still compile, but now leave the native header alive until disposal.
+
+Like C++ `cv::Mat::release()`, `Release()` drops this header's reference to the pixels and leaves an empty, reusable matrix. Other headers such as ROIs retain their own references. A typed matrix still requires its declared pixel type. Update OpenCvSharpExtern together with the managed package.
+
+```csharp
+using var image = new Mat<float>(480, 640);
+image.Release(); // Empty and still usable.
+image.Create(240, 320, MatType.CV_32FC1);
+```
+
+Matrix properties of `KalmanFilter` now return independent headers sharing the current pixels. Pixel writes still update the filter while storage is shared. Calling `Release()`, `Create()` or `Resize()` on the returned matrix cannot replace the filter's header. Assign the property to replace its contents. Filter operations serialize header access with disposal. Synchronize reads and writes to shared pixels separately. TrackerKCF and Facemark callbacks also receive an independent header for the input image. Treat its shared pixels as read-only. The TrackerKCF feature output remains writable.
+
+`Reserve`, `Resize`, `PopBack` and `PushBack(Mat)` operate along the first dimension of matrices with at least two dimensions. Use an N x 1 matrix for a growable vector. Native row growth can lose data on a true 1D vector. Specify the inner dimensions before growing, or append a matrix to an empty destination to establish its shape. Negative counts and removals beyond the first dimension are rejected.
+
+```csharp
+using var rows = new Mat<float>(0, 3);
+rows.Reserve(100);             // Capacity only. The matrix still has zero rows.
+rows.Resize(2, Scalar.All(1)); // Two rows of three floats.
+rows.PopBack();                // One row remains.
+```
+
+`ReserveBuffer` takes bytes and may replace the shape and contents. On an empty `Mat<T>` a positive request creates one row of whole pixels of the declared type. A zero-byte request leaves the header unchanged.
+
+Finish using borrowed references, spans and row accessors before changing storage or shape. Reacquire a view after a change. An independent `AsTyped<T>()` header keeps the original allocation alive across reallocation, but still shares writes while the storage is shared. Callers remain responsible for the lifetime of external pointers.
+
 ### Choose typed pixels or raw row data
+
+`VideoCapture.Read(Mat)` and `Retrieve(Mat, ...)` now use the same output proxy as their `OutputArray` overloads. If the frame format is unknown, use a plain `Mat` and inspect its type before choosing a pixel view. A typed destination can reject a frame after it has been grabbed. A failed `Read` does not rewind the stream. Whether the grabbed frame can still be retrieved depends on the backend. A frame returned by `RetrieveMat()` owns its header. Releasing it does not close the capture.
 
 `Mat.AsRows<T>()` is obsolete. Rename it to `Mat.AsRawRows<T>()` to keep the existing byte interpretation, including access to individual channels. For typed 2D pixels, borrow a view and call its non-generic `AsRows()` once before the loop.
 
