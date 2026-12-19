@@ -1,6 +1,6 @@
 # Typed matrices and views in OpenCvSharp
 
-**Status** - Design exploration for [#2254](https://github.com/shimat/opencvsharp/issues/2254). Resume after the current NuGet release. No change to the Mat<T> hierarchy has been approved. This design does not block the release.
+**Status** - Historical design exploration for [#2254](https://github.com/shimat/opencvsharp/issues/2254). The options and next steps below describe the original baseline. Implementation has since progressed on the development branch.
 
 ## Agreed direction for the next design cycle
 
@@ -54,7 +54,9 @@ Five temporary xUnit probes passed on Windows x64 with .NET 10 at [5feaa66b](htt
 | `u.AssignTo(f)` with `u = new Mat<byte>(2, 3)` | Same mismatch | Preserve shallow sharing for compatible data |
 | `u.ConvertTo(f, MatType.CV_8UC1)` | Same mismatch | Reject incompatible output before mutation |
 | `u.Reshape(1)` vs `((Mat)u).Reshape(1)` | 1 x 6 vs 2 x 3 | Distinguish rows from channels explicitly |
-| `Mat<byte>.WrapPixelData([], new byte[] { 7 })` | Total is 1, enumeration yields 0 | One scalar element, zero for a zero-length axis |
+| `new Mat<byte>(Array.Empty<int>(), new byte[] { 7 })` | Total is 1, enumeration yields 0 | One scalar element, zero for a zero-length axis |
+
+The scalar probe was also reproduced at [4f5b680c](https://github.com/shimat/opencvsharp/commit/4f5b680c) using the public constructor above. Count the values with a `foreach` loop.
 
 Existing consumers include [connected-component outputs and FindContoursAsMat](../src/OpenCvSharp/Cv2/Cv2_imgproc.cs) and [geometry outputs](../src/OpenCvSharp/Cv2/Cv2_geometry.cs). Include both when evaluating changes. The raw buffer type, pixel type and ownership are independent. A byte array can hold CV_8UC3 pixels. A checked pixel view uses Vec3b in that case.
 
