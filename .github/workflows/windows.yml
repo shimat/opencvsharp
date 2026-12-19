@@ -217,6 +217,43 @@ jobs:
         # re-run. See "Upload crash dumps on failure" below.
         run: dotnet test --project test\OpenCvSharp.Tests\OpenCvSharp.Tests.csproj -c Release -f net10.0 --runtime win-x64 --results-directory test\OpenCvSharp.Tests\TestResults --crashdump --crashdump-type Full
 
+      - name: Audit managed imports against headers and Windows exports
+        if: >-
+          !cancelled() &&
+          hashFiles('test/OpenCvSharp.Tests/bin/Release/net10.0/win-x64/OpenCvSharp.dll') != '' &&
+          hashFiles('src/build*/OpenCvSharpExtern/Release/OpenCvSharpExtern.dll') != ''
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products * -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' | Select-Object -Last 1
+          if (!$dumpbin) { throw 'dumpbin.exe not found' }
+          $managed = 'test/OpenCvSharp.Tests/bin/Release/net10.0/win-x64/OpenCvSharp.dll'
+          $failedProfiles = @()
+          foreach ($profile in 'build', 'build_slim') {
+            try {
+              $dll = "src/$profile/OpenCvSharpExtern/Release/OpenCvSharpExtern.dll"
+              $exports = & $dumpbin /exports $dll | ForEach-Object {
+                if ($_ -match '^\s*\d+\s+[\dA-F]+\s+[\dA-F]+\s+(\w+)\s*$') { $Matches[1] }
+              }
+              if ($LASTEXITCODE -or !($exports -ccontains 'core_Mat_delete')) { throw "Cannot read exports from $dll" }
+              $exports | Set-Content "$profile-exports.txt"
+              dotnet run --project tool/OpenCvSharp.BindingAudit -c Release -- $managed src/OpenCvSharpExtern "$profile-bindings.tsv" "$profile-exports.txt"
+              if ($LASTEXITCODE) { throw "Binding audit exited with code $LASTEXITCODE" }
+            } catch {
+              Write-Warning "${profile}: $_"
+              $failedProfiles += $profile
+            }
+          }
+          if ($failedProfiles) { throw "Binding audit failed for $($failedProfiles -join ', ')" }
+
+      - name: Upload binding inventories
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-x64-bindings
+          path: '*-bindings.tsv'
+          if-no-files-found: ignore
+
       - name: Test RTSP capture
         uses: ./.github/actions/test-rtsp-windows
         with:
