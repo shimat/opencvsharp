@@ -1534,13 +1534,16 @@ public partial class Mat : CvObject
             throw new InvalidOperationException("Row operations require at least two dimensions. Use an N x 1 matrix for a vector.");
     }
 
-    private void CheckRowCount(int sz)
+    private bool NeedsRowOperation(int sz)
     {
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(sz);
+        if (sz == 0 && Empty())
+            return false;
         RequireRowAxis();
         if (sz > 0 && Total(1) == 0)
             throw new InvalidOperationException("A non-empty row shape is required. Specify the column count or use PushBack(Mat) first.");
+        return true;
     }
         
     /// <summary>
@@ -1550,8 +1553,7 @@ public partial class Mat : CvObject
     /// <param name="sz">Number of rows.</param>
     public void Reserve(int sz)
     {
-        CheckRowCount(sz);
-        if (sz == 0)
+        if (!NeedsRowOperation(sz) || sz == 0)
             return;
         using var change = new StorageChange(this);
         NativeMethods.HandleException(
@@ -1587,7 +1589,8 @@ public partial class Mat : CvObject
     /// <param name="sz">New number of rows.</param>
     public void Resize(int sz)
     {
-        CheckRowCount(sz);
+        if (!NeedsRowOperation(sz))
+            return;
         using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_resize1(Handle, new IntPtr(sz)));
@@ -1600,7 +1603,8 @@ public partial class Mat : CvObject
     /// <param name="s">Value assigned to the newly added elements.</param>
     public void Resize(int sz, Scalar s)
     {
-        CheckRowCount(sz);
+        if (!NeedsRowOperation(sz))
+            return;
         using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_resize2(Handle, new IntPtr(sz), s));
