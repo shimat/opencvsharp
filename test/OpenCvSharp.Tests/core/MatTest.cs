@@ -818,10 +818,37 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void ZeroRowOperationsPreserveEmptyHeaders()
+    {
+        using var empty = new Mat();
+        using var released = new Mat<float>(2, 3);
+        released.Release();
+        using var shaped = new Mat<float>(0, 3);
+        foreach (var mat in new Mat[] { empty, released, shaped })
+        {
+            var dims = mat.Dims;
+            var cols = mat.Cols;
+            mat.Reserve(0);
+            mat.Resize(0);
+            mat.Resize(0, Scalar.All(42));
+            Assert.True(mat.Empty());
+            Assert.Equal(dims, mat.Dims);
+            Assert.Equal(cols, mat.Cols);
+            Assert.Throws<ArgumentOutOfRangeException>(() => mat.Resize(-1));
+        }
+
+        empty.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => empty.Reserve(0));
+        Assert.Throws<ObjectDisposedException>(() => empty.Resize(0));
+    }
+
+    [Fact]
     public void RowOperationsRejectTrueVectorsBeforeNativeReallocation()
     {
         using var vector = Mat<byte>.WrapPixelData([1], new byte[] { 11 });
         using var column = new Mat<byte>(2, 1, Scalar.All(42));
+        Assert.Throws<InvalidOperationException>(() => vector.Reserve(0));
+        Assert.Throws<InvalidOperationException>(() => vector.Resize(0));
         Assert.Throws<InvalidOperationException>(() => vector.Reserve(32));
         Assert.Throws<InvalidOperationException>(() => vector.Resize(32, Scalar.All(9)));
         Assert.Throws<InvalidOperationException>(() => vector.PopBack());
