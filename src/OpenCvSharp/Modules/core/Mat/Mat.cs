@@ -77,6 +77,16 @@ public partial class Mat : CvObject
         InitSafeHandle(ptr, ownsHandle);
     }
 
+    // A caller may replace or release this header. Share only the pixels with the
+    // native field or const callback input, never the header itself.
+    internal static Mat FromBorrowedHeader(IntPtr source)
+    {
+        if (source == IntPtr.Zero)
+            throw new OpenCvSharpException("Native object address is NULL");
+        NativeMethods.HandleException(NativeMethods.core_Mat_new12(source, out var copy));
+        return new Mat(copy);
+    }
+
     /// <summary>
     /// Creates from native cv::Mat* pointer
     /// </summary>
@@ -1538,7 +1548,8 @@ public partial class Mat : CvObject
     {
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegative(sz);
-        if (sz == 0 && Empty())
+        // Empty() is also true for a 5 x 0 matrix, which still has rows to remove.
+        if (sz == 0 && Empty() && (Dims == 0 || Size(0) == 0))
             return false;
         RequireRowAxis();
         if (sz > 0 && Total(1) == 0)
