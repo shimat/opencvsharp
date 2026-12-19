@@ -1,5 +1,7 @@
 # Migrating from OpenCvSharp4 to OpenCvSharp5
 
+For changes to existing OpenCvSharp5 code, see [Migrating Mat code in OpenCvSharp5](mat-migration.md). Check calls to `Release()` and `At<T>()` even if the project still compiles.
+
 OpenCvSharp5 wraps **OpenCV 5.x** and is published as a new package family (`OpenCvSharp5.*`) alongside the existing **OpenCvSharp4** family (`OpenCvSharp4.*`, OpenCV 4.13.0). OpenCvSharp4 continues as a maintenance line, so you are not forced to migrate — but if you want OpenCV 5 features you will move to OpenCvSharp5 and the changes below apply.
 
 > **Status:** living document. The "OpenCV 5 API changes" section is filled in as modules are ported. See the OpenCV 5 tracking issue for current progress.
@@ -86,6 +88,19 @@ ref Vec3b pixel = ref volume.At<Vec3b>(0, 0, 0);
 pixel.Item0 = 42;
 Console.WriteLine(volume.At<Vec3b>(0, 0, 0).Item0); // 42
 ```
+
+### Typed Mat outputs
+
+When you pass a `Mat<T>` to an `OutputArray` or `InputOutputArray` parameter, the destination keeps its declared depth and channel count, even through a `Mat` reference. Use a matching pixel type or an untyped `Mat` if the operation determines the output type.
+
+```csharp
+using var encoder = QRCodeEncoder.Create();
+using var code = new Mat<byte>();
+encoder.Encode("hello", code); // QR codes use CV_8UC1.
+Cv2.BitwiseNot(code, code); // Supported in-place operations still work.
+```
+
+If OpenCV replaces a typed output with an incompatible matrix, the call throws `OpenCVException` before any replacement typed headers are applied. Writes to existing pixel buffers can still be visible after an exception. Concurrent writers must synchronize access to shared destinations.
 
 ### Disposing matrices and changing row counts
 
