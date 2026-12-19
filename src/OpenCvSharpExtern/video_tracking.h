@@ -47,9 +47,10 @@ CVAPI(ExceptionStatus) video_buildOpticalFlowPyramid1(
     int tryReuseInputImage,
     int* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pyramid = targets(*pyramid);
         * returnValue = cv::buildOpticalFlowPyramid(
-            InProxy(*img), OutProxy(*pyramid), cpp(winSize), maxLevel, withDerivatives != 0,
+            InProxy(targets, *img), bound_pyramid, cpp(winSize), maxLevel, withDerivatives != 0,
             pyrBorder, derivBorder, tryReuseInputImage != 0);
     });
 }
@@ -84,8 +85,11 @@ CVAPI(ExceptionStatus) video_calcOpticalFlowPyrLK_InputArray(
     int flags,
     double minEigThreshold)
 {
-    return cvTry([&] {
-        cv::calcOpticalFlowPyrLK(InProxy(*prevImg), InProxy(*nextImg), InProxy(*prevPts), IoProxy(*nextPts), OutProxy(*status), OutProxy(*err),
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_nextPts = targets(*nextPts);
+        auto bound_status = targets(*status);
+        auto bound_err = targets(*err);
+        cv::calcOpticalFlowPyrLK(InProxy(targets, *prevImg), InProxy(targets, *nextImg), InProxy(targets, *prevPts), bound_nextPts, bound_status, bound_err,
             cpp(winSize), maxLevel, cpp(criteria), flags, minEigThreshold);
     });
 }
@@ -123,8 +127,9 @@ CVAPI(ExceptionStatus) video_calcOpticalFlowFarneback(
     double polySigma,
     int flags)
 {
-    return cvTry([&] {
-        cv::calcOpticalFlowFarneback(InProxy(*prev), InProxy(*next), IoProxy(*flow), pyrScale, levels, winSize,
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
+        cv::calcOpticalFlowFarneback(InProxy(targets, *prev), InProxy(targets, *next), bound_flow, pyrScale, levels, winSize,
             iterations, polyN, polySigma, flags);
     });
 }
@@ -161,10 +166,11 @@ CVAPI(ExceptionStatus) video_findTransformECC1(
     int gaussFiltSize,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_warpMatrix = targets(*warpMatrix);
         *returnValue = cv::findTransformECC(
-            InProxy(*templateImage), InProxy(*inputImage), IoProxy(*warpMatrix), motionType, 
-            cpp(criteria),InProxy(*inputMask), gaussFiltSize);
+            InProxy(targets, *templateImage), InProxy(targets, *inputImage), bound_warpMatrix, motionType,
+            cpp(criteria),InProxy(targets, *inputMask), gaussFiltSize);
     });
 }
 
@@ -177,10 +183,11 @@ CVAPI(ExceptionStatus) video_findTransformECC2(
     const interop::InputArrayProxy* inputMask,
     double* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_warpMatrix = targets(*warpMatrix);
         *returnValue = cv::findTransformECC(
-            InProxy(*templateImage), InProxy(*inputImage), IoProxy(*warpMatrix), motionType,
-            cpp(criteria), InProxy(*inputMask));
+            InProxy(targets, *templateImage), InProxy(targets, *inputImage), bound_warpMatrix, motionType,
+            cpp(criteria), InProxy(targets, *inputMask));
     });
 }
 
@@ -195,10 +202,11 @@ CVAPI(ExceptionStatus) video_findTransformECCWithMask(
     int gaussFiltSize,
     double* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_warpMatrix = targets(*warpMatrix);
         *returnValue = cv::findTransformECCWithMask(
-            InProxy(*templateImage), InProxy(*inputImage), InProxy(*templateMask), InProxy(*inputMask),
-            IoProxy(*warpMatrix), motionType, cpp(criteria), gaussFiltSize);
+            InProxy(targets, *templateImage), InProxy(targets, *inputImage), InProxy(targets, *templateMask), InProxy(targets, *inputMask),
+            bound_warpMatrix, motionType, cpp(criteria), gaussFiltSize);
     });
 }
 
@@ -223,7 +231,8 @@ CVAPI(ExceptionStatus) video_findTransformECCMultiScale(
     const interop::InputArrayProxy* sampleMask,
     double* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_warpMatrix = targets(*warpMatrix);
         cv::ECCParameters eccParams;
         eccParams.motionType = eccParameters->motionType;
         eccParams.criteria = cpp(eccParameters->criteria);
@@ -232,8 +241,8 @@ CVAPI(ExceptionStatus) video_findTransformECCMultiScale(
         eccParams.nlevels = eccParameters->nlevels;
         eccParams.interpolation = eccParameters->interpolation;
         *returnValue = cv::findTransformECCMultiScale(
-            InProxy(*reference), InProxy(*sample), IoProxy(*warpMatrix), eccParams,
-            InProxy(*referenceMask), InProxy(*sampleMask));
+            InProxy(targets, *reference), InProxy(targets, *sample), bound_warpMatrix, eccParams,
+            InProxy(targets, *referenceMask), InProxy(targets, *sampleMask));
     });
 }
 
@@ -459,8 +468,9 @@ CVAPI(ExceptionStatus) video_DenseOpticalFlow_calc(
     const interop::InputArrayProxy* i1,
     const interop::InputOutputArrayProxy* flow)
 {
-    return cvTry([&] {
-        obj->calc(InProxy(*i0), InProxy(*i1), IoProxy(*flow));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
+        obj->calc(InProxy(targets, *i0), InProxy(targets, *i1), bound_flow);
     });
 }
 
@@ -498,8 +508,11 @@ CVAPI(ExceptionStatus) video_SparseOpticalFlow_calc(
     const interop::OutputArrayProxy* status,
     const interop::OutputArrayProxy* err)
 {
-    return cvTry([&] {
-        obj->calc(InProxy(*prevImg), InProxy(*nextImg), InProxy(*prevPts), IoProxy(*nextPts), OutProxy(*status), OutProxy(*err));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_nextPts = targets(*nextPts);
+        auto bound_status = targets(*status);
+        auto bound_err = targets(*err);
+        obj->calc(InProxy(targets, *prevImg), InProxy(targets, *nextImg), InProxy(targets, *prevPts), bound_nextPts, bound_status, bound_err);
     });
 }
 
@@ -584,8 +597,10 @@ CVAPI(ExceptionStatus) video_VariationalRefinement_calcUV(
     const interop::InputOutputArrayProxy* flowU,
     const interop::InputOutputArrayProxy* flowV)
 {
-    return cvTry([&] {
-        obj->calcUV(InProxy(*i0), InProxy(*i1), IoProxy(*flowU), IoProxy(*flowV));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flowU = targets(*flowU);
+        auto bound_flowV = targets(*flowV);
+        obj->calcUV(InProxy(targets, *i0), InProxy(targets, *i1), bound_flowU, bound_flowV);
     });
 }
 

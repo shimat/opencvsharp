@@ -15,8 +15,10 @@ CVAPI(ExceptionStatus) ml_NormalBayesClassifier_predictProb(
     int flags,
     float *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->predictProb(InProxy(*inputs), OutProxy(*samples), OutProxy(*outputProbs), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_samples = targets(*samples);
+        auto bound_outputProbs = targets(*outputProbs);
+        *returnValue = obj->predictProb(InProxy(targets, *inputs), bound_samples, bound_outputProbs, flags);
     });
 }
 

@@ -17,9 +17,10 @@ CVAPI(ExceptionStatus) features_drawKeypoints(
     interop::Scalar color,
     int flags)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outImage = targets(*outImage);
         const std::vector<cv::KeyPoint> keypointsVec(keypoints, keypoints + keypointsLength);
-        cv::drawKeypoints(InProxy(*image), keypointsVec, IoProxy(*outImage), cpp(color), static_cast<cv::DrawMatchesFlags>(flags));
+        cv::drawKeypoints(InProxy(targets, *image), keypointsVec, bound_outImage, cpp(color), static_cast<cv::DrawMatchesFlags>(flags));
     });
 }
 

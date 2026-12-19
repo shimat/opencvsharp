@@ -1482,6 +1482,32 @@ public class ImgProcTest : TestBase
     }
 
     [Fact]
+    public void GrabCutValidatesAllTypedOutputsBeforeReplacingAnyHeader()
+    {
+        using var color = LoadImage("lenna.png", ImreadModes.Color);
+        using var img = new Mat();
+        Cv2.Resize(color, img, new Size(64, 64));
+        var rect = new Rect(8, 8, 48, 48);
+        using var mask = new Mat<byte>();
+        using var background = new Mat<double>();
+        using var wrongForeground = new Mat<byte>();
+        Mat alias = wrongForeground;
+
+        Assert.Throws<OpenCVException>(() =>
+            Cv2.GrabCut(img, mask, rect, background, alias, 1, GrabCutModes.InitWithRect));
+        Assert.True(mask.Empty());
+        Assert.True(background.Empty());
+        Assert.True(wrongForeground.Empty());
+        Assert.Equal(MatType.CV_8UC1, wrongForeground.Type());
+
+        using var foreground = new Mat<double>();
+        Cv2.GrabCut(img, mask, rect, background, foreground, 1, GrabCutModes.InitWithRect);
+        Assert.Equal(img.Size(), mask.Size());
+        Assert.False(background.Empty());
+        Assert.False(foreground.Empty());
+    }
+
+    [Fact]
     public void GrabCut()
     {
         using var color = LoadImage("lenna.png", ImreadModes.Color);

@@ -111,8 +111,10 @@ CVAPI(ExceptionStatus) text_detectTextSWT(
     const interop::OutputArrayProxy* draw,
     const interop::OutputArrayProxy* chainBBs)
 {
-    return cvTry([&] {
-        cv::text::detectTextSWT(InProxy(*input), *result, dark_on_light != 0, OutProxy(*draw), OutProxy(*chainBBs));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_draw = targets(*draw);
+        auto bound_chainBBs = targets(*chainBBs);
+        cv::text::detectTextSWT(InProxy(targets, *input), *result, dark_on_light != 0, bound_draw, bound_chainBBs);
     });    
 }
 

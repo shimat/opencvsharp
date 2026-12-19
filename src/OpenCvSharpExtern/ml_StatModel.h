@@ -72,8 +72,9 @@ CVAPI(ExceptionStatus) ml_StatModel_calcError(
     const interop::OutputArrayProxy* resp,
     float *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->calcError(*data, test != 0, OutProxy(*resp));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_resp = targets(*resp);
+        *returnValue = obj->calcError(*data, test != 0, bound_resp);
     });
 }
 
@@ -84,8 +85,9 @@ CVAPI(ExceptionStatus) ml_StatModel_predict(
     int flags,
     float *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->predict(InProxy(*samples), OutProxy(*results), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_results = targets(*results);
+        *returnValue = obj->predict(InProxy(targets, *samples), bound_results, flags);
     });
 }
 

@@ -34,8 +34,10 @@ CVAPI(ExceptionStatus) imgproc_GeneralizedHough_detect1(
     const interop::OutputArrayProxy* positions,
     const interop::OutputArrayProxy* votes)
 {
-    return cvTry([&] {
-        obj->detect(InProxy(*image), OutProxy(*positions), OutProxy(*votes));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_positions = targets(*positions);
+        auto bound_votes = targets(*votes);
+        obj->detect(InProxy(targets, *image), bound_positions, bound_votes);
     });
 }
 CVAPI(ExceptionStatus) imgproc_GeneralizedHough_detect2(
@@ -46,8 +48,10 @@ CVAPI(ExceptionStatus) imgproc_GeneralizedHough_detect2(
     const interop::OutputArrayProxy* positions,
     const interop::OutputArrayProxy* votes)
 {
-    return cvTry([&] {
-        obj->detect(InProxy(*edges), InProxy(*dx), InProxy(*dy), OutProxy(*positions), OutProxy(*votes));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_positions = targets(*positions);
+        auto bound_votes = targets(*votes);
+        obj->detect(InProxy(targets, *edges), InProxy(targets, *dx), InProxy(targets, *dy), bound_positions, bound_votes);
     });
 }
 

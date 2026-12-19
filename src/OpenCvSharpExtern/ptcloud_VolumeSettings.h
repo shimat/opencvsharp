@@ -160,8 +160,9 @@ CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setVolumePose(cv::VolumeSettings *
 }
 CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getVolumePose(cv::VolumeSettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getVolumePose(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getVolumePose(bound_val);
     });
 }
 
@@ -173,15 +174,17 @@ CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setVolumeResolution(cv::VolumeSett
 }
 CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getVolumeResolution(cv::VolumeSettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getVolumeResolution(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getVolumeResolution(bound_val);
     });
 }
 
 CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getVolumeStrides(cv::VolumeSettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getVolumeStrides(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getVolumeStrides(bound_val);
     });
 }
 
@@ -193,8 +196,9 @@ CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setCameraIntegrateIntrinsics(cv::V
 }
 CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getCameraIntegrateIntrinsics(cv::VolumeSettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getCameraIntegrateIntrinsics(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getCameraIntegrateIntrinsics(bound_val);
     });
 }
 
@@ -206,8 +210,9 @@ CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setCameraRaycastIntrinsics(cv::Vol
 }
 CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getCameraRaycastIntrinsics(cv::VolumeSettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getCameraRaycastIntrinsics(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getCameraRaycastIntrinsics(bound_val);
     });
 }
 

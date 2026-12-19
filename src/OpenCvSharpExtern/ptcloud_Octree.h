@@ -73,30 +73,62 @@ CVAPI(ExceptionStatus) ptcloud_Octree_deletePoint(cv::Octree* obj,
 
 CVAPI(ExceptionStatus) ptcloud_Octree_getPointCloud(cv::Octree* obj,
     const interop::OutputArrayProxy* cloud, const interop::OutputArrayProxy* colors)
-{ return cvTry([&] { obj->getPointCloudByOctree(OutProxy(*cloud), OutProxy(*colors)); }); }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cloud = targets(*cloud);
+        auto bound_colors = targets(*colors);
+        obj->getPointCloudByOctree(bound_cloud, bound_colors);
+    });
+}
 
 CVAPI(ExceptionStatus) ptcloud_Octree_radiusSearch(cv::Octree* obj,
     interop::Point3f query, float radius, const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* squareDists, int* returnValue)
-{ return cvTry([&] { *returnValue = obj->radiusNNSearch(
-    cpp(query), radius, OutProxy(*points), OutProxy(*squareDists)); }); }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_squareDists = targets(*squareDists);
+        *returnValue = obj->radiusNNSearch(
+    cpp(query), radius, bound_points, bound_squareDists);
+    });
+}
 
 CVAPI(ExceptionStatus) ptcloud_Octree_radiusSearchColor(cv::Octree* obj,
     interop::Point3f query, float radius, const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* colors, const interop::OutputArrayProxy* squareDists,
     int* returnValue)
-{ return cvTry([&] { *returnValue = obj->radiusNNSearch(cpp(query), radius,
-    OutProxy(*points), OutProxy(*colors), OutProxy(*squareDists)); }); }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_colors = targets(*colors);
+        auto bound_squareDists = targets(*squareDists);
+        *returnValue = obj->radiusNNSearch(cpp(query), radius,
+    bound_points, bound_colors, bound_squareDists);
+    });
+}
 
 CVAPI(ExceptionStatus) ptcloud_Octree_knnSearch(cv::Octree* obj,
     interop::Point3f query, int k, const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* squareDists)
-{ return cvTry([&] { obj->KNNSearch(cpp(query), k,
-    OutProxy(*points), OutProxy(*squareDists)); }); }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_squareDists = targets(*squareDists);
+        obj->KNNSearch(cpp(query), k,
+    bound_points, bound_squareDists);
+    });
+}
 
 CVAPI(ExceptionStatus) ptcloud_Octree_knnSearchColor(cv::Octree* obj,
     interop::Point3f query, int k, const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* colors, const interop::OutputArrayProxy* squareDists)
-{ return cvTry([&] { obj->KNNSearch(cpp(query), k,
-    OutProxy(*points), OutProxy(*colors), OutProxy(*squareDists)); }); }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_colors = targets(*colors);
+        auto bound_squareDists = targets(*squareDists);
+        obj->KNNSearch(cpp(query), k,
+    bound_points, bound_colors, bound_squareDists);
+    });
+}
 #endif

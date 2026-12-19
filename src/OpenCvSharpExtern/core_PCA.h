@@ -85,8 +85,9 @@ CVAPI(ExceptionStatus) core_PCA_project2(
     const interop::InputArrayProxy* vec,
     const interop::OutputArrayProxy* result)
 {
-    return cvTry([&] {
-        obj->project(InProxy(*vec), OutProxy(*result));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        obj->project(InProxy(targets, *vec), bound_result);
     });
 }
 
@@ -108,8 +109,9 @@ CVAPI(ExceptionStatus) core_PCA_backProject2(
     const interop::InputArrayProxy* vec,
     const interop::OutputArrayProxy* result)
 {
-    return cvTry([&] {
-        obj->backProject(InProxy(*vec), OutProxy(*result));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        obj->backProject(InProxy(targets, *vec), bound_result);
     });
 }
 

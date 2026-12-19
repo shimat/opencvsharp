@@ -40,8 +40,12 @@ CVAPI(ExceptionStatus) structured_light_SinusoidalPattern_computePhaseMap(
     const interop::OutputArrayProxy* shadowMask,
     const interop::InputArrayProxy* fundamental)
 {
-    return cvTry([&] { obj->computePhaseMap(*images, OutProxy(*wrappedPhaseMap),
-        OutProxy(*shadowMask), InProxy(*fundamental)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_wrappedPhaseMap = targets(*wrappedPhaseMap);
+        auto bound_shadowMask = targets(*shadowMask);
+        obj->computePhaseMap(*images, bound_wrappedPhaseMap,
+        bound_shadowMask, InProxy(targets, *fundamental));
+    });
 }
 
 CVAPI(ExceptionStatus) structured_light_SinusoidalPattern_unwrapPhaseMap(
@@ -50,8 +54,11 @@ CVAPI(ExceptionStatus) structured_light_SinusoidalPattern_unwrapPhaseMap(
     const interop::OutputArrayProxy* unwrappedPhaseMap,
     interop::Size camSize, const interop::InputArrayProxy* shadowMask)
 {
-    return cvTry([&] { obj->unwrapPhaseMap(InProxy(*wrappedPhaseMap),
-        OutProxy(*unwrappedPhaseMap), cpp(camSize), InProxy(*shadowMask)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_unwrappedPhaseMap = targets(*unwrappedPhaseMap);
+        obj->unwrapPhaseMap(InProxy(targets, *wrappedPhaseMap),
+        bound_unwrappedPhaseMap, cpp(camSize), InProxy(targets, *shadowMask));
+    });
 }
 
 CVAPI(ExceptionStatus) structured_light_SinusoidalPattern_computeDataModulationTerm(
@@ -59,8 +66,11 @@ CVAPI(ExceptionStatus) structured_light_SinusoidalPattern_computeDataModulationT
     const interop::OutputArrayProxy* modulation,
     const interop::InputArrayProxy* shadowMask)
 {
-    return cvTry([&] { obj->computeDataModulationTerm(*images,
-        OutProxy(*modulation), InProxy(*shadowMask)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_modulation = targets(*modulation);
+        obj->computeDataModulationTerm(*images,
+        bound_modulation, InProxy(targets, *shadowMask));
+    });
 }
 
 CVAPI(ExceptionStatus) structured_light_Ptr_GrayCodePattern_delete(
@@ -111,7 +121,8 @@ CVAPI(ExceptionStatus) structured_light_StructuredLightPattern_decode(
     const interop::OutputArrayProxy* disparityMap,
     int* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_disparityMap = targets(*disparityMap);
         std::vector<std::vector<cv::Mat>> patternImageVector(cameraCount);
         for (int cameraIndex = 0; cameraIndex < cameraCount; cameraIndex++)
         {
@@ -125,7 +136,7 @@ CVAPI(ExceptionStatus) structured_light_StructuredLightPattern_decode(
 
         *returnValue = obj->decode(
             patternImageVector,
-            OutProxy(*disparityMap),
+            bound_disparityMap,
             *blackImages,
             *whiteImages,
             cv::structured_light::DECODE_3D_UNDERWORLD) ? 1 : 0;
@@ -164,12 +175,14 @@ CVAPI(ExceptionStatus) structured_light_GrayCodePattern_getImagesForShadowMasks(
     const interop::OutputArrayProxy* blackImage,
     const interop::OutputArrayProxy* whiteImage)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_blackImage = targets(*blackImage);
+        auto bound_whiteImage = targets(*whiteImage);
         cv::Mat blackImageValue;
         cv::Mat whiteImageValue;
         obj->getImagesForShadowMasks(blackImageValue, whiteImageValue);
-        blackImageValue.copyTo(OutProxy(*blackImage));
-        whiteImageValue.copyTo(OutProxy(*whiteImage));
+        blackImageValue.copyTo(bound_blackImage);
+        whiteImageValue.copyTo(bound_whiteImage);
     });
 }
 

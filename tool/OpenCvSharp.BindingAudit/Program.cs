@@ -3,9 +3,21 @@ using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
-if (args.Length is < 3 or > 4)
+string? matReport = null;
+string? proxyReport = null;
+if (args.Length >= 5 && args[^2] == "--check-mat-proxies")
 {
-    Console.Error.WriteLine("Usage: BindingAudit OpenCvSharp.dll OpenCvSharpExtern-directory inventory.tsv [exports.txt]");
+    proxyReport = args[^1];
+    args = args[..^2];
+}
+if (args.Length >= 5 && args[^2] == "--mat-review")
+{
+    matReport = args[^1];
+    args = args[..^2];
+}
+if (args.Length is < 3 or > 4 || args.Contains("--mat-review") || args.Contains("--check-mat-proxies"))
+{
+    Console.Error.WriteLine("Usage: BindingAudit OpenCvSharp.dll OpenCvSharpExtern-directory inventory.tsv [exports.txt] [--mat-review report.tsv] [--check-mat-proxies report.tsv]");
     return 2;
 }
 
@@ -30,8 +42,12 @@ var exports = args.Length == 4 ? File.ReadLines(args[3]).Select(s => s.Trim()).W
 var names = imports.Select(g => g.Key).Union(native.Select(g => g.Key)).Union(exports ?? [])
     .Order(StringComparer.Ordinal);
 using var output = new StreamWriter(args[2]);
+using var review = matReport is null ? null : new StreamWriter(matReport);
+review?.WriteLine("Symbol\tLocation\tPosition\tDeclaration\tKind\tManagedParameter\tCallers\tEvidence\tManagedSignature");
 output.WriteLine("Symbol\tManaged\tVisibility\tManagedArity\tCallers\tNative\tNativeArity\tExported");
 var errors = 0;
+if (proxyReport is not null)
+    errors += MatProxyAudit.Check(native.SelectMany(group => group), proxyReport);
 if (exports is not null && !exports.Contains("core_getBindingAbiVersion"))
 {
     Console.Error.WriteLine("Missing core_getBindingAbiVersion export. Every native profile must provide the binding ABI.");
@@ -58,9 +74,25 @@ foreach (var name in names)
         }
         var callers = method is null ? "" : string.Join(";", references[method.MetadataToken]
             .Select(m => $"{m.DeclaringType?.FullName}.{m.Name}").Distinct().Order(StringComparer.Ordinal));
+        if (review is not null)
+        {
+            foreach (var definition in definitions)
+                WriteMatParameters(review, definition, method, callers);
+        }
         output.WriteLine(string.Join('\t', name, method?.Name, method?.IsPublic, method?.GetParameters().Length,
             callers, string.Join(";", definitions.Select(n => n.Location)),
             string.Join(";", definitions.Select(n => n.Arity)), exports?.Contains(name)));
+    }
+}
+if (review is not null)
+{
+    // Callbacks can receive borrowed pointers without a corresponding Mat parameter on the export.
+    foreach (var target in methods.Where(m => m.DeclaringType?.FullName == "OpenCvSharp.Mat" &&
+        (m.IsConstructor || m.Name is "FromBorrowedHeader" or "FromNativePointer") &&
+        m.GetParameters().FirstOrDefault()?.ParameterType == typeof(IntPtr)))
+    {
+        foreach (var caller in references[target.MetadataToken].OrderBy(m => m.MetadataToken))
+            review.WriteLine($"Mat.{target.Name.TrimStart('.')}\t\t\t{target}\tHeaderUse\t\t{caller.DeclaringType?.FullName}.{caller.Name}\t\t{caller}");
     }
 }
 Console.WriteLine($"{imports.Sum(g => g.Count())} imports, {imports.Count} entry points, {native.Count} header symbols, {errors} errors.");
@@ -93,7 +125,7 @@ static IEnumerable<int> MethodTokens(MethodBase method, Dictionary<short, Operan
 }
 
 // Inventory all profiles together. Track the actual macro invocations for vector and warper exports.
-static IEnumerable<(string Name, string Location, int Arity)> ReadHeaders(string root)
+static IEnumerable<Definition> ReadHeaders(string root)
 {
     var function = new Regex(@"CVAPI\s*\([^)]*\)\s+([\w#]+)\s*\(([^)]*)\)");
     foreach (var file in Directory.EnumerateFiles(root, "*.h", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
@@ -112,20 +144,88 @@ static IEnumerable<(string Name, string Location, int Arity)> ReadHeaders(string
                 Regex.Replace(body, @"\\\r?\n", " ").Replace("@", m.Groups[1].Value));
         var offset = 0;
         var line = 1;
-        foreach (Match match in function.Matches(text))
+        var matches = function.Matches(text);
+        for (var index = 0; index < matches.Count; index++)
         {
+            var match = matches[index];
             line += text.AsSpan(offset, match.Index - offset).Count('\n');
             offset = match.Index;
             var parameters = match.Groups[2].Value.Trim();
-            var arity = parameters is "" or "void" ? 0 : 1;
-            var depth = 0;
-            foreach (var c in parameters)
-            {
-                if (c == '<') depth++;
-                if (c == '>') depth--;
-                if (c == ',' && depth == 0) arity++;
-            }
-            yield return (match.Groups[1].Value, $"{Path.GetFileName(file)}:{line}", arity);
+            var parts = SplitParameters(parameters).ToArray();
+            var end = index + 1 < matches.Count ? matches[index + 1].Index : text.Length;
+            yield return new Definition(match.Groups[1].Value, $"{Path.GetFileName(file)}:{line}", parts,
+                text.AsMemory(match.Index + match.Length, end - match.Index - match.Length));
         }
     }
+}
+
+static IEnumerable<string> SplitParameters(string parameters)
+{
+    if (parameters is "" or "void") yield break;
+    var start = 0;
+    var depth = 0;
+    for (var i = 0; i < parameters.Length; i++)
+    {
+        switch (parameters[i])
+        {
+            case '<': depth++; break;
+            case '>': depth--; break;
+            case ',' when depth == 0:
+                yield return parameters[start..i].Trim();
+                start = i + 1;
+                break;
+        }
+    }
+    yield return parameters[start..].Trim();
+}
+
+static void WriteMatParameters(TextWriter writer, Definition definition,
+    MethodBase? method, string callers)
+{
+    var managed = method?.GetParameters();
+    var parameters = definition.Parameters;
+    for (var i = 0; i < parameters.Length; i++)
+    {
+        if (!parameters[i].Contains("Mat", StringComparison.Ordinal) &&
+            !parameters[i].Contains("OutputArrayProxy", StringComparison.Ordinal)) continue;
+        var declaration = Regex.Replace(parameters[i], @"\s+", " ");
+        var parameter = managed?.ElementAtOrDefault(i);
+        // A fixed-type proxy can still expose a mutable Mat through OpenCV's getMatRef or assign.
+        var proxy = Regex.Match(declaration, @"^(?:const )?interop::(InputOutputArrayProxy|OutputArrayProxy)\b");
+        if (proxy.Success)
+        {
+            writer.WriteLine(string.Join('\t', definition.Name, definition.Location, i + 1, declaration,
+                proxy.Groups[1].Value, parameter, callers, "", method));
+            continue;
+        }
+        var match = Regex.Match(declaration, @"^(?<const>const )?(?:cv:: *)?Mat\b *(?<const>const\b *)?(?:(?<indirect>\* *(?:const *)?\*)|\*|&) *(?<name>\w*)");
+        if (!match.Success) continue;
+        var kind = match.Groups["const"].Success ? "Const" : "Direct";
+        var evidence = "";
+        if (match.Groups["indirect"].Success)
+        {
+            var type = parameter?.ParameterType;
+            var array = type?.IsArray == true || type == typeof(ReadOnlySpan<IntPtr>) || type == typeof(Span<IntPtr>);
+            kind = parameter?.IsOut == true ? "OutHeader" : array ? "Array" : "Indirect";
+            evidence = FindEvidence(definition.Region.Span, match.Groups["name"].Value);
+        }
+        writer.WriteLine(string.Join('\t', definition.Name, definition.Location, i + 1, declaration, kind, parameter, callers, evidence, method));
+    }
+}
+
+// Lexical hints only. A region extends to the next CVAPI and can include helper functions.
+static string FindEvidence(ReadOnlySpan<char> region, string name)
+{
+    if (name.Length == 0) return "";
+    var target = $@"\*\s*{name}\b\s*";
+    if (Regex.IsMatch(region, target + @"=\s*&")) return "Address";
+    if (Regex.IsMatch(region, target + @"=\s*new\s+(?:cv::)?Mat\b")) return "NewMat";
+    if (Regex.IsMatch(region, target + @"\[[^\]]+\]\s*=(?!=)")) return "ElementAssignment";
+    if (Regex.IsMatch(region, @"copyTo\s*\(\s*" + target + @"\[")) return "ElementCopy";
+    return "";
+}
+
+record Definition(string Name, string Location, string[] Parameters, ReadOnlyMemory<char> Region)
+{
+    public int Arity => Parameters.Length;
 }

@@ -83,8 +83,9 @@ CVAPI(ExceptionStatus) dnn_superres_DnnSuperResImpl_upsample(
     const interop::InputArrayProxy* img,
     const interop::OutputArrayProxy* result)
 {
-    return cvTry([&] {
-        obj->upsample(InProxy(*img), OutProxy(*result));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        obj->upsample(InProxy(targets, *img), bound_result);
     });
 }
 

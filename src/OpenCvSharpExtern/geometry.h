@@ -25,13 +25,27 @@ struct CV_EXPORTS_W_SIMPLE MyUsacParams
     int finalPolisherIterations;
 };
 
+// Keep the returned Mat private until all output headers have passed validation.
+template<class F>
+static ExceptionStatus cvTryMat(cv::Mat** result, F fn)
+{
+    return cvTry([&] {
+        MatOutputs targets;
+        auto pending = std::make_unique<cv::Mat>(fn(targets));
+        targets.commit();
+        *result = pending.release();
+    });
+}
+
 CVAPI(ExceptionStatus) geometry_Rodrigues(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst,
     const interop::OutputArrayProxy* jacobian)
 {
-    return cvTry([&] {
-        cv::Rodrigues(InProxy(*src), OutProxy(*dst), OutProxy(*jacobian));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        auto bound_jacobian = targets(*jacobian);
+        cv::Rodrigues(InProxy(targets, *src), bound_dst, bound_jacobian);
     });
 }
 
@@ -46,9 +60,9 @@ CVAPI(ExceptionStatus) geometry_findHomography_InputArray(
     double confidence,
     cv::Mat** returnValue)
 {
-    return cvTry([&] {
-        const auto ret = cv::findHomography(InProxy(*srcPoints), InProxy(*dstPoints), method, ransacReprojThreshold, OutProxy(*mask), maxIters, confidence);
-        *returnValue = new cv::Mat(ret);
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        return cv::findHomography(InProxy(targets, *srcPoints), InProxy(targets, *dstPoints), method, ransacReprojThreshold, bound_mask, maxIters, confidence);
     });
 }
 
@@ -64,12 +78,12 @@ CVAPI(ExceptionStatus) geometry_findHomography_vector(
     double confidence,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
         const cv::Mat srcPointsMat(srcPointsLength, 1, CV_64FC2, srcPoints);
         const cv::Mat dstPointsMat(dstPointsLength, 1, CV_64FC2, dstPoints);
 
-        const auto ret = cv::findHomography(srcPointsMat, dstPointsMat, method, ransacReprojThreshold, OutProxy(*mask), maxIters, confidence);
-        *returnValue = new cv::Mat(ret);
+        return cv::findHomography(srcPointsMat, dstPointsMat, method, ransacReprojThreshold, bound_mask, maxIters, confidence);
     });
 }
 
@@ -80,7 +94,8 @@ CVAPI(ExceptionStatus) geometry_findHomography_UsacParams(
     MyUsacParams *params,
     cv::Mat** returnValue)
 {
-    return cvTry([&] {
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
         cv::UsacParams p;
         p.confidence = params->confidence;
         p.isParallel = params->isParallel != 0;
@@ -95,8 +110,7 @@ CVAPI(ExceptionStatus) geometry_findHomography_UsacParams(
         p.threshold = params->threshold;
         p.final_polisher = params->finalPolisher;
         p.final_polisher_iterations = params->finalPolisherIterations;
-        const auto ret = cv::findHomography(InProxy(*srcPoints), InProxy(*dstPoints), OutProxy(*mask), p);
-        *returnValue = new cv::Mat(ret);
+        return cv::findHomography(InProxy(targets, *srcPoints), InProxy(targets, *dstPoints), bound_mask, p);
     });
 }
 
@@ -107,7 +121,8 @@ CVAPI(ExceptionStatus) geometry_findFundamentalMat_UsacParams(
     MyUsacParams *params,
     cv::Mat** returnValue)
 {
-    return cvTry([&] {
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
         cv::UsacParams p;
         p.confidence = params->confidence;
         p.isParallel = params->isParallel != 0;
@@ -122,8 +137,7 @@ CVAPI(ExceptionStatus) geometry_findFundamentalMat_UsacParams(
         p.threshold = params->threshold;
         p.final_polisher = params->finalPolisher;
         p.final_polisher_iterations = params->finalPolisherIterations;
-        const auto ret = cv::findFundamentalMat(InProxy(*points1), InProxy(*points2), OutProxy(*mask), p);
-        *returnValue = new cv::Mat(ret);
+        return cv::findFundamentalMat(InProxy(targets, *points1), InProxy(targets, *points2), bound_mask, p);
     });
 }
 
@@ -137,8 +151,13 @@ CVAPI(ExceptionStatus) geometry_RQDecomp3x3_InputArray(
     const interop::OutputArrayProxy* qz,
     cv::Vec3d *outVec)
 {
-    return cvTry([&] {
-        *outVec = cv::RQDecomp3x3(InProxy(*src), OutProxy(*mtxR), OutProxy(*mtxQ), OutProxy(*qx), OutProxy(*qy), OutProxy(*qz));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mtxR = targets(*mtxR);
+        auto bound_mtxQ = targets(*mtxQ);
+        auto bound_qx = targets(*qx);
+        auto bound_qy = targets(*qy);
+        auto bound_qz = targets(*qz);
+        *outVec = cv::RQDecomp3x3(InProxy(targets, *src), bound_mtxR, bound_mtxQ, bound_qx, bound_qy, bound_qz);
     });
 }
 
@@ -153,9 +172,16 @@ CVAPI(ExceptionStatus) geometry_decomposeProjectionMatrix_InputArray(
     const interop::OutputArrayProxy* rotMatrixZ,
     const interop::OutputArrayProxy* eulerAngles)
 {
-    return cvTry([&] {
-        cv::decomposeProjectionMatrix(InProxy(*projMatrix), OutProxy(*cameraMatrix), OutProxy(*rotMatrix),
-            OutProxy(*transVect), OutProxy(*rotMatrixX), OutProxy(*rotMatrixY), OutProxy(*rotMatrixZ), OutProxy(*eulerAngles));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cameraMatrix = targets(*cameraMatrix);
+        auto bound_rotMatrix = targets(*rotMatrix);
+        auto bound_transVect = targets(*transVect);
+        auto bound_rotMatrixX = targets(*rotMatrixX);
+        auto bound_rotMatrixY = targets(*rotMatrixY);
+        auto bound_rotMatrixZ = targets(*rotMatrixZ);
+        auto bound_eulerAngles = targets(*eulerAngles);
+        cv::decomposeProjectionMatrix(InProxy(targets, *projMatrix), bound_cameraMatrix, bound_rotMatrix,
+            bound_transVect, bound_rotMatrixX, bound_rotMatrixY, bound_rotMatrixZ, bound_eulerAngles);
     });
 }
 
@@ -166,8 +192,10 @@ CVAPI(ExceptionStatus) geometry_matMulDeriv(
     const interop::OutputArrayProxy* dABdA,
     const interop::OutputArrayProxy* dABdB)
 {
-    return cvTry([&] {
-        cv::matMulDeriv(InProxy(*a), InProxy(*b), OutProxy(*dABdA), OutProxy(*dABdB));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dABdA = targets(*dABdA);
+        auto bound_dABdB = targets(*dABdB);
+        cv::matMulDeriv(InProxy(targets, *a), InProxy(targets, *b), bound_dABdA, bound_dABdB);
     });
 }
 
@@ -188,10 +216,20 @@ CVAPI(ExceptionStatus) geometry_composeRT_InputArray(
     const interop::OutputArrayProxy* dt3dr2,
     const interop::OutputArrayProxy* dt3dt2)
 {
-    return cvTry([&] {
-        cv::composeRT(InProxy(*rvec1), InProxy(*tvec1), InProxy(*rvec2), InProxy(*tvec2), OutProxy(*rvec3), OutProxy(*tvec3),
-            OutProxy(*dr3dr1), OutProxy(*dr3dt1), OutProxy(*dr3dr2), OutProxy(*dr3dt2),
-            OutProxy(*dt3dr1), OutProxy(*dt3dt1), OutProxy(*dt3dr2), OutProxy(*dt3dt2));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rvec3 = targets(*rvec3);
+        auto bound_tvec3 = targets(*tvec3);
+        auto bound_dr3dr1 = targets(*dr3dr1);
+        auto bound_dr3dt1 = targets(*dr3dt1);
+        auto bound_dr3dr2 = targets(*dr3dr2);
+        auto bound_dr3dt2 = targets(*dr3dt2);
+        auto bound_dt3dr1 = targets(*dt3dr1);
+        auto bound_dt3dt1 = targets(*dt3dt1);
+        auto bound_dt3dr2 = targets(*dt3dr2);
+        auto bound_dt3dt2 = targets(*dt3dt2);
+        cv::composeRT(InProxy(targets, *rvec1), InProxy(targets, *tvec1), InProxy(targets, *rvec2), InProxy(targets, *tvec2), bound_rvec3, bound_tvec3,
+            bound_dr3dr1, bound_dr3dt1, bound_dr3dr2, bound_dr3dt2,
+            bound_dt3dr1, bound_dt3dt1, bound_dt3dr2, bound_dt3dt2);
     });
 }
 
@@ -207,9 +245,11 @@ CVAPI(ExceptionStatus) geometry_projectPoints_InputArray(
     const interop::OutputArrayProxy* jacobian,
     double aspectRatio)
 {
-    return cvTry([&] {
-        cv::projectPoints(InProxy(*objectPoints), InProxy(*rvec), InProxy(*tvec), InProxy(*cameraMatrix), InProxy(*distCoeffs),
-            OutProxy(*imagePoints), OutProxy(*jacobian), aspectRatio);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_imagePoints = targets(*imagePoints);
+        auto bound_jacobian = targets(*jacobian);
+        cv::projectPoints(InProxy(targets, *objectPoints), InProxy(targets, *rvec), InProxy(targets, *tvec), InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs),
+            bound_imagePoints, bound_jacobian, aspectRatio);
     });
 }
 
@@ -224,8 +264,10 @@ CVAPI(ExceptionStatus) geometry_solvePnP_InputArray(
     int useExtrinsicGuess,
     int flags)
 {
-    return cvTry([&] {
-        cv::solvePnP(InProxy(*objectPoints), InProxy(*imagePoints), InProxy(*cameraMatrix), InProxy(*distCoeffs), OutProxy(*rvec), OutProxy(*tvec), useExtrinsicGuess != 0, flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rvec = targets(*rvec);
+        auto bound_tvec = targets(*tvec);
+        cv::solvePnP(InProxy(targets, *objectPoints), InProxy(targets, *imagePoints), InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), bound_rvec, bound_tvec, useExtrinsicGuess != 0, flags);
     });
 }
 
@@ -287,11 +329,12 @@ CVAPI(ExceptionStatus) geometry_solvePnPGeneric(
     const interop::OutputArrayProxy* reprojectionError,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::solvePnPGeneric(InProxy(*objectPoints), InProxy(*imagePoints),
-            InProxy(*cameraMatrix), InProxy(*distCoeffs), *rvecs, *tvecs,
-            useExtrinsicGuess != 0, flags, InProxy(*rvec), InProxy(*tvec),
-            OutProxy(*reprojectionError));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_reprojectionError = targets(*reprojectionError);
+        *returnValue = cv::solvePnPGeneric(InProxy(targets, *objectPoints), InProxy(targets, *imagePoints),
+            InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), *rvecs, *tvecs,
+            useExtrinsicGuess != 0, flags, InProxy(targets, *rvec), InProxy(targets, *tvec),
+            bound_reprojectionError);
     });
 }
 
@@ -310,10 +353,13 @@ CVAPI(ExceptionStatus) geometry_solvePnPRansac_InputArray(
     const interop::OutputArrayProxy* inliers,
     int flags)
 {
-    return cvTry([&] {
-        cv::solvePnPRansac(InProxy(*objectPoints), InProxy(*imagePoints), InProxy(*cameraMatrix), InProxy(*distCoeffs), OutProxy(*rvec), OutProxy(*tvec),
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rvec = targets(*rvec);
+        auto bound_tvec = targets(*tvec);
+        auto bound_inliers = targets(*inliers);
+        cv::solvePnPRansac(InProxy(targets, *objectPoints), InProxy(targets, *imagePoints), InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), bound_rvec, bound_tvec,
             useExtrinsicGuess != 0, iterationsCount, reprojectionError, confidence,
-            OutProxy(*inliers), flags);
+            bound_inliers, flags);
     });
 }
 
@@ -448,8 +494,9 @@ CVAPI(ExceptionStatus) geometry_getOptimalNewCameraMatrix_array(
 
 CVAPI(ExceptionStatus) geometry_convertPointsToHomogeneous_InputArray(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::convertPointsToHomogeneous(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::convertPointsToHomogeneous(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -480,8 +527,9 @@ CVAPI(ExceptionStatus) geometry_convertPointsToHomogeneous_array2(
 
 CVAPI(ExceptionStatus) geometry_convertPointsFromHomogeneous_InputArray(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::convertPointsFromHomogeneous(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::convertPointsFromHomogeneous(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -512,8 +560,9 @@ CVAPI(ExceptionStatus) geometry_convertPointsFromHomogeneous_array2(
 
 CVAPI(ExceptionStatus) geometry_convertPointsHomogeneous(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::convertPointsHomogeneous(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::convertPointsHomogeneous(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -527,10 +576,10 @@ CVAPI(ExceptionStatus) geometry_findFundamentalMat_InputArray(
     const interop::OutputArrayProxy* mask,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
-        const auto mat = cv::findFundamentalMat(
-            InProxy(*points1), InProxy(*points2), method, param1, param2, OutProxy(*mask));
-        *returnValue = new cv::Mat(mat);
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        return cv::findFundamentalMat(
+            InProxy(targets, *points1), InProxy(targets, *points2), method, param1, param2, bound_mask);
     });
 }
 
@@ -545,12 +594,12 @@ CVAPI(ExceptionStatus) geometry_findFundamentalMat_arrayF64(
     const interop::OutputArrayProxy* mask,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
         const cv::Mat points1M(points1Size, 1, CV_64FC2, points1);
         const cv::Mat points2M(points2Size, 1, CV_64FC2, points2);
-        const auto mat = cv::findFundamentalMat(
-            points1M, points2M, method, param1, param2, OutProxy(*mask));
-        *returnValue = new cv::Mat(mat);
+        return cv::findFundamentalMat(
+            points1M, points2M, method, param1, param2, bound_mask);
     });
 }
 
@@ -565,12 +614,12 @@ CVAPI(ExceptionStatus) geometry_findFundamentalMat_arrayF32(
     const interop::OutputArrayProxy* mask,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
         const cv::Mat points1M(points1Size, 1, CV_32FC2, points1);
         const cv::Mat points2M(points2Size, 1, CV_32FC2, points2);
-        const auto mat = cv::findFundamentalMat(
-            points1M, points2M, method, param1, param2, OutProxy(*mask));
-        *returnValue = new cv::Mat(mat);
+        return cv::findFundamentalMat(
+            points1M, points2M, method, param1, param2, bound_mask);
     });
 }
 
@@ -581,8 +630,9 @@ CVAPI(ExceptionStatus) geometry_computeCorrespondEpilines_InputArray(
     const interop::InputArrayProxy* F,
     const interop::OutputArrayProxy* lines)
 {
-    return cvTry([&] {
-        cv::computeCorrespondEpilines(InProxy(*points), whichImage, InProxy(*F), OutProxy(*lines));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_lines = targets(*lines);
+        cv::computeCorrespondEpilines(InProxy(targets, *points), whichImage, InProxy(targets, *F), bound_lines);
     });
 }
 
@@ -624,8 +674,9 @@ CVAPI(ExceptionStatus) geometry_triangulatePoints_InputArray(
     const interop::InputArrayProxy* projPoints2,
     const interop::OutputArrayProxy* points4D)
 {
-    return cvTry([&] {
-        cv::triangulatePoints(InProxy(*projMatr1), InProxy(*projMatr2), InProxy(*projPoints1), InProxy(*projPoints2), OutProxy(*points4D));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points4D = targets(*points4D);
+        cv::triangulatePoints(InProxy(targets, *projMatr1), InProxy(targets, *projMatr2), InProxy(targets, *projPoints1), InProxy(targets, *projPoints2), bound_points4D);
     });
 }
 
@@ -657,8 +708,10 @@ CVAPI(ExceptionStatus) geometry_correctMatches_InputArray(
     const interop::OutputArrayProxy* newPoints1,
     const interop::OutputArrayProxy* newPoints2)
 {
-    return cvTry([&] {
-        cv::correctMatches(InProxy(*F), InProxy(*points1), InProxy(*points2), OutProxy(*newPoints1), OutProxy(*newPoints2));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_newPoints1 = targets(*newPoints1);
+        auto bound_newPoints2 = targets(*newPoints2);
+        cv::correctMatches(InProxy(targets, *F), InProxy(targets, *points1), InProxy(targets, *points2), bound_newPoints1, bound_newPoints2);
     });
 }
 
@@ -691,8 +744,10 @@ CVAPI(ExceptionStatus) geometry_estimateAffine3D(
     double confidence,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::estimateAffine3D(InProxy(*src), InProxy(*dst), OutProxy(*out), OutProxy(*inliers), ransacThreshold, confidence);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_out = targets(*out);
+        auto bound_inliers = targets(*inliers);
+        *returnValue = cv::estimateAffine3D(InProxy(targets, *src), InProxy(targets, *dst), bound_out, bound_inliers, ransacThreshold, confidence);
     });
 }
 
@@ -737,10 +792,10 @@ CVAPI(ExceptionStatus) geometry_estimateAffine2D(
     uint64_t refineIters,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
-        const auto result = cv::estimateAffine2D(
-            InProxy(*from), InProxy(*to), OutProxy(*inliers), method, ransacReprojThreshold, static_cast<size_t>(maxIters), confidence, static_cast<size_t>(refineIters));
-        *returnValue = new cv::Mat(result);
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_inliers = targets(*inliers);
+        return cv::estimateAffine2D(
+            InProxy(targets, *from), InProxy(targets, *to), bound_inliers, method, ransacReprojThreshold, static_cast<size_t>(maxIters), confidence, static_cast<size_t>(refineIters));
     });
 }
 
@@ -756,10 +811,10 @@ CVAPI(ExceptionStatus) geometry_estimateAffinePartial2D(
     uint64_t refineIters,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
-        const auto result = cv::estimateAffinePartial2D(
-            InProxy(*from), InProxy(*to), OutProxy(*inliers), method, ransacReprojThreshold, static_cast<size_t>(maxIters), confidence, static_cast<size_t>(refineIters));
-        *returnValue = new cv::Mat(result);
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_inliers = targets(*inliers);
+        return cv::estimateAffinePartial2D(
+            InProxy(targets, *from), InProxy(targets, *to), bound_inliers, method, ransacReprojThreshold, static_cast<size_t>(maxIters), confidence, static_cast<size_t>(refineIters));
     });
 }
 
@@ -786,8 +841,9 @@ CVAPI(ExceptionStatus) geometry_filterHomographyDecompByVisibleRefpoints(
     const interop::OutputArrayProxy* possibleSolutions,
     const interop::InputArrayProxy* pointsMask)
 {
-    return cvTry([&] {
-        cv::filterHomographyDecompByVisibleRefpoints(*rotations, *normals, InProxy(*beforePoints), InProxy(*afterPoints), OutProxy(*possibleSolutions), InProxy(*pointsMask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_possibleSolutions = targets(*possibleSolutions);
+        cv::filterHomographyDecompByVisibleRefpoints(*rotations, *normals, InProxy(targets, *beforePoints), InProxy(targets, *afterPoints), bound_possibleSolutions, InProxy(targets, *pointsMask));
     });
 }
 
@@ -813,8 +869,9 @@ CVAPI(ExceptionStatus) geometry_undistortPoints(
     const interop::InputArrayProxy* R,
     const interop::InputArrayProxy* P)
 {
-    return cvTry([&] {
-        cv::undistortPoints(InProxy(*src), OutProxy(*dst), InProxy(*cameraMatrix), InProxy(*distCoeffs), InProxy(*R), InProxy(*P));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::undistortPoints(InProxy(targets, *src), bound_dst, InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), InProxy(targets, *R), InProxy(targets, *P));
     });
 }
 
@@ -828,8 +885,9 @@ CVAPI(ExceptionStatus) geometry_undistortPointsIter(
     const interop::InputArrayProxy* P,
     interop::TermCriteria criteria)
 {
-    return cvTry([&] {
-        cv::undistortPoints(InProxy(*src), OutProxy(*dst), InProxy(*cameraMatrix), InProxy(*distCoeffs), InProxy(*R), InProxy(*P), cpp(criteria));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::undistortPoints(InProxy(targets, *src), bound_dst, InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), InProxy(targets, *R), InProxy(targets, *P), cpp(criteria));
     });
 }
 
@@ -844,8 +902,11 @@ CVAPI(ExceptionStatus) geometry_recoverPose_InputArray1(
     const interop::InputOutputArrayProxy* mask,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::recoverPose(InProxy(*E), InProxy(*points1), InProxy(*points2), InProxy(*cameraMatrix), OutProxy(*R), OutProxy(*t), IoProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R = targets(*R);
+        auto bound_t = targets(*t);
+        auto bound_mask = targets(*mask);
+        *returnValue = cv::recoverPose(InProxy(targets, *E), InProxy(targets, *points1), InProxy(targets, *points2), InProxy(targets, *cameraMatrix), bound_R, bound_t, bound_mask);
     });
 }
 
@@ -861,8 +922,11 @@ CVAPI(ExceptionStatus) geometry_recoverPose_InputArray2(
     const interop::InputOutputArrayProxy* mask,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::recoverPose(InProxy(*E), InProxy(*points1), InProxy(*points2), OutProxy(*R), OutProxy(*t), focal, cpp(pp), IoProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R = targets(*R);
+        auto bound_t = targets(*t);
+        auto bound_mask = targets(*mask);
+        *returnValue = cv::recoverPose(InProxy(targets, *E), InProxy(targets, *points1), InProxy(targets, *points2), bound_R, bound_t, focal, cpp(pp), bound_mask);
     });
 }
 
@@ -879,8 +943,12 @@ CVAPI(ExceptionStatus) geometry_recoverPose_InputArray3(
     const interop::OutputArrayProxy* triangulatedPoints,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::recoverPose(InProxy(*E), InProxy(*points1), InProxy(*points2), InProxy(*cameraMatrix), OutProxy(*R), OutProxy(*t), distanceTresh, IoProxy(*mask), OutProxy(*triangulatedPoints));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R = targets(*R);
+        auto bound_t = targets(*t);
+        auto bound_mask = targets(*mask);
+        auto bound_triangulatedPoints = targets(*triangulatedPoints);
+        *returnValue = cv::recoverPose(InProxy(targets, *E), InProxy(targets, *points1), InProxy(targets, *points2), InProxy(targets, *cameraMatrix), bound_R, bound_t, distanceTresh, bound_mask, bound_triangulatedPoints);
     });
 }
 
@@ -895,10 +963,10 @@ CVAPI(ExceptionStatus) geometry_findEssentialMat_InputArray1(
     const interop::OutputArrayProxy* mask,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
-        const auto mat = cv::findEssentialMat(
-            InProxy(*points1), InProxy(*points2), InProxy(*cameraMatrix), method, prob, threshold, 1000, OutProxy(*mask));
-        *returnValue = new cv::Mat(mat);
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        return cv::findEssentialMat(
+            InProxy(targets, *points1), InProxy(targets, *points2), InProxy(targets, *cameraMatrix), method, prob, threshold, 1000, bound_mask);
     });
 }
 
@@ -913,10 +981,10 @@ CVAPI(ExceptionStatus) geometry_findEssentialMat_InputArray2(
     const interop::OutputArrayProxy* mask,
     cv::Mat **returnValue)
 {
-    return cvTry([&] {
-        const auto mat = cv::findEssentialMat(
-            InProxy(*points1), InProxy(*points2), focal, cpp(pp), method, prob, threshold, 1000, OutProxy(*mask));
-        *returnValue = new cv::Mat(mat);
+    return cvTryMat(returnValue, [&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        return cv::findEssentialMat(
+            InProxy(targets, *points1), InProxy(targets, *points2), focal, cpp(pp), method, prob, threshold, 1000, bound_mask);
     });
 }
 
@@ -930,8 +998,10 @@ CVAPI(ExceptionStatus) geometry_solvePnPRefineLM(
     const interop::InputOutputArrayProxy* tvec,
     interop::TermCriteria criteria)
 {
-    return cvTry([&] {
-        cv::solvePnPRefineLM(InProxy(*objectPoints), InProxy(*imagePoints), InProxy(*cameraMatrix), InProxy(*distCoeffs), IoProxy(*rvec), IoProxy(*tvec), cpp(criteria));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rvec = targets(*rvec);
+        auto bound_tvec = targets(*tvec);
+        cv::solvePnPRefineLM(InProxy(targets, *objectPoints), InProxy(targets, *imagePoints), InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), bound_rvec, bound_tvec, cpp(criteria));
     });
 }
 
@@ -945,8 +1015,10 @@ CVAPI(ExceptionStatus) geometry_solvePnPRefineVVS(
     interop::TermCriteria criteria,
     double vvsLambda)
 {
-    return cvTry([&] {
-        cv::solvePnPRefineVVS(InProxy(*objectPoints), InProxy(*imagePoints), InProxy(*cameraMatrix), InProxy(*distCoeffs), IoProxy(*rvec), IoProxy(*tvec), cpp(criteria), vvsLambda);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rvec = targets(*rvec);
+        auto bound_tvec = targets(*tvec);
+        cv::solvePnPRefineVVS(InProxy(targets, *objectPoints), InProxy(targets, *imagePoints), InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), bound_rvec, bound_tvec, cpp(criteria), vvsLambda);
     });
 }
 
@@ -956,8 +1028,11 @@ CVAPI(ExceptionStatus) geometry_decomposeEssentialMat(
     const interop::OutputArrayProxy* r2,
     const interop::OutputArrayProxy* t)
 {
-    return cvTry([&] {
-        cv::decomposeEssentialMat(InProxy(*e), OutProxy(*r1), OutProxy(*r2), OutProxy(*t));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_r1 = targets(*r1);
+        auto bound_r2 = targets(*r2);
+        auto bound_t = targets(*t);
+        cv::decomposeEssentialMat(InProxy(targets, *e), bound_r1, bound_r2, bound_t);
     });
 }
 
@@ -970,8 +1045,10 @@ CVAPI(ExceptionStatus) geometry_estimateTranslation3D(
     double confidence,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::estimateTranslation3D(InProxy(*src), InProxy(*dst), OutProxy(*out), OutProxy(*inliers), ransacThreshold, confidence) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_out = targets(*out);
+        auto bound_inliers = targets(*inliers);
+        *returnValue = cv::estimateTranslation3D(InProxy(targets, *src), InProxy(targets, *dst), bound_out, bound_inliers, ransacThreshold, confidence) ? 1 : 0;
     });
 }
 
@@ -986,9 +1063,10 @@ CVAPI(ExceptionStatus) geometry_estimateTranslation2D(
     uint64_t refineIters,
     cv::Vec2d *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_inliers = targets(*inliers);
         *returnValue = cv::estimateTranslation2D(
-            InProxy(*from), InProxy(*to), OutProxy(*inliers), method, ransacReprojThreshold,
+            InProxy(targets, *from), InProxy(targets, *to), bound_inliers, method, ransacReprojThreshold,
             static_cast<size_t>(maxIters), confidence, static_cast<size_t>(refineIters));
     });
 }
@@ -1000,8 +1078,9 @@ CVAPI(ExceptionStatus) geometry_approxPolyN(
     float epsilonPercentage,
     int ensureConvex)
 {
-    return cvTry([&] {
-        cv::approxPolyN(InProxy(*curve), OutProxy(*approxCurve), nsides, epsilonPercentage, ensureConvex != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_approxCurve = targets(*approxCurve);
+        cv::approxPolyN(InProxy(targets, *curve), bound_approxCurve, nsides, epsilonPercentage, ensureConvex != 0);
     });
 }
 
@@ -1011,8 +1090,9 @@ CVAPI(ExceptionStatus) geometry_minEnclosingConvexPolygon(
     int k,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::minEnclosingConvexPolygon(InProxy(*points), OutProxy(*polygon), k);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_polygon = targets(*polygon);
+        *returnValue = cv::minEnclosingConvexPolygon(InProxy(targets, *points), bound_polygon, k);
     });
 }
 
@@ -1021,8 +1101,9 @@ CVAPI(ExceptionStatus) geometry_getClosestEllipsePoints(
     const interop::InputArrayProxy* points,
     const interop::OutputArrayProxy* closestPts)
 {
-    return cvTry([&] {
-        cv::getClosestEllipsePoints(cpp(ellipseParams), InProxy(*points), OutProxy(*closestPts));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_closestPts = targets(*closestPts);
+        cv::getClosestEllipsePoints(cpp(ellipseParams), InProxy(targets, *points), bound_closestPts);
     });
 }
 
@@ -1058,8 +1139,9 @@ CVAPI(ExceptionStatus) geometry_voxelGridSampling(
     float height,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::voxelGridSampling(OutProxy(*sampledPointFlags), InProxy(*inputPts), length, width, height);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sampledPointFlags = targets(*sampledPointFlags);
+        *returnValue = cv::voxelGridSampling(bound_sampledPointFlags, InProxy(targets, *inputPts), length, width, height);
     });
 }
 
@@ -1068,8 +1150,9 @@ CVAPI(ExceptionStatus) geometry_randomSampling_Size(
     const interop::InputArrayProxy* inputPts,
     int sampledPtsSize)
 {
-    return cvTry([&] {
-        cv::randomSampling(OutProxy(*sampledPts), InProxy(*inputPts), sampledPtsSize, nullptr);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sampledPts = targets(*sampledPts);
+        cv::randomSampling(bound_sampledPts, InProxy(targets, *inputPts), sampledPtsSize, nullptr);
     });
 }
 
@@ -1078,8 +1161,9 @@ CVAPI(ExceptionStatus) geometry_randomSampling_Scale(
     const interop::InputArrayProxy* inputPts,
     float sampledScale)
 {
-    return cvTry([&] {
-        cv::randomSampling(OutProxy(*sampledPts), InProxy(*inputPts), sampledScale, nullptr);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sampledPts = targets(*sampledPts);
+        cv::randomSampling(bound_sampledPts, InProxy(targets, *inputPts), sampledScale, nullptr);
     });
 }
 
@@ -1090,8 +1174,9 @@ CVAPI(ExceptionStatus) geometry_farthestPointSampling_Size(
     float distLowerLimit,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::farthestPointSampling(OutProxy(*sampledPointFlags), InProxy(*inputPts), sampledPtsSize, distLowerLimit, nullptr);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sampledPointFlags = targets(*sampledPointFlags);
+        *returnValue = cv::farthestPointSampling(bound_sampledPointFlags, InProxy(targets, *inputPts), sampledPtsSize, distLowerLimit, nullptr);
     });
 }
 
@@ -1102,8 +1187,9 @@ CVAPI(ExceptionStatus) geometry_farthestPointSampling_Scale(
     float distLowerLimit,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::farthestPointSampling(OutProxy(*sampledPointFlags), InProxy(*inputPts), sampledScale, distLowerLimit, nullptr);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sampledPointFlags = targets(*sampledPointFlags);
+        *returnValue = cv::farthestPointSampling(bound_sampledPointFlags, InProxy(targets, *inputPts), sampledScale, distLowerLimit, nullptr);
     });
 }
 
@@ -1114,8 +1200,10 @@ CVAPI(ExceptionStatus) geometry_normalEstimate(
     const interop::InputArrayProxy* nnIdx,
     int maxNeighborNum)
 {
-    return cvTry([&] {
-        cv::normalEstimate(OutProxy(*normals), OutProxy(*curvatures), InProxy(*inputPts), InProxy(*nnIdx), maxNeighborNum);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_normals = targets(*normals);
+        auto bound_curvatures = targets(*curvatures);
+        cv::normalEstimate(bound_normals, bound_curvatures, InProxy(targets, *inputPts), InProxy(targets, *nnIdx), maxNeighborNum);
     });
 }
 
@@ -1134,8 +1222,9 @@ CVAPI(ExceptionStatus) geometry_getRotationMatrix2D(
 
 CVAPI(ExceptionStatus) geometry_invertAffineTransform(const interop::InputArrayProxy* M, const interop::OutputArrayProxy* iM)
 {
-    return cvTry([&] {
-        cv::invertAffineTransform(InProxy(*M), OutProxy(*iM));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_iM = targets(*iM);
+        cv::invertAffineTransform(InProxy(targets, *M), bound_iM);
     });
 }
 
@@ -1209,8 +1298,9 @@ CVAPI(ExceptionStatus) geometry_approxPolyDP_InputArray(
     double epsilon,
     int closed)
 {
-    return cvTry([&] {
-        cv::approxPolyDP(InProxy(*curve), OutProxy(*approxCurve), epsilon, closed != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_approxCurve = targets(*approxCurve);
+        cv::approxPolyDP(InProxy(targets, *curve), bound_approxCurve, epsilon, closed != 0);
     });
 }
 
@@ -1368,8 +1458,9 @@ CVAPI(ExceptionStatus) geometry_minAreaRect_Point2f(
 
 CVAPI(ExceptionStatus) geometry_boxPoints_OutputArray(interop::RotatedRect box, const interop::OutputArrayProxy* points)
 {
-    return cvTry([&] {
-        cv::boxPoints(cpp(box), OutProxy(*points));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        cv::boxPoints(cpp(box), bound_points);
     });
 }
 
@@ -1431,8 +1522,9 @@ CVAPI(ExceptionStatus) geometry_minEnclosingTriangle_InputOutputArray(
     const interop::OutputArrayProxy* triangle,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::minEnclosingTriangle(InProxy(*points), OutProxy(*triangle));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_triangle = targets(*triangle);
+        *returnValue = cv::minEnclosingTriangle(InProxy(targets, *points), bound_triangle);
     });
 }
 
@@ -1494,8 +1586,9 @@ CVAPI(ExceptionStatus) geometry_convexHull_InputArray(
     int clockwise,
     int returnPoints)
 {
-    return cvTry([&] {
-        cv::convexHull(InProxy(*points), OutProxy(*hull), clockwise != 0, returnPoints != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_hull = targets(*hull);
+        cv::convexHull(InProxy(targets, *points), bound_hull, clockwise != 0, returnPoints != 0);
     });
 }
 
@@ -1552,8 +1645,9 @@ CVAPI(ExceptionStatus) geometry_convexityDefects_InputArray(
     const interop::InputArrayProxy* convexHull,
     const interop::OutputArrayProxy* convexityDefects)
 {
-    return cvTry([&] {
-        cv::convexityDefects(InProxy(*contour), InProxy(*convexHull), OutProxy(*convexityDefects));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_convexityDefects = targets(*convexityDefects);
+        cv::convexityDefects(InProxy(targets, *contour), InProxy(targets, *convexHull), bound_convexityDefects);
     });
 }
 
@@ -1621,8 +1715,9 @@ CVAPI(ExceptionStatus) geometry_intersectConvexConvex_InputArray(
     int handleNested,
     float* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::intersectConvexConvex(InProxy(*p1), InProxy(*p2), OutProxy(*p12), handleNested != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_p12 = targets(*p12);
+        *returnValue = cv::intersectConvexConvex(InProxy(targets, *p1), InProxy(targets, *p2), bound_p12, handleNested != 0);
     });
 }
 
@@ -1753,8 +1848,9 @@ CVAPI(ExceptionStatus) geometry_fitLine_InputArray(
     double reps,
     double aeps)
 {
-    return cvTry([&] {
-        cv::fitLine(InProxy(*points), OutProxy(*line), distType, param, reps, aeps);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_line = targets(*line);
+        cv::fitLine(InProxy(targets, *points), bound_line, distType, param, reps, aeps);
     });
 }
 
@@ -1865,8 +1961,9 @@ CVAPI(ExceptionStatus) geometry_rotatedRectangleIntersection_OutputArray(
     const interop::OutputArrayProxy* intersectingRegion,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::rotatedRectangleIntersection(cpp(rect1), cpp(rect2), OutProxy(*intersectingRegion));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_intersectingRegion = targets(*intersectingRegion);
+        *returnValue = cv::rotatedRectangleIntersection(cpp(rect1), cpp(rect2), bound_intersectingRegion);
     });
 }
 
@@ -1923,8 +2020,10 @@ CVAPI(ExceptionStatus) geometry_SACSegmentation_segment(
     const interop::OutputArrayProxy* modelsCoefficients,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->segment(InProxy(*inputPts), OutProxy(*labels), OutProxy(*modelsCoefficients));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels = targets(*labels);
+        auto bound_modelsCoefficients = targets(*modelsCoefficients);
+        *returnValue = obj->segment(InProxy(targets, *inputPts), bound_labels, bound_modelsCoefficients);
     });
 }
 
@@ -2106,8 +2205,9 @@ CVAPI(ExceptionStatus) geometry_RegionGrowing3D_segment(
     const interop::InputArrayProxy* nnIdx,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->segment(*regionsIdx, OutProxy(*labels), InProxy(*inputPts), InProxy(*normals), InProxy(*nnIdx));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels = targets(*labels);
+        *returnValue = obj->segment(*regionsIdx, bound_labels, InProxy(targets, *inputPts), InProxy(targets, *normals), InProxy(targets, *nnIdx));
     });
 }
 
@@ -2232,8 +2332,9 @@ CVAPI(ExceptionStatus) geometry_RegionGrowing3D_setSeeds(cv::RegionGrowing3D *ob
 
 CVAPI(ExceptionStatus) geometry_RegionGrowing3D_getSeeds(cv::RegionGrowing3D *obj, const interop::OutputArrayProxy* seeds)
 {
-    return cvTry([&] {
-        obj->getSeeds(OutProxy(*seeds));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_seeds = targets(*seeds);
+        obj->getSeeds(bound_seeds);
     });
 }
 
@@ -2246,8 +2347,9 @@ CVAPI(ExceptionStatus) geometry_RegionGrowing3D_setCurvatures(cv::RegionGrowing3
 
 CVAPI(ExceptionStatus) geometry_RegionGrowing3D_getCurvatures(cv::RegionGrowing3D *obj, const interop::OutputArrayProxy* curvatures)
 {
-    return cvTry([&] {
-        obj->getCurvatures(OutProxy(*curvatures));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_curvatures = targets(*curvatures);
+        obj->getCurvatures(bound_curvatures);
     });
 }
 

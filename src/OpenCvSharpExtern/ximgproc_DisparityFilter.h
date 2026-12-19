@@ -20,9 +20,10 @@ CVAPI(ExceptionStatus) ximgproc_DisparityFilter_filter(
     interop::Rect roi,
     const interop::InputArrayProxy* rightView)
 {
-    return cvTry([&] {
-        obj->filter(InProxy(*disparityMapLeft), InProxy(*leftView), OutProxy(*filteredDisparityMap),
-            InProxy(*disparityMapRight), cpp(roi), InProxy(*rightView));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_filteredDisparityMap = targets(*filteredDisparityMap);
+        obj->filter(InProxy(targets, *disparityMapLeft), InProxy(targets, *leftView), bound_filteredDisparityMap,
+            InProxy(targets, *disparityMapRight), cpp(roi), InProxy(targets, *rightView));
     });
 }
 
@@ -140,8 +141,9 @@ CVAPI(ExceptionStatus) ximgproc_DisparityWLSFilter_getROI(cv::ximgproc::Disparit
 
 CVAPI(ExceptionStatus) ximgproc_readGT(const char* srcPath, const interop::OutputArrayProxy* dst, int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::ximgproc::readGT(cv::String(srcPath), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        *returnValue = cv::ximgproc::readGT(cv::String(srcPath), bound_dst);
     });
 }
 
@@ -164,8 +166,9 @@ CVAPI(ExceptionStatus) ximgproc_computeBadPixelPercent(
 CVAPI(ExceptionStatus) ximgproc_getDisparityVis(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, double scale)
 {
-    return cvTry([&] {
-        cv::ximgproc::getDisparityVis(InProxy(*src), OutProxy(*dst), scale);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::getDisparityVis(InProxy(targets, *src), bound_dst, scale);
     });
 }
 

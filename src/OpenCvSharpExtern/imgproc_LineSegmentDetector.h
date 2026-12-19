@@ -14,8 +14,12 @@ CVAPI(ExceptionStatus) imgproc_LineSegmentDetector_detect_OutputArray(
     const interop::OutputArrayProxy *prec,
     const interop::OutputArrayProxy *nfa)
 {
-    return cvTry([&] {
-        obj->detect(InProxy(*image), OutProxy(*lines), OutProxy(*width), OutProxy(*prec), OutProxy(*nfa));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_lines = targets(*lines);
+        auto bound_width = targets(*width);
+        auto bound_prec = targets(*prec);
+        auto bound_nfa = targets(*nfa);
+        obj->detect(InProxy(targets, *image), bound_lines, bound_width, bound_prec, bound_nfa);
     });
 }
 
@@ -37,8 +41,9 @@ CVAPI(ExceptionStatus) imgproc_LineSegmentDetector_drawSegments(
     const interop::InputOutputArrayProxy *image,
     const interop::InputArrayProxy *lines)
 {
-    return cvTry([&] {
-        obj->drawSegments(IoProxy(*image), InProxy(*lines));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->drawSegments(bound_image, InProxy(targets, *lines));
     });
 }
 
@@ -50,8 +55,9 @@ CVAPI(ExceptionStatus) imgproc_LineSegmentDetector_compareSegments(
     const interop::InputOutputArrayProxy *image,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->compareSegments(cpp(size), InProxy(*lines1), InProxy(*lines2), IoProxy(*image));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        *returnValue = obj->compareSegments(cpp(size), InProxy(targets, *lines1), InProxy(targets, *lines2), bound_image);
     });
 }
 

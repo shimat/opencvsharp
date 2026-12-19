@@ -29,43 +29,49 @@ CVAPI(ExceptionStatus) ptcloud_OdometryFrame_delete(cv::OdometryFrame *obj)
 
 CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getImage(cv::OdometryFrame *obj, const interop::OutputArrayProxy* image)
 {
-    return cvTry([&] {
-        obj->getImage(OutProxy(*image));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->getImage(bound_image);
     });
 }
 
 CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getGrayImage(cv::OdometryFrame *obj, const interop::OutputArrayProxy* image)
 {
-    return cvTry([&] {
-        obj->getGrayImage(OutProxy(*image));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->getGrayImage(bound_image);
     });
 }
 
 CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getDepth(cv::OdometryFrame *obj, const interop::OutputArrayProxy* depth)
 {
-    return cvTry([&] {
-        obj->getDepth(OutProxy(*depth));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_depth = targets(*depth);
+        obj->getDepth(bound_depth);
     });
 }
 
 CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getProcessedDepth(cv::OdometryFrame *obj, const interop::OutputArrayProxy* depth)
 {
-    return cvTry([&] {
-        obj->getProcessedDepth(OutProxy(*depth));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_depth = targets(*depth);
+        obj->getProcessedDepth(bound_depth);
     });
 }
 
 CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getMask(cv::OdometryFrame *obj, const interop::OutputArrayProxy* mask)
 {
-    return cvTry([&] {
-        obj->getMask(OutProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        obj->getMask(bound_mask);
     });
 }
 
 CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getNormals(cv::OdometryFrame *obj, const interop::OutputArrayProxy* normals)
 {
-    return cvTry([&] {
-        obj->getNormals(OutProxy(*normals));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_normals = targets(*normals);
+        obj->getNormals(bound_normals);
     });
 }
 
@@ -82,8 +88,9 @@ CVAPI(ExceptionStatus) ptcloud_OdometryFrame_getPyramidAt(
     int pyrType,
     size_t level)
 {
-    return cvTry([&] {
-        obj->getPyramidAt(OutProxy(*img), static_cast<cv::OdometryFramePyramidType>(pyrType), level);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        obj->getPyramidAt(bound_img, static_cast<cv::OdometryFramePyramidType>(pyrType), level);
     });
 }
 

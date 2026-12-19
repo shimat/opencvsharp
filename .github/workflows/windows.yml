@@ -237,7 +237,7 @@ jobs:
               }
               if ($LASTEXITCODE -or !($exports -ccontains 'core_Mat_delete')) { throw "Cannot read exports from $dll" }
               $exports | Set-Content "$profile-exports.txt"
-              dotnet run --project tool/OpenCvSharp.BindingAudit -c Release -- $managed src/OpenCvSharpExtern "$profile-bindings.tsv" "$profile-exports.txt"
+              dotnet run --project tool/OpenCvSharp.BindingAudit -c Release -- $managed src/OpenCvSharpExtern "$profile-bindings.tsv" "$profile-exports.txt" --check-mat-proxies "$profile-mat-proxy-bindings.tsv"
               if ($LASTEXITCODE) { throw "Binding audit exited with code $LASTEXITCODE" }
             } catch {
               Write-Warning "${profile}: $_"

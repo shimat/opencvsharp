@@ -18,8 +18,9 @@ CVAPI(ExceptionStatus) ximgproc_niBlackThreshold(
     int binarizationMethod,
     double r)
 {
-    return cvTry([&] {
-        cv::ximgproc::niBlackThreshold(InProxy(*src), OutProxy(*dst), maxValue, type, blockSize, k, binarizationMethod, r);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::niBlackThreshold(InProxy(targets, *src), bound_dst, maxValue, type, blockSize, k, binarizationMethod, r);
     });
 }
 
@@ -28,8 +29,9 @@ CVAPI(ExceptionStatus) ximgproc_thinning(
     const interop::OutputArrayProxy* dst,
     int thinningType)
 {
-    return cvTry([&] {
-        cv::ximgproc::thinning(InProxy(*src), OutProxy(*dst), thinningType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::thinning(InProxy(targets, *src), bound_dst, thinningType);
     });
 }
 
@@ -40,8 +42,9 @@ CVAPI(ExceptionStatus) ximgproc_anisotropicDiffusion(
     float K,
     int niters)
 {
-    return cvTry([&] {
-        cv::ximgproc::anisotropicDiffusion(InProxy(*src), OutProxy(*dst), alpha, K, niters);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::anisotropicDiffusion(InProxy(targets, *src), bound_dst, alpha, K, niters);
     });
 }
 
@@ -63,22 +66,25 @@ CVAPI(ExceptionStatus) ximgproc_BrightEdges(
 
 CVAPI(ExceptionStatus) ximgproc_createQuaternionImage(const interop::InputArrayProxy* img, const interop::OutputArrayProxy* qimg)
 {
-    return cvTry([&] {
-        cv::ximgproc::createQuaternionImage(InProxy(*img), OutProxy(*qimg));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qimg = targets(*qimg);
+        cv::ximgproc::createQuaternionImage(InProxy(targets, *img), bound_qimg);
     });
 }
 
 CVAPI(ExceptionStatus) ximgproc_qconj(const interop::InputArrayProxy* qimg, const interop::OutputArrayProxy* qcimg)
 {
-    return cvTry([&] {
-        cv::ximgproc::qconj(InProxy(*qimg), OutProxy(*qcimg));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qcimg = targets(*qcimg);
+        cv::ximgproc::qconj(InProxy(targets, *qimg), bound_qcimg);
     });
 }
 
 CVAPI(ExceptionStatus) ximgproc_qunitary(const interop::InputArrayProxy* qimg, const interop::OutputArrayProxy* qnimg)
 {
-    return cvTry([&] {
-        cv::ximgproc::qunitary(InProxy(*qimg), OutProxy(*qnimg));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qnimg = targets(*qnimg);
+        cv::ximgproc::qunitary(InProxy(targets, *qimg), bound_qnimg);
     });
 }
 
@@ -87,8 +93,9 @@ CVAPI(ExceptionStatus) ximgproc_qmultiply(
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::ximgproc::qmultiply(InProxy(*src1), InProxy(*src2), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::qmultiply(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst);
     });
 }
 
@@ -98,8 +105,9 @@ CVAPI(ExceptionStatus) ximgproc_qdft(
     int flags,
     int sideLeft)
 {
-    return cvTry([&] {
-        cv::ximgproc::qdft(InProxy(*img), OutProxy(*qimg), flags, sideLeft != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qimg = targets(*qimg);
+        cv::ximgproc::qdft(InProxy(targets, *img), bound_qimg, flags, sideLeft != 0);
     });
 }
 
@@ -108,8 +116,9 @@ CVAPI(ExceptionStatus) ximgproc_colorMatchTemplate(
     const interop::InputArrayProxy* templ,
     const interop::OutputArrayProxy* result)
 {
-    return cvTry([&] {
-        cv::ximgproc::colorMatchTemplate(InProxy(*img), InProxy(*templ), OutProxy(*result));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        cv::ximgproc::colorMatchTemplate(InProxy(targets, *img), InProxy(targets, *templ), bound_result);
     });
 }
 
@@ -121,8 +130,9 @@ CVAPI(ExceptionStatus) ximgproc_GradientDericheY(
     double alpha,
     double omega)
 {
-    return cvTry([&] {
-        cv::ximgproc::GradientDericheY(InProxy(*op), OutProxy(*dst), alpha, omega);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::GradientDericheY(InProxy(targets, *op), bound_dst, alpha, omega);
     });
 }
 
@@ -132,8 +142,9 @@ CVAPI(ExceptionStatus) ximgproc_GradientDericheX(
     double alpha,
     double omega)
 {
-    return cvTry([&] {
-        cv::ximgproc::GradientDericheX(InProxy(*op), OutProxy(*dst), alpha, omega);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::GradientDericheX(InProxy(targets, *op), bound_dst, alpha, omega);
     });
 }
 
@@ -145,8 +156,9 @@ CVAPI(ExceptionStatus) ximgproc_edgePreservingFilter(
     int d,
     double threshold)
 {
-    return cvTry([&] {
-        cv::ximgproc::edgePreservingFilter(InProxy(*src), OutProxy(*dst), d, threshold);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::edgePreservingFilter(InProxy(targets, *src), bound_dst, d, threshold);
     });
 }
 
@@ -158,8 +170,9 @@ CVAPI(ExceptionStatus) ximgproc_covarianceEstimation(
     int windowRows,
     int windowCols)
 {
-    return cvTry([&] {
-        cv::ximgproc::covarianceEstimation(InProxy(*src), OutProxy(*dst), windowRows, windowCols);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::covarianceEstimation(InProxy(targets, *src), bound_dst, windowRows, windowCols);
     });
 }
 
@@ -173,8 +186,9 @@ CVAPI(ExceptionStatus) ximgproc_FastHoughTransform(
     int op,
     int makeSkew)
 {
-    return cvTry([&] {
-        cv::ximgproc::FastHoughTransform(InProxy(*src), OutProxy(*dst), dstMatDepth, angleRange, op, makeSkew);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::FastHoughTransform(InProxy(targets, *src), bound_dst, dstMatDepth, angleRange, op, makeSkew);
     });
 }
 
@@ -200,8 +214,9 @@ CVAPI(ExceptionStatus) ximgproc_findEllipses(
     float reliabilityThreshold,
     float centerDistanceThreshold)
 {
-    return cvTry([&] {
-        cv::ximgproc::findEllipses(InProxy(*image), OutProxy(*ellipses), scoreThreshold, reliabilityThreshold, centerDistanceThreshold);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_ellipses = targets(*ellipses);
+        cv::ximgproc::findEllipses(InProxy(targets, *image), bound_ellipses, scoreThreshold, reliabilityThreshold, centerDistanceThreshold);
     });
 }
 
@@ -213,8 +228,9 @@ CVAPI(ExceptionStatus) ximgproc_GradientPaillouY(
     double alpha,
     double omega)
 {
-    return cvTry([&] {
-        cv::ximgproc::GradientPaillouY(InProxy(*op), OutProxy(*dst), alpha, omega);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::GradientPaillouY(InProxy(targets, *op), bound_dst, alpha, omega);
     });
 }
 
@@ -224,8 +240,9 @@ CVAPI(ExceptionStatus) ximgproc_GradientPaillouX(
     double alpha,
     double omega)
 {
-    return cvTry([&] {
-        cv::ximgproc::GradientPaillouX(InProxy(*op), OutProxy(*dst), alpha, omega);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::GradientPaillouX(InProxy(targets, *op), bound_dst, alpha, omega);
     });
 }
 
@@ -247,8 +264,9 @@ CVAPI(ExceptionStatus) ximgproc_PeiLinNormalization_Mat23d(const interop::InputA
 
 CVAPI(ExceptionStatus) ximgproc_PeiLinNormalization_OutputArray(const interop::InputArrayProxy* I, const interop::OutputArrayProxy* T)
 {
-    return cvTry([&] {
-        cv::ximgproc::PeiLinNormalization(InProxy(*I), OutProxy(*T));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_T = targets(*T);
+        cv::ximgproc::PeiLinNormalization(InProxy(targets, *I), bound_T);
     });
 }
 
@@ -263,8 +281,9 @@ CVAPI(ExceptionStatus) ximgproc_RadonTransform(
     int crop,
     int norm)
 {
-    return cvTry([&] {
-        cv::ximgproc::RadonTransform(InProxy(*src), OutProxy(*dst), theta, startAngle, endAngle, crop != 0, norm != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::RadonTransform(InProxy(targets, *src), bound_dst, theta, startAngle, endAngle, crop != 0, norm != 0);
     });
 }
 
@@ -276,8 +295,9 @@ CVAPI(ExceptionStatus) ximgproc_rl_threshold(
     double thresh,
     int type)
 {
-    return cvTry([&] {
-        cv::ximgproc::rl::threshold(InProxy(*src), OutProxy(*rlDest), thresh, type);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rlDest = targets(*rlDest);
+        cv::ximgproc::rl::threshold(InProxy(targets, *src), bound_rlDest, thresh, type);
     });
 }
 
@@ -287,8 +307,9 @@ CVAPI(ExceptionStatus) ximgproc_rl_dilate(
     const interop::InputArrayProxy* rlKernel,
     interop::Point anchor)
 {
-    return cvTry([&] {
-        cv::ximgproc::rl::dilate(InProxy(*rlSrc), OutProxy(*rlDest), InProxy(*rlKernel), cpp(anchor));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rlDest = targets(*rlDest);
+        cv::ximgproc::rl::dilate(InProxy(targets, *rlSrc), bound_rlDest, InProxy(targets, *rlKernel), cpp(anchor));
     });
 }
 
@@ -299,8 +320,9 @@ CVAPI(ExceptionStatus) ximgproc_rl_erode(
     int bBoundaryOn,
     interop::Point anchor)
 {
-    return cvTry([&] {
-        cv::ximgproc::rl::erode(InProxy(*rlSrc), OutProxy(*rlDest), InProxy(*rlKernel), bBoundaryOn != 0, cpp(anchor));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rlDest = targets(*rlDest);
+        cv::ximgproc::rl::erode(InProxy(targets, *rlSrc), bound_rlDest, InProxy(targets, *rlKernel), bBoundaryOn != 0, cpp(anchor));
     });
 }
 
@@ -320,8 +342,9 @@ CVAPI(ExceptionStatus) ximgproc_rl_paint(
     const interop::InputArrayProxy* rlSrc,
     interop::Scalar value)
 {
-    return cvTry([&] {
-        cv::ximgproc::rl::paint(IoProxy(*image), InProxy(*rlSrc), cpp(value));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        cv::ximgproc::rl::paint(bound_image, InProxy(targets, *rlSrc), cpp(value));
     });
 }
 
@@ -338,13 +361,14 @@ CVAPI(ExceptionStatus) ximgproc_rl_createRLEImage(
     const interop::OutputArrayProxy* res,
     interop::Size size)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_res = targets(*res);
         std::vector<cv::Point3i> runsVec(runsLength);
         for (size_t i = 0; i < runsLength; i++)
         {
             runsVec[i] = cpp(runs[i]);
         }
-        cv::ximgproc::rl::createRLEImage(runsVec, OutProxy(*res), cpp(size));
+        cv::ximgproc::rl::createRLEImage(runsVec, bound_res, cpp(size));
     });
 }
 
@@ -356,8 +380,9 @@ CVAPI(ExceptionStatus) ximgproc_rl_morphologyEx(
     int bBoundaryOnForErosion,
     interop::Point anchor)
 {
-    return cvTry([&] {
-        cv::ximgproc::rl::morphologyEx(InProxy(*rlSrc), OutProxy(*rlDest), op, InProxy(*rlKernel), bBoundaryOnForErosion != 0, cpp(anchor));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_rlDest = targets(*rlDest);
+        cv::ximgproc::rl::morphologyEx(InProxy(targets, *rlSrc), bound_rlDest, op, InProxy(targets, *rlKernel), bBoundaryOnForErosion != 0, cpp(anchor));
     });
 }
 
@@ -372,9 +397,10 @@ CVAPI(ExceptionStatus) ximgproc_weightedMedianFilter(
     int weightType,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::ximgproc::weightedMedianFilter(InProxy(*joint), InProxy(*src), OutProxy(*dst), r, sigma,
-            static_cast<cv::ximgproc::WMFWeightType>(weightType), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::weightedMedianFilter(InProxy(targets, *joint), InProxy(targets, *src), bound_dst, r, sigma,
+            static_cast<cv::ximgproc::WMFWeightType>(weightType), InProxy(targets, *mask));
     });
 }
 

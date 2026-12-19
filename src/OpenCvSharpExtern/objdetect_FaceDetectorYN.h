@@ -145,8 +145,9 @@ CVAPI(ExceptionStatus) objdetect_FaceDetectorYN_detect(
     const interop::OutputArrayProxy* faces,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->detect(InProxy(*image), OutProxy(*faces));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_faces = targets(*faces);
+        *returnValue = obj->detect(InProxy(targets, *image), bound_faces);
     });
 }
 

@@ -15,8 +15,11 @@ CVAPI(ExceptionStatus) ptcloud_loadPointCloud(
     const interop::OutputArrayProxy* normals,
     const interop::OutputArrayProxy* rgb)
 {
-    return cvTry([&] {
-        cv::loadPointCloud(filename, OutProxy(*vertices), OutProxy(*normals), OutProxy(*rgb));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_vertices = targets(*vertices);
+        auto bound_normals = targets(*normals);
+        auto bound_rgb = targets(*rgb);
+        cv::loadPointCloud(filename, bound_vertices, bound_normals, bound_rgb);
     });
 }
 
@@ -39,8 +42,12 @@ CVAPI(ExceptionStatus) ptcloud_loadMesh(
     const interop::OutputArrayProxy* colors,
     const interop::OutputArrayProxy* texCoords)
 {
-    return cvTry([&] {
-        cv::loadMesh(filename, OutProxy(*vertices), *indices, OutProxy(*normals), OutProxy(*colors), OutProxy(*texCoords));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_vertices = targets(*vertices);
+        auto bound_normals = targets(*normals);
+        auto bound_colors = targets(*colors);
+        auto bound_texCoords = targets(*texCoords);
+        cv::loadMesh(filename, bound_vertices, *indices, bound_normals, bound_colors, bound_texCoords);
     });
 }
 

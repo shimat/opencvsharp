@@ -29,13 +29,19 @@ CVAPI(ExceptionStatus) intensity_transform_bimef1(
     const interop::InputArrayProxy* input, const interop::OutputArrayProxy* output,
     float mu, float a, float b)
 {
-    return cvTry([&] { cv::intensity_transform::BIMEF(InProxy(*input), OutProxy(*output), mu, a, b); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        cv::intensity_transform::BIMEF(InProxy(targets, *input), bound_output, mu, a, b);
+    });
 }
 
 CVAPI(ExceptionStatus) intensity_transform_bimef2(
     const interop::InputArrayProxy* input, const interop::OutputArrayProxy* output,
     float exposureRatio, float mu, float a, float b)
 {
-    return cvTry([&] { cv::intensity_transform::BIMEF(InProxy(*input), OutProxy(*output), exposureRatio, mu, a, b); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        cv::intensity_transform::BIMEF(InProxy(targets, *input), bound_output, exposureRatio, mu, a, b);
+    });
 }
 #endif // !NO_CONTRIB && HAVE_OPENCV_INTENSITY_TRANSFORM

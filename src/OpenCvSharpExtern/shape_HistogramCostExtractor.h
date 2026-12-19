@@ -21,8 +21,9 @@ CVAPI(ExceptionStatus) shape_HistogramCostExtractor_buildCostMatrix(
     const interop::InputArrayProxy* descriptors2,
     const interop::OutputArrayProxy* costMatrix)
 {
-    return cvTry([&] {
-        obj->buildCostMatrix(InProxy(*descriptors1), InProxy(*descriptors2), OutProxy(*costMatrix));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_costMatrix = targets(*costMatrix);
+        obj->buildCostMatrix(InProxy(targets, *descriptors1), InProxy(targets, *descriptors2), bound_costMatrix);
     });
 }
 

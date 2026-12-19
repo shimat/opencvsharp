@@ -156,8 +156,9 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute11(
     std::vector<std::vector<int> >* pointIdxsOfClusters,
     cv::Mat* descriptors)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*image), *keypoints, OutProxy(*imgDescriptor), pointIdxsOfClusters, descriptors);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_imgDescriptor = targets(*imgDescriptor);
+        obj->compute(InProxy(targets, *image), *keypoints, bound_imgDescriptor, pointIdxsOfClusters, descriptors);
     });
 }
 
@@ -167,8 +168,9 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute12(
     const interop::OutputArrayProxy* imgDescriptor,
     std::vector<std::vector<int> >* pointIdxsOfClusters)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*keypointDescriptors), OutProxy(*imgDescriptor), pointIdxsOfClusters);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_imgDescriptor = targets(*imgDescriptor);
+        obj->compute(InProxy(targets, *keypointDescriptors), bound_imgDescriptor, pointIdxsOfClusters);
     });
 }
 

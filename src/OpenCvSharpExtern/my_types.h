@@ -221,28 +221,8 @@ namespace interop
     typedef struct Vec4d { double val[4]; } Vec4d;
     typedef struct Vec6d { double val[6]; } Vec6d;
 
-    // Stack-only array proxies for the ref-struct InputArray/OutputArray redesign. They mirror
-    // cv::_InputArray/_OutputArray (a kind tag + a pointer/inline payload) and are passed BY VALUE
-    // across the P/Invoke boundary, so the managed side never allocates a heap cv::_InputArray per
-    // call. The native side rebuilds the cv:: array on its own stack via from{Input,Output,
-    // InputOutput}Proxy().
-    //
-    // There are three distinct types so a CVAPI signature is self-documenting (which argument is in
-    // vs out, like the old cv::_InputArray*/_OutputArray*) and so the in/out role is type-checked.
-    // Only inputs can be a Scalar/Vec value, so only InputArrayProxy carries the inline payload; the
-    // output proxies are just a handle + kind.
-    //
-    // On the cost of passing these BY VALUE: InputArrayProxy is 72 bytes on x64 (8 + 3*4 + 4 pad +
-    // 48-byte payload), OutputArray/InputOutputArrayProxy are 16. That is much larger than the old
-    // 8-byte cv::_InputArray* argument, but it is NOT a regression: the old path had to heap-allocate
-    // a cv::_InputArray per call (core_InputArray_new_byMat) and free it (SafeHandle/finalizer + GC
-    // pressure), whereas this path allocates nothing. Passing the proxy is just a small stack copy
-    // (and on the Win x64 ABI a >8-byte struct is passed as a hidden pointer to a caller-side copy
-    // anyway). A 72-byte memcpy is negligible next to an eliminated heap alloc/free/GC, so the
-    // ref-struct path is a net win. The 48-byte payload is the deliberate price of carrying a
-    // Scalar/Vec operand inline with zero allocation; the common Mat case leaves it unused (and the
-    // copy stays cheap).
-
+    // The managed ref structs pass these PODs by reference. Outputs use a negative
+    // kind (~MatType) for fixed-type Mats. Only inputs carry inline scalar/vector data.
     struct InputArrayProxy
     {
         void  *handle;     // cv::Mat*/cv::UMat*/cv::MatExpr* for handle kinds; null otherwise
@@ -423,10 +403,6 @@ static cv::Moments cpp(const interop::Moments &m)
 // interop::{Input,Output,InputOutput}ArrayProxy -> cv::_InputArray / _OutputArray /
 // _InputOutputArray
 //
-// These build the cv:: array proxy on the caller's stack from a by-value proxy, so
-// no heap cv::_InputArray is allocated per call. Use the InProxy/OutProxy/IoProxy
-// views below at the head of a CVAPI body.
-//
 // Scalar inputs: cv::_InputArray references a cv::Scalar, so the caller must keep
 // `scalarScratch` alive for the whole OpenCV call (one scratch per scalar input).
 // Double/Vec inputs: cv::_InputArray references proxy.payload; the proxy stays valid
@@ -462,18 +438,18 @@ static cv::_InputArray fromInputProxy(const interop::InputArrayProxy &p, cv::Sca
 
 // Mirror OpenCV's Mat_<T> output constructors without casting a Mat to a derived type.
 template<typename Array>
-static Array fixedMatOutput(void *handle, int kind, cv::AccessFlag access)
+inline Array MatOutputs::fixed(void *handle, int kind, cv::AccessFlag access)
 {
     const int type = ~kind;
     auto &mat = *static_cast<cv::Mat *>(handle);
     CV_Assert(mat.type() == type);
-    return Array(cv::_InputArray::FIXED_TYPE | cv::_InputArray::MAT | type | access, &mat);
+    return Array(cv::_InputArray::FIXED_TYPE | cv::_InputArray::MAT | type | access, &stage(mat));
 }
 
-static cv::_OutputArray fromOutputProxy(const interop::OutputArrayProxy &p)
+inline cv::_OutputArray MatOutputs::operator()(const interop::OutputArrayProxy &p)
 {
     if (p.kind < 0)
-        return fixedMatOutput<cv::_OutputArray>(p.handle, p.kind, cv::ACCESS_WRITE);
+        return fixed<cv::_OutputArray>(p.handle, p.kind, cv::ACCESS_WRITE);
     switch (p.kind)
     {
     case 1: return cv::_OutputArray(*static_cast<cv::Mat *>(p.handle));
@@ -483,10 +459,10 @@ static cv::_OutputArray fromOutputProxy(const interop::OutputArrayProxy &p)
     }
 }
 
-static cv::_InputOutputArray fromInputOutputProxy(const interop::InputOutputArrayProxy &p)
+inline cv::_InputOutputArray MatOutputs::operator()(const interop::InputOutputArrayProxy &p)
 {
     if (p.kind < 0)
-        return fixedMatOutput<cv::_InputOutputArray>(p.handle, p.kind, cv::ACCESS_RW);
+        return fixed<cv::_InputOutputArray>(p.handle, p.kind, cv::ACCESS_RW);
     switch (p.kind)
     {
     case 1: return cv::_InputOutputArray(*static_cast<cv::Mat *>(p.handle));
@@ -497,16 +473,8 @@ static cv::_InputOutputArray fromInputOutputProxy(const interop::InputOutputArra
 }
 
 // -------------------------------------------------------------------------
-// RAII views that turn a by-value proxy into a cv::_InputArray / _OutputArray /
-// _InputOutputArray for use directly inside an OpenCV call. Each view owns the
-// scratch storage its proxy may reference (the scalar for scalar kinds), so as long
-// as the view lives to the end of the call expression the cv:: array stays valid.
-// This keeps migrated CVAPI bodies a one-liner, e.g.
-//
-//     CVAPI(...) core_foo(interop::InputArrayProxy src, interop::OutputArrayProxy dst) {
-//         return cvTry([&] { cv::foo(InProxy(src), OutProxy(dst)); });
-//     }
-// -------------------------------------------------------------------------
+// Input-only calls can use InProxy(p). When the call also has outputs, register
+// them first and use InProxy(targets, p) to preserve in-place semantics.
 class InProxy
 {
     // Stable storage for a scalar operand. A cv::_InputArray built from a cv::Scalar keeps a POINTER
@@ -518,27 +486,17 @@ class InProxy
     cv::_InputArray ia_;
 public:
     explicit InProxy(const interop::InputArrayProxy &p) : ia_(fromInputProxy(p, scratch_)) {}
+    InProxy(MatOutputs& targets, const interop::InputArrayProxy& p)
+        : ia_(p.kind == 1 ? cv::_InputArray(targets.input(*static_cast<cv::Mat*>(p.handle)))
+                          : fromInputProxy(p, scratch_)) {}
     InProxy(const InProxy &) = delete;
     InProxy &operator=(const InProxy &) = delete;
     operator const cv::_InputArray &() const { return ia_; }
 };
 
-class OutProxy
+inline cv::_OutputArray MatOutputs::optional(const interop::OutputArrayProxy* p)
 {
-    cv::_OutputArray oa_;
-public:
-    explicit OutProxy(const interop::OutputArrayProxy &p) : oa_(fromOutputProxy(p)) {}
-    OutProxy(const OutProxy &) = delete;
-    OutProxy &operator=(const OutProxy &) = delete;
-    operator const cv::_OutputArray &() const { return oa_; }
-};
-
-class IoProxy
-{
-    cv::_InputOutputArray ioa_;
-public:
-    explicit IoProxy(const interop::InputOutputArrayProxy &p) : ioa_(fromInputOutputProxy(p)) {}
-    IoProxy(const IoProxy &) = delete;
-    IoProxy &operator=(const IoProxy &) = delete;
-    operator const cv::_InputOutputArray &() const { return ioa_; }
-};
+    if (p)
+        return (*this)(*p);
+    return cv::noArray();
+}

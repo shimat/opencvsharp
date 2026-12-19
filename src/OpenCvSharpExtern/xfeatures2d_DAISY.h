@@ -124,16 +124,18 @@ CVAPI(ExceptionStatus) xfeatures2d_DAISY_getImageSize(const interop::InputArrayP
 CVAPI(ExceptionStatus) xfeatures2d_DAISY_compute_roi(
     cv::xfeatures2d::DAISY *obj, const interop::InputArrayProxy *image, interop::Rect roi, const interop::OutputArrayProxy *descriptors)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*image), cpp(roi), OutProxy(*descriptors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        obj->compute(InProxy(targets, *image), cpp(roi), bound_descriptors);
     });
 }
 
 CVAPI(ExceptionStatus) xfeatures2d_DAISY_compute_dense(
     cv::xfeatures2d::DAISY *obj, const interop::InputArrayProxy *image, const interop::OutputArrayProxy *descriptors)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*image), OutProxy(*descriptors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        obj->compute(InProxy(targets, *image), bound_descriptors);
     });
 }
 

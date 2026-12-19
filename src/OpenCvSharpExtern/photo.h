@@ -16,8 +16,9 @@ CVAPI(ExceptionStatus) photo_inpaint(
     double inpaintRadius,
     int flags)
 {
-    return cvTry([&] {
-        cv::inpaint(InProxy(*src), InProxy(*inpaintMask), OutProxy(*dst), inpaintRadius, flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::inpaint(InProxy(targets, *src), InProxy(targets, *inpaintMask), bound_dst, inpaintRadius, flags);
     });
 }
 
@@ -28,8 +29,9 @@ CVAPI(ExceptionStatus) photo_fastNlMeansDenoising(
     int templateWindowSize,
     int searchWindowSize)
 {
-    return cvTry([&] {
-        cv::fastNlMeansDenoising(InProxy(*src), OutProxy(*dst), h, templateWindowSize, searchWindowSize);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::fastNlMeansDenoising(InProxy(targets, *src), bound_dst, h, templateWindowSize, searchWindowSize);
     });
 }
 
@@ -41,8 +43,9 @@ CVAPI(ExceptionStatus) photo_fastNlMeansDenoisingColored(
     int templateWindowSize,
     int searchWindowSize)
 {
-    return cvTry([&] {
-        cv::fastNlMeansDenoisingColored(InProxy(*src), OutProxy(*dst), h, hColor, templateWindowSize, searchWindowSize);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::fastNlMeansDenoisingColored(InProxy(targets, *src), bound_dst, h, hColor, templateWindowSize, searchWindowSize);
     });
 }
 
@@ -56,15 +59,15 @@ CVAPI(ExceptionStatus) photo_fastNlMeansDenoisingMulti(
     int templateWindowSize,
     int searchWindowSize)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
 
         std::vector<cv::Mat> srcImgsVec(srcImgsLength);
         for (int i = 0; i < srcImgsLength; i++)
             srcImgsVec[i] = *srcImgs[i];
 
         cv::fastNlMeansDenoisingMulti(
-            srcImgsVec, OutProxy(*dst), imgToDenoiseIndex, temporalWindowSize, h, templateWindowSize, searchWindowSize);
-
+            srcImgsVec, bound_dst, imgToDenoiseIndex, temporalWindowSize, h, templateWindowSize, searchWindowSize);
     });
 }
 
@@ -79,15 +82,15 @@ CVAPI(ExceptionStatus) photo_fastNlMeansDenoisingColoredMulti(
     int templateWindowSize,
     int searchWindowSize)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
 
         std::vector<cv::Mat> srcImgsVec(srcImgsLength);
         for (int i = 0; i < srcImgsLength; i++)
             srcImgsVec[i] = *srcImgs[i];
 
         cv::fastNlMeansDenoisingColoredMulti(
-            srcImgsVec, OutProxy(*dst), imgToDenoiseIndex, temporalWindowSize, h, hColor, templateWindowSize, searchWindowSize);
-
+            srcImgsVec, bound_dst, imgToDenoiseIndex, temporalWindowSize, h, hColor, templateWindowSize, searchWindowSize);
     });
 }
 
@@ -115,8 +118,10 @@ CVAPI(ExceptionStatus) photo_decolor(
     const interop::OutputArrayProxy* grayscale,
     const interop::OutputArrayProxy* color_boost)
 {
-    return cvTry([&] {
-        cv::decolor(InProxy(*src), OutProxy(*grayscale), OutProxy(*color_boost));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_grayscale = targets(*grayscale);
+        auto bound_color_boost = targets(*color_boost);
+        cv::decolor(InProxy(targets, *src), bound_grayscale, bound_color_boost);
     });
 }
 
@@ -128,8 +133,9 @@ CVAPI(ExceptionStatus) photo_seamlessClone(
     const interop::OutputArrayProxy* blend,
     int flags)
 {
-    return cvTry([&] {
-        cv::seamlessClone(InProxy(*src), InProxy(*dst), InProxy(*mask), cpp(p), OutProxy(*blend), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_blend = targets(*blend);
+        cv::seamlessClone(InProxy(targets, *src), InProxy(targets, *dst), InProxy(targets, *mask), cpp(p), bound_blend, flags);
     });
 }
 
@@ -141,8 +147,9 @@ CVAPI(ExceptionStatus) photo_colorChange(
     float green_mul,
     float blue_mul)
 {
-    return cvTry([&] {
-        cv::colorChange(InProxy(*src), InProxy(*mask), OutProxy(*dst), red_mul, green_mul, blue_mul);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::colorChange(InProxy(targets, *src), InProxy(targets, *mask), bound_dst, red_mul, green_mul, blue_mul);
     });
 }
 
@@ -153,8 +160,9 @@ CVAPI(ExceptionStatus) photo_illuminationChange(
     float alpha,
     float beta = 0.4f)
 {
-    return cvTry([&] {
-        cv::illuminationChange(InProxy(*src), InProxy(*mask), OutProxy(*dst), alpha, beta);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::illuminationChange(InProxy(targets, *src), InProxy(targets, *mask), bound_dst, alpha, beta);
     });
 }
 
@@ -166,8 +174,9 @@ CVAPI(ExceptionStatus) photo_textureFlattening(
     float high_threshold,
     int kernel_size)
 {
-    return cvTry([&] {
-        cv::textureFlattening(InProxy(*src), InProxy(*mask), OutProxy(*dst), low_threshold, high_threshold, kernel_size);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::textureFlattening(InProxy(targets, *src), InProxy(targets, *mask), bound_dst, low_threshold, high_threshold, kernel_size);
     });
 }
 
@@ -178,8 +187,9 @@ CVAPI(ExceptionStatus) photo_edgePreservingFilter(
     float sigma_s,
     float sigma_r)
 {
-    return cvTry([&] {
-        cv::edgePreservingFilter(InProxy(*src), OutProxy(*dst), flags, sigma_s, sigma_r);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::edgePreservingFilter(InProxy(targets, *src), bound_dst, flags, sigma_s, sigma_r);
     });
 }
 
@@ -189,8 +199,9 @@ CVAPI(ExceptionStatus) photo_detailEnhance(
     float sigma_s,
     float sigma_r)
 {
-    return cvTry([&] {
-        cv::detailEnhance(InProxy(*src), OutProxy(*dst), sigma_s, sigma_r);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::detailEnhance(InProxy(targets, *src), bound_dst, sigma_s, sigma_r);
     });
 }
 
@@ -202,8 +213,10 @@ CVAPI(ExceptionStatus) photo_pencilSketch(
     float sigma_r,
     float shade_factor)
 {
-    return cvTry([&] {
-        cv::pencilSketch(InProxy(*src), OutProxy(*dst1), OutProxy(*dst2), sigma_s, sigma_r, shade_factor);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst1 = targets(*dst1);
+        auto bound_dst2 = targets(*dst2);
+        cv::pencilSketch(InProxy(targets, *src), bound_dst1, bound_dst2, sigma_s, sigma_r, shade_factor);
     });
 }
 
@@ -213,8 +226,9 @@ CVAPI(ExceptionStatus) photo_stylization(
     float sigma_s,
     float sigma_r)
 {
-    return cvTry([&] {
-        cv::stylization(InProxy(*src), OutProxy(*dst), sigma_s, sigma_r);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::stylization(InProxy(targets, *src), bound_dst, sigma_s, sigma_r);
     });
 }
 

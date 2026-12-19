@@ -78,8 +78,10 @@ CVAPI(ExceptionStatus) stitching_Blender_blend(
     const interop::InputOutputArrayProxy *dst,
     const interop::InputOutputArrayProxy *dstMask)
 {
-    return cvTry([&] {
-        obj->blend(IoProxy(*dst), IoProxy(*dstMask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        auto bound_dstMask = targets(*dstMask);
+        obj->blend(bound_dst, bound_dstMask);
     });
 }
 
@@ -177,16 +179,18 @@ CVAPI(ExceptionStatus) stitching_MultiBandBlender_setNumBands(cv::detail::MultiB
 CVAPI(ExceptionStatus) stitching_normalizeUsingWeightMap(
     const interop::InputArrayProxy *weight, const interop::InputOutputArrayProxy *src)
 {
-    return cvTry([&] {
-        cv::detail::normalizeUsingWeightMap(InProxy(*weight), IoProxy(*src));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_src = targets(*src);
+        cv::detail::normalizeUsingWeightMap(InProxy(targets, *weight), bound_src);
     });
 }
 
 CVAPI(ExceptionStatus) stitching_createWeightMap(
     const interop::InputArrayProxy *mask, float sharpness, const interop::InputOutputArrayProxy *weight)
 {
-    return cvTry([&] {
-        cv::detail::createWeightMap(InProxy(*mask), sharpness, IoProxy(*weight));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_weight = targets(*weight);
+        cv::detail::createWeightMap(InProxy(targets, *mask), sharpness, bound_weight);
     });
 }
 

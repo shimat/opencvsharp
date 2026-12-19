@@ -92,7 +92,8 @@ CVAPI(ExceptionStatus) xfeatures2d_AffineFeature2D_detectAndCompute(
     cv::xfeatures2d::AffineFeature2D *obj, const interop::InputArrayProxy *image, const interop::InputArrayProxy *mask,
     std::vector<interop::EllipticKeyPoint> *keypoints, const interop::OutputArrayProxy *descriptors, int useProvidedKeypoints)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
         std::vector<cv::xfeatures2d::Elliptic_KeyPoint> kpVec;
         if (useProvidedKeypoints != 0)
         {
@@ -100,7 +101,7 @@ CVAPI(ExceptionStatus) xfeatures2d_AffineFeature2D_detectAndCompute(
             for (const auto &ekp : *keypoints)
                 kpVec.push_back(fromInterop(ekp));
         }
-        obj->detectAndCompute(InProxy(*image), InProxy(*mask), kpVec, OutProxy(*descriptors), useProvidedKeypoints != 0);
+        obj->detectAndCompute(InProxy(targets, *image), InProxy(targets, *mask), kpVec, bound_descriptors, useProvidedKeypoints != 0);
         keypoints->clear();
         keypoints->reserve(kpVec.size());
         for (const auto &kp : kpVec)

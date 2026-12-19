@@ -41,7 +41,10 @@ CVAPI(ExceptionStatus) face_BIF_compute(
     const interop::InputArrayProxy *image,
     const interop::OutputArrayProxy *features)
 {
-    return cvTry([&] { obj->compute(InProxy(*image), OutProxy(*features)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_features = targets(*features);
+        obj->compute(InProxy(targets, *image), bound_features);
+    });
 }
 
 #pragma endregion

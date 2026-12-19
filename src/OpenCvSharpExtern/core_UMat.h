@@ -220,8 +220,9 @@ CVAPI(ExceptionStatus) core_UMat_clone(cv::UMat* self, cv::UMat** returnValue)
 
 CVAPI(ExceptionStatus) core_UMat_copyTo1(cv::UMat* self, const interop::OutputArrayProxy* m)
 {
-    return cvTry([&] {
-        self->copyTo(OutProxy(*m));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        self->copyTo(bound_m);
     });
 }
 CVAPI(ExceptionStatus) core_UMat_copyTo2(
@@ -229,8 +230,9 @@ CVAPI(ExceptionStatus) core_UMat_copyTo2(
     const interop::OutputArrayProxy* m,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        self->copyTo(OutProxy(*m), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        self->copyTo(bound_m, InProxy(targets, *mask));
     });
 }
 
@@ -257,8 +259,9 @@ CVAPI(ExceptionStatus) core_UMat_convertTo(
     double alpha,
     double beta)
 {
-    return cvTry([&] {
-        self->convertTo(OutProxy(*m), rtype, alpha, beta);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        self->convertTo(bound_m, rtype, alpha, beta);
     });
 }
 

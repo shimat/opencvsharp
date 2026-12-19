@@ -13,6 +13,45 @@ The tool compares each OpenCvSharpExtern LibraryImport entry point with CVAPI he
 
 The TSV lists direct callers in the managed assembly, including delegate creation. A blank caller field warrants review. Other assemblies, reflection, conditional builds and public low-level API users may still depend on a symbol. The header scanner targets this repository's conventions. It does not check parameter order, widths, struct layout or calling conventions.
 
+## Reviewing Mat boundaries
+
+Append `--mat-review report.tsv` after the inventory path or optional export list. This separate report is informational and leaves the normal inventory and exit criteria unchanged.
+
+```sh
+dotnet run --project tool/OpenCvSharp.BindingAudit -c Release -- src/OpenCvSharp/bin/Release/net8.0/OpenCvSharp.dll src/OpenCvSharpExtern inventory.tsv --mat-review report.tsv
+```
+
+Each native row describes a Mat parameter at a one-based position for one definition and managed import. Multiple imports can share an entry point. Group by symbol and position to count distinct parameter slots. Use the signature and direct callers to check which overloads can receive a caller-owned Mat.
+
+| Kind | What to review |
+| --- | --- |
+| Direct | A mutable Mat pointer or reference can be an input, an in-place edit, a temporary or a caller-provided output. Check whether the callee can replace the header without honoring the destination type. |
+| Const | The declaration marks the Mat as const. This does not guarantee immutable pixels. |
+| OutHeader | For a double pointer paired with a managed out parameter, check whether the wrapper owns the returned header. |
+| Array | A double pointer paired with an array or pointer span can write back to existing elements. |
+| Indirect | Inspect other double pointers manually. |
+| OutputArrayProxy, InputOutputArrayProxy | Check the upstream implementation for header replacement through `getMatRef()`, `assign()` or similar operations. A fixed type on the proxy alone cannot enforce this for all OpenCV functions. |
+| HeaderUse | One direct managed caller per IntPtr-based Mat constructor or supported factory. Check callbacks and borrowed lifetimes here. |
+
+`Evidence` highlights common spellings of address returns, Mat allocations, element assignments and element copies between consecutive CVAPI declarations. The scan can include helper code or miss aliases, indirect writes and other spellings. Empty evidence does not prove safety. The report inventories proxy declarations only. It does not analyze upstream OpenCV implementations or model C++ data flow, vector containers or arbitrary pointer conversions.
+
+## Checking Mat proxy wrappers
+
+Append `--check-mat-proxies issues.tsv` last, after any export list and `--mat-review` option. Windows x64 CI enables this check for both profiles and uploads the reports with the binding inventories.
+
+For each CVAPI definition with an OutputArrayProxy or InputOutputArrayProxy parameter, use this pattern:
+
+```cpp
+return cvTry([&](MatOutputs& targets) {
+    auto bound_dst = targets(*dst);
+    cv::bitwise_not(InProxy(targets, *src), bound_dst, InProxy(targets, *mask));
+});
+```
+
+Register every output exactly once in consecutive declarations at the start of the lambda. Use `targets.optional(dst)` for a nullable output. Pass the resulting locals to helpers. Convert every input proxy with the same context, including masks. This ensures registration precedes input lookup regardless of argument evaluation order. The scanner also accepts cvTryMat and named InProxy locals.
+
+The report lists the export, header location, parameter and finding. Unsupported wrapper shapes and unrecognized proxy uses fail the check. The scanner checks tokens in the header inventory. It cannot verify argument roles, local data flow, helper implementations, raw Mat pointers, type aliases or arbitrary macro expansions. A clean report still requires compilation and behavioral tests.
+
 ## Binding ABI version policy
 
 Keep the C export `void core_getBindingAbiVersion(int32_t* major, int32_t* minor)` and its cdecl calling convention stable in all profiles. The version is independent of the OpenCV and package versions. Update the native values in `core.h` and the managed requirements in `NativeMethods.cs` together when a new binding contract is required.

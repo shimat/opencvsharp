@@ -102,8 +102,9 @@ CVAPI(ExceptionStatus) face_getFacesHAAR(
     const char *cascadeName,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::face::getFacesHAAR(InProxy(*image), OutProxy(*faces), cascadeName) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_faces = targets(*faces);
+        *returnValue = cv::face::getFacesHAAR(InProxy(targets, *image), bound_faces, cascadeName) ? 1 : 0;
     });
 }
 
@@ -172,8 +173,9 @@ CVAPI(ExceptionStatus) face_drawFacemarks(
     const interop::InputArrayProxy *points,
     const interop::Scalar color)
 {
-    return cvTry([&] {
-        cv::face::drawFacemarks(IoProxy(*image), InProxy(*points), cpp(color));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        cv::face::drawFacemarks(bound_image, InProxy(targets, *points), cpp(color));
     });
 }
 

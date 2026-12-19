@@ -40,8 +40,9 @@ CVAPI(ExceptionStatus) ximgproc_segmentation_GraphSegmentation_processImage(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->processImage(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->processImage(InProxy(targets, *src), bound_dst);
     });
 }
 
