@@ -1444,13 +1444,9 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(image);
-        image.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_retrieve_Mat(Handle, image.CvPtr, flag, out var ret));
-
+        var result = Retrieve((OutputArray)image, flag);
         GC.KeepAlive(image);
-        return ret != 0;
+        return result;
     }
 
     /// <summary>
@@ -1464,17 +1460,7 @@ public class VideoCapture : CvObject
     /// <param name="streamIdx">non-zero streamIdx is only valid for multi-head camera live streams</param>
     /// <returns></returns>
     public bool Retrieve(Mat image, CameraChannels streamIdx)
-    {
-        ThrowIfDisposed();
-        ArgumentNullException.ThrowIfNull(image);
-        image.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_retrieve_Mat(Handle, image.CvPtr, (int)streamIdx, out var ret));
-
-        GC.KeepAlive(image);
-        return ret != 0;
-    }
+        => Retrieve(image, (int)streamIdx);
 
     /// <summary>
     /// Decodes and returns the grabbed video frame.
@@ -1526,13 +1512,9 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(image);
-        image.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_read_Mat(Handle, image.CvPtr, out var ret));
-
+        var result = Read((OutputArray)image);
         GC.KeepAlive(image);
-        return ret != 0;
+        return result;
     }
 
     /// <summary>

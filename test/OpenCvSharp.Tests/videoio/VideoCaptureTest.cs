@@ -26,6 +26,41 @@ namespace OpenCvSharp.Tests.VideoIO;
         private static VideoCaptureAPIs StreamCaptureApi => IsWindows ? VideoCaptureAPIs.MSMF : VideoCaptureAPIs.FFMPEG;
 
         [Fact]
+        public void ReleasingRetrievedFrameLeavesCaptureOpen()
+        {
+            using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
+            using var frame = capture.RetrieveMat();
+            Assert.False(frame.Empty());
+            frame.Release();
+            Assert.True(frame.Empty());
+            Assert.True(capture.Read(frame));
+            Assert.False(frame.Empty());
+            using var bgr = new Mat<Vec3b>();
+            Assert.True(capture.Retrieve(bgr));
+            ImageEquals(frame, bgr);
+        }
+
+        [Theory]
+        [InlineData("read")]
+        [InlineData("retrieve")]
+        [InlineData("channel")]
+        public void ImageSequenceHonorsTypedDestinationThroughBaseReference(string operation)
+        {
+            using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);
+            using Mat frame = new Mat<byte>(1, 1, Scalar.All(42));
+            if (operation != "read")
+                Assert.True(capture.Grab());
+            Assert.Throws<OpenCVException>(() => operation switch
+            {
+                "read" => capture.Read(frame),
+                "retrieve" => capture.Retrieve(frame),
+                _ => capture.Retrieve(frame, CameraChannels.OpenNI_DepthMap),
+            });
+            Assert.Equal(MatType.CV_8UC1, frame.Type());
+            Assert.Equal(42, frame.At<byte>(0, 0));
+        }
+
+        [Fact]
         public void ReadImageSequence()
         {
             using var capture = new VideoCapture("_data/image/blob/shapes%d.png", VideoCaptureAPIs.IMAGES);

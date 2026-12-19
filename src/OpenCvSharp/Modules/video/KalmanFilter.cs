@@ -8,6 +8,10 @@ namespace OpenCvSharp;
 /// However, you can modify KalmanFilter::transitionMatrix, KalmanFilter::controlMatrix and
 /// KalmanFilter::measurementMatrix to get the extended Kalman filter functionality.
 /// </summary>
+/// <remarks>
+/// Matrix getters return independent headers sharing the current pixels. Replacing or releasing
+/// a returned header leaves the filter's header intact. Use the setter to replace a field.
+/// </remarks>
 public class KalmanFilter : CvObject
 {
     #region Init & Disposal
@@ -51,26 +55,35 @@ public class KalmanFilter : CvObject
 
     #region Properties
 
+    private delegate ExceptionStatus MatrixField(OpenCvSafeHandle filter, out IntPtr field);
+
+    private Mat GetMatrix(MatrixField accessor)
+    {
+        ThrowIfDisposed();
+        NativeMethods.HandleException(accessor(Handle, out var field));
+        var result = Mat.FromBorrowedHeader(field);
+        GC.KeepAlive(this);
+        return result;
+    }
+
+    private void SetMatrix(MatrixField accessor, Mat value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        value.ThrowIfDisposed();
+        ThrowIfDisposed();
+        NativeMethods.HandleException(accessor(Handle, out var field));
+        // Copy directly into the filter, including when the field has no allocation yet.
+        using var destination = new Mat(field, ownsHandle: false, owner: this);
+        value.CopyTo(destination);
+    }
+
     /// <summary>
     /// predicted state (x'(k)): x(k)=A*x(k-1)+B*u(k)
     /// </summary>
     public Mat StatePre
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_statePre(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = StatePre; 
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_statePre);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_statePre, value);
     }
 
     /// <summary>
@@ -78,21 +91,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat StatePost
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_statePost(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = StatePost;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_statePost);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_statePost, value);
     }
 
     /// <summary>
@@ -100,21 +100,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat TransitionMatrix
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_transitionMatrix(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = TransitionMatrix;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_transitionMatrix);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_transitionMatrix, value);
     }
 
     /// <summary>
@@ -122,21 +109,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat ControlMatrix
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_controlMatrix(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = ControlMatrix;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_controlMatrix);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_controlMatrix, value);
     }
 
     /// <summary>
@@ -144,21 +118,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat MeasurementMatrix
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_measurementMatrix(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = MeasurementMatrix;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_measurementMatrix);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_measurementMatrix, value);
     }
 
     /// <summary>
@@ -166,21 +127,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat ProcessNoiseCov
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_processNoiseCov(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = ProcessNoiseCov;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_processNoiseCov);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_processNoiseCov, value);
     }
 
     /// <summary>
@@ -188,21 +136,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat MeasurementNoiseCov
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_measurementNoiseCov(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = MeasurementNoiseCov;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_measurementNoiseCov);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_measurementNoiseCov, value);
     }
 
     /// <summary>
@@ -210,21 +145,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat ErrorCovPre
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_errorCovPre(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = ErrorCovPre;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_errorCovPre);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_errorCovPre, value);
     }
 
     /// <summary>
@@ -232,21 +154,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat Gain
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_gain(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = Gain;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_gain);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_gain, value);
     }
 
     /// <summary>
@@ -254,21 +163,8 @@ public class KalmanFilter : CvObject
     /// </summary>
     public Mat ErrorCovPost
     {
-        get
-        {
-            ThrowIfDisposed();
-            NativeMethods.HandleException(
-                NativeMethods.video_KalmanFilter_errorCovPost(Handle, out var ret));
-            return new Mat(ret, ownsHandle: false, owner: this);
-        }
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            value.ThrowIfDisposed();
-
-            using var get = ErrorCovPost;
-            value.CopyTo(get);
-        }
+        get => GetMatrix(NativeMethods.video_KalmanFilter_errorCovPost);
+        set => SetMatrix(NativeMethods.video_KalmanFilter_errorCovPost, value);
     }
 
     #endregion
