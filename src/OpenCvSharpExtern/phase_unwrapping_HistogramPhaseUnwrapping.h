@@ -54,8 +54,9 @@ CVAPI(ExceptionStatus) phase_unwrapping_HistogramPhaseUnwrapping_getInverseRelia
     cv::phase_unwrapping::HistogramPhaseUnwrapping* obj,
     const interop::OutputArrayProxy* reliabilityMap)
 {
-    return cvTry([&] {
-        obj->getInverseReliabilityMap(OutProxy(*reliabilityMap));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_reliabilityMap = targets(*reliabilityMap);
+        obj->getInverseReliabilityMap(bound_reliabilityMap);
     });
 }
 

@@ -91,7 +91,8 @@ CVAPI(ExceptionStatus) imgproc_segmentation_IntelligentScissorsMB_getContour(
     const interop::OutputArrayProxy* contour,
     int backward)
 {
-    return cvTry([&] {
-        obj->getContour(cpp(targetPt), OutProxy(*contour), backward != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_contour = targets(*contour);
+        obj->getContour(cpp(targetPt), bound_contour, backward != 0);
     });
 }

@@ -14,8 +14,9 @@ CVAPI(ExceptionStatus) optflow_motempl_updateMotionHistory(
     double timestamp,
     double duration)
 {
-    return cvTry([&] {
-        cv::motempl::updateMotionHistory(InProxy(*silhouette), IoProxy(*mhi), timestamp, duration);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mhi = targets(*mhi);
+        cv::motempl::updateMotionHistory(InProxy(targets, *silhouette), bound_mhi, timestamp, duration);
     });
 }
 
@@ -27,8 +28,10 @@ CVAPI(ExceptionStatus) optflow_motempl_calcMotionGradient(
     double delta2,
     int apertureSize)
 {
-    return cvTry([&] {
-        cv::motempl::calcMotionGradient(InProxy(*mhi), OutProxy(*mask), OutProxy(*orientation), delta1, delta2, apertureSize);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        auto bound_orientation = targets(*orientation);
+        cv::motempl::calcMotionGradient(InProxy(targets, *mhi), bound_mask, bound_orientation, delta1, delta2, apertureSize);
     });
 }
 
@@ -52,8 +55,9 @@ CVAPI(ExceptionStatus) optflow_motempl_segmentMotion(
     double timestamp,
     double segThresh)
 {
-    return cvTry([&] {
-        cv::motempl::segmentMotion(InProxy(*mhi), OutProxy(*segmask), *boundingRects, timestamp, segThresh);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_segmask = targets(*segmask);
+        cv::motempl::segmentMotion(InProxy(targets, *mhi), bound_segmask, *boundingRects, timestamp, segThresh);
     });
 }
 

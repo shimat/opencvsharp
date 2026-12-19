@@ -65,8 +65,9 @@ CVAPI(ExceptionStatus) ptcloud_Odometry_compute_Frame(
     const interop::OutputArrayProxy* Rt,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->compute(*srcFrame, *dstFrame, OutProxy(*Rt)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_Rt = targets(*Rt);
+        *returnValue = obj->compute(*srcFrame, *dstFrame, bound_Rt) ? 1 : 0;
     });
 }
 
@@ -77,8 +78,9 @@ CVAPI(ExceptionStatus) ptcloud_Odometry_compute_Depth(
     const interop::OutputArrayProxy* Rt,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->compute(InProxy(*srcDepth), InProxy(*dstDepth), OutProxy(*Rt)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_Rt = targets(*Rt);
+        *returnValue = obj->compute(InProxy(targets, *srcDepth), InProxy(targets, *dstDepth), bound_Rt) ? 1 : 0;
     });
 }
 
@@ -91,8 +93,9 @@ CVAPI(ExceptionStatus) ptcloud_Odometry_compute_DepthRGB(
     const interop::OutputArrayProxy* Rt,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->compute(InProxy(*srcDepth), InProxy(*srcRGB), InProxy(*dstDepth), InProxy(*dstRGB), OutProxy(*Rt)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_Rt = targets(*Rt);
+        *returnValue = obj->compute(InProxy(targets, *srcDepth), InProxy(targets, *srcRGB), InProxy(targets, *dstDepth), InProxy(targets, *dstRGB), bound_Rt) ? 1 : 0;
     });
 }
 

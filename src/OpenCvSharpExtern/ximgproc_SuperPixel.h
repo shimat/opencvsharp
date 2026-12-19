@@ -40,8 +40,9 @@ CVAPI(ExceptionStatus) ximgproc_SuperpixelLSC_iterate(cv::ximgproc::SuperpixelLS
 
 CVAPI(ExceptionStatus) ximgproc_SuperpixelLSC_getLabels(cv::ximgproc::SuperpixelLSC* obj, const interop::OutputArrayProxy* labels_out)
 {
-    return cvTry([&] {
-        obj->getLabels(OutProxy(*labels_out));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels_out = targets(*labels_out);
+        obj->getLabels(bound_labels_out);
     });
 }
 
@@ -50,8 +51,9 @@ CVAPI(ExceptionStatus) ximgproc_SuperpixelLSC_getLabelContourMask(
     const interop::OutputArrayProxy* image,
     int thick_line)
 {
-    return cvTry([&] {
-        obj->getLabelContourMask(OutProxy(*image), thick_line != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->getLabelContourMask(bound_image, thick_line != 0);
     });
 }
 
@@ -110,8 +112,9 @@ CVAPI(ExceptionStatus) ximgproc_SuperpixelSEEDS_iterate(
 
 CVAPI(ExceptionStatus) ximgproc_SuperpixelSEEDS_getLabels(cv::ximgproc::SuperpixelSEEDS* obj, const interop::OutputArrayProxy* labels_out)
 {
-    return cvTry([&] {
-        obj->getLabels(OutProxy(*labels_out));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels_out = targets(*labels_out);
+        obj->getLabels(bound_labels_out);
     });
 }
 
@@ -120,8 +123,9 @@ CVAPI(ExceptionStatus) ximgproc_SuperpixelSEEDS_getLabelContourMask(
     const interop::OutputArrayProxy* image,
     int thick_line)
 {
-    return cvTry([&] {
-        obj->getLabelContourMask(OutProxy(*image), thick_line != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->getLabelContourMask(bound_image, thick_line != 0);
     });
 }
 
@@ -176,8 +180,9 @@ CVAPI(ExceptionStatus) ximgproc_SuperpixelSLIC_iterate(cv::ximgproc::SuperpixelS
 
 CVAPI(ExceptionStatus) ximgproc_SuperpixelSLIC_getLabels(cv::ximgproc::SuperpixelSLIC* obj, const interop::OutputArrayProxy* labels_out)
 {
-    return cvTry([&] {
-        obj->getLabels(OutProxy(*labels_out));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels_out = targets(*labels_out);
+        obj->getLabels(bound_labels_out);
     });
 }
 
@@ -186,8 +191,9 @@ CVAPI(ExceptionStatus) ximgproc_SuperpixelSLIC_getLabelContourMask(
     const interop::OutputArrayProxy* image,
     int thick_line)
 {
-    return cvTry([&] {
-        obj->getLabelContourMask(OutProxy(*image), thick_line != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->getLabelContourMask(bound_image, thick_line != 0);
     });
 }
 

@@ -84,8 +84,9 @@ CVAPI(ExceptionStatus) ml_EM_predict2(
     const interop::OutputArrayProxy* probs,
     interop::Vec2d *returnValue)
 {
-    return cvTry([&] {
-        auto vec = obj->predict2(InProxy(*sample), OutProxy(*probs));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_probs = targets(*probs);
+        auto vec = obj->predict2(InProxy(targets, *sample), bound_probs);
         interop::Vec2d ret;
         ret.val[0] = vec[0];
         ret.val[1] = vec[1];
@@ -101,8 +102,11 @@ CVAPI(ExceptionStatus) ml_EM_trainEM(
     const interop::OutputArrayProxy* probs,
     int *returnValue)
 {
-    return cvTry([&] {
-        const auto ret = obj->trainEM(InProxy(*samples), OutProxy(*logLikelihoods), OutProxy(*labels), OutProxy(*probs));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_logLikelihoods = targets(*logLikelihoods);
+        auto bound_labels = targets(*labels);
+        auto bound_probs = targets(*probs);
+        const auto ret = obj->trainEM(InProxy(targets, *samples), bound_logLikelihoods, bound_labels, bound_probs);
         *returnValue = ret ? 1 : 0;
     });
 }
@@ -118,10 +122,13 @@ CVAPI(ExceptionStatus) ml_EM_trainE(
     const interop::OutputArrayProxy* probs,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_logLikelihoods = targets(*logLikelihoods);
+        auto bound_labels = targets(*labels);
+        auto bound_probs = targets(*probs);
         const auto ret = obj->trainE(
-            InProxy(*samples), InProxy(*means0), InProxy(*covs0), InProxy(*weights0),
-            OutProxy(*logLikelihoods), OutProxy(*labels), OutProxy(*probs));
+            InProxy(targets, *samples), InProxy(targets, *means0), InProxy(targets, *covs0), InProxy(targets, *weights0),
+            bound_logLikelihoods, bound_labels, bound_probs);
         *returnValue = ret ? 1 : 0;
     });
 }
@@ -135,9 +142,12 @@ CVAPI(ExceptionStatus) ml_EM_trainM(
     const interop::OutputArrayProxy* probs,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_logLikelihoods = targets(*logLikelihoods);
+        auto bound_labels = targets(*labels);
+        auto bound_probs = targets(*probs);
         const auto ret = obj->trainM(
-            InProxy(*samples), InProxy(*probs0), OutProxy(*logLikelihoods), OutProxy(*labels), OutProxy(*probs));
+            InProxy(targets, *samples), InProxy(targets, *probs0), bound_logLikelihoods, bound_labels, bound_probs);
         *returnValue = ret ? 1 : 0;
     });
 }

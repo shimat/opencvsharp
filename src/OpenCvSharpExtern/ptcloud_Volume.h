@@ -62,8 +62,10 @@ CVAPI(ExceptionStatus) ptcloud_Volume_raycast(
     const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* normals)
 {
-    return cvTry([&] {
-        obj->raycast(InProxy(*cameraPose), OutProxy(*points), OutProxy(*normals));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        obj->raycast(InProxy(targets, *cameraPose), bound_points, bound_normals);
     });
 }
 
@@ -74,8 +76,11 @@ CVAPI(ExceptionStatus) ptcloud_Volume_raycastColor(
     const interop::OutputArrayProxy* normals,
     const interop::OutputArrayProxy* colors)
 {
-    return cvTry([&] {
-        obj->raycast(InProxy(*cameraPose), OutProxy(*points), OutProxy(*normals), OutProxy(*colors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        auto bound_colors = targets(*colors);
+        obj->raycast(InProxy(targets, *cameraPose), bound_points, bound_normals, bound_colors);
     });
 }
 
@@ -88,8 +93,10 @@ CVAPI(ExceptionStatus) ptcloud_Volume_raycastEx(
     const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* normals)
 {
-    return cvTry([&] {
-        obj->raycast(InProxy(*cameraPose), height, width, InProxy(*K), OutProxy(*points), OutProxy(*normals));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        obj->raycast(InProxy(targets, *cameraPose), height, width, InProxy(targets, *K), bound_points, bound_normals);
     });
 }
 
@@ -103,8 +110,11 @@ CVAPI(ExceptionStatus) ptcloud_Volume_raycastExColor(
     const interop::OutputArrayProxy* normals,
     const interop::OutputArrayProxy* colors)
 {
-    return cvTry([&] {
-        obj->raycast(InProxy(*cameraPose), height, width, InProxy(*K), OutProxy(*points), OutProxy(*normals), OutProxy(*colors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        auto bound_colors = targets(*colors);
+        obj->raycast(InProxy(targets, *cameraPose), height, width, InProxy(targets, *K), bound_points, bound_normals, bound_colors);
     });
 }
 
@@ -113,8 +123,9 @@ CVAPI(ExceptionStatus) ptcloud_Volume_fetchNormals(
     const interop::InputArrayProxy* points,
     const interop::OutputArrayProxy* normals)
 {
-    return cvTry([&] {
-        obj->fetchNormals(InProxy(*points), OutProxy(*normals));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_normals = targets(*normals);
+        obj->fetchNormals(InProxy(targets, *points), bound_normals);
     });
 }
 
@@ -123,8 +134,10 @@ CVAPI(ExceptionStatus) ptcloud_Volume_fetchPointsNormals(
     const interop::OutputArrayProxy* points,
     const interop::OutputArrayProxy* normals)
 {
-    return cvTry([&] {
-        obj->fetchPointsNormals(OutProxy(*points), OutProxy(*normals));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        obj->fetchPointsNormals(bound_points, bound_normals);
     });
 }
 
@@ -134,8 +147,11 @@ CVAPI(ExceptionStatus) ptcloud_Volume_fetchPointsNormalsColors(
     const interop::OutputArrayProxy* normals,
     const interop::OutputArrayProxy* colors)
 {
-    return cvTry([&] {
-        obj->fetchPointsNormalsColors(OutProxy(*points), OutProxy(*normals), OutProxy(*colors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        auto bound_colors = targets(*colors);
+        obj->fetchPointsNormalsColors(bound_points, bound_normals, bound_colors);
     });
 }
 
@@ -165,8 +181,9 @@ CVAPI(ExceptionStatus) ptcloud_Volume_getBoundingBox(
     const interop::OutputArrayProxy* bb,
     int precision)
 {
-    return cvTry([&] {
-        obj->getBoundingBox(OutProxy(*bb), precision);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_bb = targets(*bb);
+        obj->getBoundingBox(bound_bb, precision);
     });
 }
 

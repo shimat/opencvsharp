@@ -216,6 +216,9 @@
     <ClInclude Include="core_UMat.h">
       <Filter>Header Files\core</Filter>
     </ClInclude>
+    <ClInclude Include="mat_outputs.hpp">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="my_types.h">
       <Filter>Header Files</Filter>
     </ClInclude>

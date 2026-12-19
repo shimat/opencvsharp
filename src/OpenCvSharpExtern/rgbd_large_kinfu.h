@@ -53,7 +53,7 @@ struct CvLargeKinfuParams
 };
 
 static void ReadLargeKinfuVolumeParams(
-    const LargeKinfuVolumeParams &v, CvLargeKinfuVolumeParams *pod, const interop::OutputArrayProxy *pose)
+    const LargeKinfuVolumeParams &v, CvLargeKinfuVolumeParams *pod, cv::OutputArray pose)
 {
     pod->Kind = static_cast<int32_t>(v.kind);
     pod->ResolutionX = v.resolutionX;
@@ -66,7 +66,7 @@ static void ReadLargeKinfuVolumeParams(
     pod->MaxWeight = v.maxWeight;
     pod->DepthTruncThreshold = v.depthTruncThreshold;
     pod->RaycastStepFactor = v.raycastStepFactor;
-    cv::Mat(v.pose).copyTo(OutProxy(*pose));
+    cv::Mat(v.pose).copyTo(pose);
 }
 
 static LargeKinfuVolumeParams BuildLargeKinfuVolumeParams(
@@ -91,19 +91,21 @@ static LargeKinfuVolumeParams BuildLargeKinfuVolumeParams(
 CVAPI(ExceptionStatus) rgbd_large_kinfu_VolumeParams_defaultParams(
     int volumeType, CvLargeKinfuVolumeParams *pod, const interop::OutputArrayProxy *pose)
 {
-    BEGIN_WRAP
-    const auto v = LargeKinfuVolumeParams::defaultParams(static_cast<cv::VolumeType>(volumeType));
-    ReadLargeKinfuVolumeParams(*v, pod, pose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pose = targets(*pose);
+        const auto v = LargeKinfuVolumeParams::defaultParams(static_cast<cv::VolumeType>(volumeType));
+        ReadLargeKinfuVolumeParams(*v, pod, bound_pose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_VolumeParams_coarseParams(
     int volumeType, CvLargeKinfuVolumeParams *pod, const interop::OutputArrayProxy *pose)
 {
-    BEGIN_WRAP
-    const auto v = LargeKinfuVolumeParams::coarseParams(static_cast<cv::VolumeType>(volumeType));
-    ReadLargeKinfuVolumeParams(*v, pod, pose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pose = targets(*pose);
+        const auto v = LargeKinfuVolumeParams::coarseParams(static_cast<cv::VolumeType>(volumeType));
+        ReadLargeKinfuVolumeParams(*v, pod, bound_pose);
+    });
 }
 
 static LargeKinfuParams BuildLargeKinfuParams(
@@ -131,9 +133,9 @@ static LargeKinfuParams BuildLargeKinfuParams(
 }
 
 static void ReadLargeKinfuParams(
-    const LargeKinfuParams &p, CvLargeKinfuParams *pod, const interop::OutputArrayProxy *intr,
-    const interop::OutputArrayProxy *rgbIntr, std::vector<int> *icpIterations,
-    CvLargeKinfuVolumeParams *volumePod, const interop::OutputArrayProxy *volumePose)
+    const LargeKinfuParams &p, CvLargeKinfuParams *pod, cv::OutputArray intr,
+    cv::OutputArray rgbIntr, std::vector<int> *icpIterations,
+    CvLargeKinfuVolumeParams *volumePod, cv::OutputArray volumePose)
 {
     pod->FrameSize = c(p.frameSize);
     pod->DepthFactor = p.depthFactor;
@@ -146,8 +148,8 @@ static void ReadLargeKinfuParams(
     pod->IcpDistThresh = p.icpDistThresh;
     pod->IcpAngleThresh = p.icpAngleThresh;
     pod->TruncateThreshold = p.truncateThreshold;
-    cv::Mat(p.intr).copyTo(OutProxy(*intr));
-    cv::Mat(p.rgb_intr).copyTo(OutProxy(*rgbIntr));
+    cv::Mat(p.intr).copyTo(intr);
+    cv::Mat(p.rgb_intr).copyTo(rgbIntr);
     *icpIterations = p.icpIterations;
     ReadLargeKinfuVolumeParams(p.volumeParams, volumePod, volumePose);
 }
@@ -156,30 +158,39 @@ CVAPI(ExceptionStatus) rgbd_large_kinfu_Params_defaultParams(
     CvLargeKinfuParams *pod, const interop::OutputArrayProxy *intr, const interop::OutputArrayProxy *rgbIntr,
     std::vector<int> *icpIterations, CvLargeKinfuVolumeParams *volumePod, const interop::OutputArrayProxy *volumePose)
 {
-    BEGIN_WRAP
-    const auto p = LargeKinfuParams::defaultParams();
-    ReadLargeKinfuParams(*p, pod, intr, rgbIntr, icpIterations, volumePod, volumePose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_intr = targets(*intr);
+        auto bound_rgbIntr = targets(*rgbIntr);
+        auto bound_volumePose = targets(*volumePose);
+        const auto p = LargeKinfuParams::defaultParams();
+        ReadLargeKinfuParams(*p, pod, bound_intr, bound_rgbIntr, icpIterations, volumePod, bound_volumePose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_Params_coarseParams(
     CvLargeKinfuParams *pod, const interop::OutputArrayProxy *intr, const interop::OutputArrayProxy *rgbIntr,
     std::vector<int> *icpIterations, CvLargeKinfuVolumeParams *volumePod, const interop::OutputArrayProxy *volumePose)
 {
-    BEGIN_WRAP
-    const auto p = LargeKinfuParams::coarseParams();
-    ReadLargeKinfuParams(*p, pod, intr, rgbIntr, icpIterations, volumePod, volumePose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_intr = targets(*intr);
+        auto bound_rgbIntr = targets(*rgbIntr);
+        auto bound_volumePose = targets(*volumePose);
+        const auto p = LargeKinfuParams::coarseParams();
+        ReadLargeKinfuParams(*p, pod, bound_intr, bound_rgbIntr, icpIterations, volumePod, bound_volumePose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_Params_hashTSDFParams(
     int isCoarse, CvLargeKinfuParams *pod, const interop::OutputArrayProxy *intr, const interop::OutputArrayProxy *rgbIntr,
     std::vector<int> *icpIterations, CvLargeKinfuVolumeParams *volumePod, const interop::OutputArrayProxy *volumePose)
 {
-    BEGIN_WRAP
-    const auto p = LargeKinfuParams::hashTSDFParams(isCoarse != 0);
-    ReadLargeKinfuParams(*p, pod, intr, rgbIntr, icpIterations, volumePod, volumePose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_intr = targets(*intr);
+        auto bound_rgbIntr = targets(*rgbIntr);
+        auto bound_volumePose = targets(*volumePose);
+        const auto p = LargeKinfuParams::hashTSDFParams(isCoarse != 0);
+        ReadLargeKinfuParams(*p, pod, bound_intr, bound_rgbIntr, icpIterations, volumePod, bound_volumePose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_Ptr_LargeKinfu_delete(cv::Ptr<LargeKinfu> *obj)
@@ -203,43 +214,69 @@ CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_getParams(
     LargeKinfu *obj, CvLargeKinfuParams *pod, const interop::OutputArrayProxy *intr, const interop::OutputArrayProxy *rgbIntr,
     std::vector<int> *icpIterations, CvLargeKinfuVolumeParams *volumePod, const interop::OutputArrayProxy *volumePose)
 {
-    BEGIN_WRAP
-    ReadLargeKinfuParams(obj->getParams(), pod, intr, rgbIntr, icpIterations, volumePod, volumePose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_intr = targets(*intr);
+        auto bound_rgbIntr = targets(*rgbIntr);
+        auto bound_volumePose = targets(*volumePose);
+        ReadLargeKinfuParams(obj->getParams(), pod, bound_intr, bound_rgbIntr, icpIterations, volumePod, bound_volumePose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_render(LargeKinfu *obj, const interop::OutputArrayProxy *image)
-{ BEGIN_WRAP obj->render(OutProxy(*image)); END_WRAP }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->render(bound_image);
+    });
+}
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_renderWithPose(
     LargeKinfu *obj, const interop::OutputArrayProxy *image, const interop::InputArrayProxy *cameraPose)
 {
-    BEGIN_WRAP
-    const cv::Matx44f pose(getMatFromProxy(*cameraPose));
-    obj->render(OutProxy(*image), pose);
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        const cv::Matx44f pose(static_cast<cv::InputArray>(InProxy(targets, *cameraPose)).getMat());
+        obj->render(bound_image, pose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_getCloud(
     LargeKinfu *obj, const interop::OutputArrayProxy *points, const interop::OutputArrayProxy *normals)
-{ BEGIN_WRAP obj->getCloud(OutProxy(*points), OutProxy(*normals)); END_WRAP }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        obj->getCloud(bound_points, bound_normals);
+    });
+}
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_getPoints(LargeKinfu *obj, const interop::OutputArrayProxy *points)
-{ BEGIN_WRAP obj->getPoints(OutProxy(*points)); END_WRAP }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        obj->getPoints(bound_points);
+    });
+}
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_getNormals(
     LargeKinfu *obj, const interop::InputArrayProxy *points, const interop::OutputArrayProxy *normals)
-{ BEGIN_WRAP obj->getNormals(InProxy(*points), OutProxy(*normals)); END_WRAP }
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_normals = targets(*normals);
+        obj->getNormals(InProxy(targets, *points), bound_normals);
+    });
+}
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_reset(LargeKinfu *obj)
 { BEGIN_WRAP obj->reset(); END_WRAP }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_getPose(LargeKinfu *obj, const interop::OutputArrayProxy *pose)
 {
-    BEGIN_WRAP
-    const cv::Matx44f m = obj->getPose().matrix;
-    cv::Mat(m).copyTo(OutProxy(*pose));
-    END_WRAP
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pose = targets(*pose);
+        const cv::Matx44f m = obj->getPose().matrix;
+        cv::Mat(m).copyTo(bound_pose);
+    });
 }
 
 CVAPI(ExceptionStatus) rgbd_large_kinfu_LargeKinfu_update(LargeKinfu *obj, const interop::InputArrayProxy *depth, int *returnValue)

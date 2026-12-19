@@ -62,8 +62,9 @@ CVAPI(ExceptionStatus) xfeatures2d_Ptr_PCTSignatures_get(
 CVAPI(ExceptionStatus) xfeatures2d_PCTSignatures_computeSignature(
     cv::xfeatures2d::PCTSignatures *obj, const interop::InputArrayProxy *image, const interop::OutputArrayProxy *signature)
 {
-    return cvTry([&] {
-        obj->computeSignature(InProxy(*image), OutProxy(*signature));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_signature = targets(*signature);
+        obj->computeSignature(InProxy(targets, *image), bound_signature);
     });
 }
 
@@ -82,9 +83,10 @@ CVAPI(ExceptionStatus) xfeatures2d_PCTSignatures_drawSignature(
     const interop::InputArrayProxy *source, const interop::InputArrayProxy *signature, const interop::OutputArrayProxy *result,
     float radiusToShorterSideRatio, int borderThickness)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
         cv::xfeatures2d::PCTSignatures::drawSignature(
-            InProxy(*source), InProxy(*signature), OutProxy(*result), radiusToShorterSideRatio, borderThickness);
+            InProxy(targets, *source), InProxy(targets, *signature), bound_result, radiusToShorterSideRatio, borderThickness);
     });
 }
 

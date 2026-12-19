@@ -46,8 +46,9 @@ CVAPI(ExceptionStatus) ptcloud_RgbdNormals_apply(
     const interop::InputArrayProxy* points,
     const interop::OutputArrayProxy* normals)
 {
-    return cvTry([&] {
-        obj->apply(InProxy(*points), OutProxy(*normals));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_normals = targets(*normals);
+        obj->apply(InProxy(targets, *points), bound_normals);
     });
 }
 
@@ -109,8 +110,9 @@ CVAPI(ExceptionStatus) ptcloud_RgbdNormals_getDepth(cv::RgbdNormals *obj, int *r
 
 CVAPI(ExceptionStatus) ptcloud_RgbdNormals_getK(cv::RgbdNormals *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getK(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getK(bound_val);
     });
 }
 

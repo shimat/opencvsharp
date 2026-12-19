@@ -327,8 +327,9 @@ CVAPI(ExceptionStatus) videoio_VideoCapture_retrieve_OutputArray(
     int flag,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->retrieve(OutProxy(*image), flag) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        *returnValue = obj->retrieve(bound_image, flag) ? 1 : 0;
     });
 }
 
@@ -361,8 +362,9 @@ CVAPI(ExceptionStatus) videoio_VideoCapture_read_OutputArray(
     const interop::OutputArrayProxy* image,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->read(OutProxy(*image)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        *returnValue = obj->read(bound_image) ? 1 : 0;
     });
 }
 CVAPI(ExceptionStatus) videoio_VideoCapture_read_Mat(

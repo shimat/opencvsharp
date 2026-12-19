@@ -16,8 +16,9 @@ CVAPI(ExceptionStatus) imgproc_drawFrameAxes(
     float length,
     int thickness)
 {
-    return cvTry([&] {
-        cv::drawFrameAxes(IoProxy(*image), InProxy(*cameraMatrix), InProxy(*distCoeffs), InProxy(*rvec), InProxy(*tvec), length, thickness);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        cv::drawFrameAxes(bound_image, InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), InProxy(targets, *rvec), InProxy(targets, *tvec), length, thickness);
     });
 }
 
@@ -29,8 +30,9 @@ CVAPI(ExceptionStatus) imgproc_undistort(
     const interop::InputArrayProxy* distCoeffs,
     const interop::InputArrayProxy* newCameraMatrix)
 {
-    return cvTry([&] {
-        cv::undistort(InProxy(*src), OutProxy(*dst), InProxy(*cameraMatrix), InProxy(*distCoeffs), InProxy(*newCameraMatrix));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::undistort(InProxy(targets, *src), bound_dst, InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), InProxy(targets, *newCameraMatrix));
     });
 }
 
@@ -45,8 +47,10 @@ CVAPI(ExceptionStatus) imgproc_initUndistortRectifyMap(
     const interop::OutputArrayProxy* map1,
     const interop::OutputArrayProxy* map2)
 {
-    return cvTry([&] {
-        cv::initUndistortRectifyMap(InProxy(*cameraMatrix), InProxy(*distCoeffs), InProxy(*R), InProxy(*newCameraMatrix), cpp(size), m1type, OutProxy(*map1), OutProxy(*map2));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_map1 = targets(*map1);
+        auto bound_map2 = targets(*map2);
+        cv::initUndistortRectifyMap(InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), InProxy(targets, *R), InProxy(targets, *newCameraMatrix), cpp(size), m1type, bound_map1, bound_map2);
     });
 }
 
@@ -63,8 +67,10 @@ CVAPI(ExceptionStatus) imgproc_initWideAngleProjMap(
     double alpha,
     float *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::initWideAngleProjMap(InProxy(*cameraMatrix), InProxy(*distCoeffs), cpp(imageSize), destImageWidth, m1type, 
-            OutProxy(*map1), OutProxy(*map2), static_cast<cv::UndistortTypes>(projType), alpha);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_map1 = targets(*map1);
+        auto bound_map2 = targets(*map2);
+        *returnValue = cv::initWideAngleProjMap(InProxy(targets, *cameraMatrix), InProxy(targets, *distCoeffs), cpp(imageSize), destImageWidth, m1type,
+            bound_map1, bound_map2, static_cast<cv::UndistortTypes>(projType), alpha);
     });
 }

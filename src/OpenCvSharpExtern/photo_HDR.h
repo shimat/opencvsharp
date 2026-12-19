@@ -45,14 +45,21 @@ CVAPI(ExceptionStatus) photo_AlignMTB_shiftMat(cv::AlignMTB* obj,
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst,
     interop::Point shift)
 {
-    return cvTry([&] { obj->shiftMat(InProxy(*src), OutProxy(*dst), cpp(shift)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->shiftMat(InProxy(targets, *src), bound_dst, cpp(shift));
+    });
 }
 
 CVAPI(ExceptionStatus) photo_AlignMTB_computeBitmaps(cv::AlignMTB* obj,
     const interop::InputArrayProxy* img, const interop::OutputArrayProxy* tb,
     const interop::OutputArrayProxy* eb)
 {
-    return cvTry([&] { obj->computeBitmaps(InProxy(*img), OutProxy(*tb), OutProxy(*eb)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_tb = targets(*tb);
+        auto bound_eb = targets(*eb);
+        obj->computeBitmaps(InProxy(targets, *img), bound_tb, bound_eb);
+    });
 }
 
 CVAPI(ExceptionStatus) photo_AlignMTB_getMaxBits(cv::AlignMTB* obj, int* value)
@@ -201,7 +208,8 @@ CVAPI(ExceptionStatus) photo_CalibrateCRF_process(
     const interop::OutputArrayProxy* dst,
     float* times)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
 
         // Build Mat Vector of images
         std::vector<cv::Mat> srcImgsVec(srcImgsLength);
@@ -214,7 +222,7 @@ CVAPI(ExceptionStatus) photo_CalibrateCRF_process(
             times_vec[i] = times[i];
         }
 
-        obj->process(srcImgsVec, OutProxy(*dst), times_vec);
+        obj->process(srcImgsVec, bound_dst, times_vec);
     });
 }
 
@@ -257,11 +265,12 @@ CVAPI(ExceptionStatus) photo_MergeRobertson_process(cv::MergeRobertson* obj,
     std::vector<cv::Mat>* src, const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* times)
 {
-    return cvTry([&] {
-        const auto input = InProxy(*times);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        const auto input = InProxy(targets, *times);
         const cv::Mat timesMat = static_cast<const cv::_InputArray&>(input).getMat();
         CV_Assert(timesMat.type() == CV_32FC1);
-        obj->process(*src, OutProxy(*dst), timesMat);
+        obj->process(*src, bound_dst, timesMat);
     });
 }
 CVAPI(ExceptionStatus) photo_Ptr_MergeMertens_delete(cv::Ptr<cv::MergeMertens>* obj)
@@ -285,14 +294,15 @@ CVAPI(ExceptionStatus) photo_MergeExposures_process(
     float* times,
     const interop::InputArrayProxy* response)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         std::vector<cv::Mat> srcImgsVec(srcImgsLength);
         std::vector<float> times_vec(srcImgsLength);
         for (int i = 0; i < srcImgsLength; i++) {
             srcImgsVec[i] = *srcImgs[i];
             times_vec[i] = times[i];
         }
-        obj->process(srcImgsVec, OutProxy(*dst), times_vec, InProxy(*response));
+        obj->process(srcImgsVec, bound_dst, times_vec, InProxy(targets, *response));
     });
 }
 
@@ -302,12 +312,13 @@ CVAPI(ExceptionStatus) photo_MergeMertens_process(
     int srcImgsLength,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         std::vector<cv::Mat> srcImgsVec(srcImgsLength);
         for (int i = 0; i < srcImgsLength; i++) {
             srcImgsVec[i] = *srcImgs[i];
         }
-        obj->process(srcImgsVec, OutProxy(*dst));
+        obj->process(srcImgsVec, bound_dst);
     });
 }
 

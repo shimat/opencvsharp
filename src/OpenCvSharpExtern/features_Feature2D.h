@@ -64,8 +64,9 @@ CVAPI(ExceptionStatus) features_Feature2D_compute1(
     std::vector<cv::KeyPoint> *keypoints,
     const interop::OutputArrayProxy* descriptors)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*image), *keypoints, OutProxy(*descriptors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        obj->compute(InProxy(targets, *image), *keypoints, bound_descriptors);
     });
 }
 
@@ -106,8 +107,9 @@ CVAPI(ExceptionStatus) features_Feature2D_detectAndCompute(
     const interop::OutputArrayProxy* descriptors,
     int useProvidedKeypoints)
 {
-    return cvTry([&] {
-        detector->detectAndCompute(InProxy(*image), InProxy(*mask), *keypoints, OutProxy(*descriptors), useProvidedKeypoints != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        detector->detectAndCompute(InProxy(targets, *image), InProxy(targets, *mask), *keypoints, bound_descriptors, useProvidedKeypoints != 0);
     });
 }
 

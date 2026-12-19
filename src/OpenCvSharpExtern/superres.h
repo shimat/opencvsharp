@@ -13,8 +13,9 @@
 
 CVAPI(ExceptionStatus) superres_FrameSource_nextFrame(cv::superres::FrameSource *obj, const interop::OutputArrayProxy* frame)
 {
-    return cvTry([&] {
-        obj->nextFrame(OutProxy(*frame));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_frame = targets(*frame);
+        obj->nextFrame(bound_frame);
     });
 }
 
@@ -78,8 +79,9 @@ CVAPI(ExceptionStatus) superres_SuperResolution_setInput(cv::superres::SuperReso
 
 CVAPI(ExceptionStatus) superres_SuperResolution_nextFrame(cv::superres::SuperResolution *obj, const interop::OutputArrayProxy* frame)
 {
-    return cvTry([&] {
-        obj->nextFrame(OutProxy(*frame));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_frame = targets(*frame);
+        obj->nextFrame(bound_frame);
     });
 }
 
@@ -166,8 +168,10 @@ CVAPI(ExceptionStatus) superres_DenseOpticalFlowExt_calc(
     const interop::OutputArrayProxy* flow1,
     const interop::OutputArrayProxy* flow2)
 {
-    return cvTry([&] {
-        obj->calc(InProxy(*frame0), InProxy(*frame1), OutProxy(*flow1), OutProxy(*flow2));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow1 = targets(*flow1);
+        auto bound_flow2 = targets(*flow2);
+        obj->calc(InProxy(targets, *frame0), InProxy(targets, *frame1), bound_flow1, bound_flow2);
     });
 }
 

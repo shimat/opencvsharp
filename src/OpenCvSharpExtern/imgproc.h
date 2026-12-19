@@ -27,8 +27,10 @@ CVAPI(ExceptionStatus) imgproc_getDerivKernels(
     int normalize,
     int ktype)
 {
-    return cvTry([&] {
-        cv::getDerivKernels(OutProxy(*kx), OutProxy(*ky), dx, dy, ksize, normalize != 0, ktype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_kx = targets(*kx);
+        auto bound_ky = targets(*ky);
+        cv::getDerivKernels(bound_kx, bound_ky, dx, dy, ksize, normalize != 0, ktype);
     });
 }
 
@@ -65,8 +67,9 @@ CVAPI(ExceptionStatus) imgproc_medianBlur(
     const interop::OutputArrayProxy* dst,
     int ksize)
 {
-    return cvTry([&] {
-        cv::medianBlur(InProxy(*src), OutProxy(*dst), ksize);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::medianBlur(InProxy(targets, *src), bound_dst, ksize);
     });
 }
 
@@ -79,8 +82,9 @@ CVAPI(ExceptionStatus) imgproc_GaussianBlur(
     int borderType,
     int hint)
 {
-    return cvTry([&] {
-        cv::GaussianBlur(InProxy(*src), OutProxy(*dst), cpp(ksize), sigmaX, sigmaY, borderType, static_cast<cv::AlgorithmHint>(hint));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::GaussianBlur(InProxy(targets, *src), bound_dst, cpp(ksize), sigmaX, sigmaY, borderType, static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -92,8 +96,9 @@ CVAPI(ExceptionStatus) imgproc_bilateralFilter(
     double sigmaSpace,
     int borderType)
 {
-    return cvTry([&] {
-        cv::bilateralFilter(InProxy(*src), OutProxy(*dst), d, sigmaColor, sigmaSpace, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::bilateralFilter(InProxy(targets, *src), bound_dst, d, sigmaColor, sigmaSpace, borderType);
     });
 }
 
@@ -106,8 +111,9 @@ CVAPI(ExceptionStatus) imgproc_boxFilter(
     int normalize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::boxFilter(InProxy(*src), OutProxy(*dst), ddepth, cpp(ksize), cpp(anchor), normalize != 0, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::boxFilter(InProxy(targets, *src), bound_dst, ddepth, cpp(ksize), cpp(anchor), normalize != 0, borderType);
     });
 }
 
@@ -120,8 +126,9 @@ CVAPI(ExceptionStatus) imgproc_sqrBoxFilter(
     int normalize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::sqrBoxFilter(InProxy(*src), OutProxy(*dst), ddepth, cpp(ksize), cpp(anchor), normalize != 0, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::sqrBoxFilter(InProxy(targets, *src), bound_dst, ddepth, cpp(ksize), cpp(anchor), normalize != 0, borderType);
     });
 }
 
@@ -132,8 +139,9 @@ CVAPI(ExceptionStatus) imgproc_blur(
     interop::Point anchor,
     int borderType)
 {
-    return cvTry([&] {
-        cv::blur(InProxy(*src), OutProxy(*dst), cpp(ksize), cpp(anchor), borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::blur(InProxy(targets, *src), bound_dst, cpp(ksize), cpp(anchor), borderType);
     });
 }
 
@@ -142,8 +150,9 @@ CVAPI(ExceptionStatus) imgproc_stackBlur(
     const interop::OutputArrayProxy* dst,
     interop::Size ksize)
 {
-    return cvTry([&] {
-        cv::stackBlur(InProxy(*src), OutProxy(*dst), cpp(ksize));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::stackBlur(InProxy(targets, *src), bound_dst, cpp(ksize));
     });
 }
 
@@ -156,8 +165,9 @@ CVAPI(ExceptionStatus) imgproc_filter2D(
     double delta,
     int borderType)
 {
-    return cvTry([&] {
-        cv::filter2D(InProxy(*src), OutProxy(*dst), ddepth, InProxy(*kernel), cpp(anchor), delta, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::filter2D(InProxy(targets, *src), bound_dst, ddepth, InProxy(targets, *kernel), cpp(anchor), delta, borderType);
     });
 }
 
@@ -173,7 +183,8 @@ CVAPI(ExceptionStatus) imgproc_filter2Dp(
     double scale,
     double shift)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         cv::Filter2DParams params;
         params.anchorX = anchorX;
         params.anchorY = anchorY;
@@ -182,7 +193,7 @@ CVAPI(ExceptionStatus) imgproc_filter2Dp(
         params.ddepth = ddepth;
         params.scale = scale;
         params.shift = shift;
-        cv::filter2D(InProxy(*src), OutProxy(*dst), InProxy(*kernel), params);
+        cv::filter2D(InProxy(targets, *src), bound_dst, InProxy(targets, *kernel), params);
     });
 }
 
@@ -196,8 +207,9 @@ CVAPI(ExceptionStatus) imgproc_sepFilter2D(
     double delta,
     int borderType)
 {
-    return cvTry([&] {
-        cv::sepFilter2D(InProxy(*src), OutProxy(*dst), ddepth, InProxy(*kernelX), InProxy(*kernelY), cpp(anchor), delta, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::sepFilter2D(InProxy(targets, *src), bound_dst, ddepth, InProxy(targets, *kernelX), InProxy(targets, *kernelY), cpp(anchor), delta, borderType);
     });
 }
 
@@ -212,8 +224,9 @@ CVAPI(ExceptionStatus) imgproc_Sobel(
     double delta,
     int borderType)
 {
-    return cvTry([&] {
-        cv::Sobel(InProxy(*src), OutProxy(*dst), ddepth, dx, dy, ksize, scale, delta, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::Sobel(InProxy(targets, *src), bound_dst, ddepth, dx, dy, ksize, scale, delta, borderType);
     });
 }
 
@@ -224,8 +237,10 @@ CVAPI(ExceptionStatus) imgproc_spatialGradient(
     int ksize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::spatialGradient(InProxy(*src), OutProxy(*dx), OutProxy(*dy), ksize, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dx = targets(*dx);
+        auto bound_dy = targets(*dy);
+        cv::spatialGradient(InProxy(targets, *src), bound_dx, bound_dy, ksize, borderType);
     });
 }
 
@@ -239,8 +254,9 @@ CVAPI(ExceptionStatus) imgproc_Scharr(
     double delta,
     int borderType)
 {
-    return cvTry([&] {
-        cv::Scharr(InProxy(*src), OutProxy(*dst), ddepth, dx, dy, scale, delta, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::Scharr(InProxy(targets, *src), bound_dst, ddepth, dx, dy, scale, delta, borderType);
     });
 }
 
@@ -253,8 +269,9 @@ CVAPI(ExceptionStatus) imgproc_Laplacian(
     double delta,
     int borderType)
 {
-    return cvTry([&] {
-        cv::Laplacian(InProxy(*src), OutProxy(*dst), ddepth, ksize, scale, delta, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::Laplacian(InProxy(targets, *src), bound_dst, ddepth, ksize, scale, delta, borderType);
     });
 }
 
@@ -266,8 +283,9 @@ CVAPI(ExceptionStatus) imgproc_Canny1(
     int apertureSize,
     int L2gradient)
 {
-    return cvTry([&] {
-        cv::Canny(InProxy(*src), OutProxy(*edges), threshold1, threshold2, apertureSize, L2gradient != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_edges = targets(*edges);
+        cv::Canny(InProxy(targets, *src), bound_edges, threshold1, threshold2, apertureSize, L2gradient != 0);
     });
 }
 
@@ -279,8 +297,9 @@ CVAPI(ExceptionStatus) imgproc_Canny2(
     double threshold2,
     int L2gradient = false)
 {
-    return cvTry([&] {
-        cv::Canny(InProxy(*dx), InProxy(*dy), OutProxy(*edges), threshold1, threshold2, L2gradient != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_edges = targets(*edges);
+        cv::Canny(InProxy(targets, *dx), InProxy(targets, *dy), bound_edges, threshold1, threshold2, L2gradient != 0);
     });
 }
 
@@ -291,8 +310,9 @@ CVAPI(ExceptionStatus) imgproc_cornerMinEigenVal(
     int ksize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::cornerMinEigenVal(InProxy(*src), OutProxy(*dst), blockSize, ksize, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::cornerMinEigenVal(InProxy(targets, *src), bound_dst, blockSize, ksize, borderType);
     });
 }
 
@@ -304,8 +324,9 @@ CVAPI(ExceptionStatus) imgproc_cornerHarris(
     double k,
     int borderType)
 {
-    return cvTry([&] {
-        cv::cornerHarris(InProxy(*src), OutProxy(*dst), blockSize, ksize, k, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::cornerHarris(InProxy(targets, *src), bound_dst, blockSize, ksize, k, borderType);
     });
 }
 
@@ -316,8 +337,9 @@ CVAPI(ExceptionStatus) imgproc_cornerEigenValsAndVecs(
     int ksize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::cornerEigenValsAndVecs(InProxy(*src), OutProxy(*dst), blockSize, ksize, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::cornerEigenValsAndVecs(InProxy(targets, *src), bound_dst, blockSize, ksize, borderType);
     });
 }
 
@@ -327,8 +349,9 @@ CVAPI(ExceptionStatus) imgproc_preCornerDetect(
     int ksize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::preCornerDetect(InProxy(*src), OutProxy(*dst), ksize, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::preCornerDetect(InProxy(targets, *src), bound_dst, ksize, borderType);
     });
 }
 
@@ -393,9 +416,10 @@ CVAPI(ExceptionStatus) imgproc_goodFeaturesToTrackWithQuality(
     int useHarrisDetector,
     double k)
 {
-    return cvTry([&] {
-        cv::goodFeaturesToTrack(InProxy(*src), *corners, maxCorners, qualityLevel, minDistance,
-            InProxy(*mask), OutProxy(*cornersQuality), blockSize, gradientSize, useHarrisDetector != 0, k);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cornersQuality = targets(*cornersQuality);
+        cv::goodFeaturesToTrack(InProxy(targets, *src), *corners, maxCorners, qualityLevel, minDistance,
+            InProxy(targets, *mask), bound_cornersQuality, blockSize, gradientSize, useHarrisDetector != 0, k);
     });
 }
 #endif // OPENCVSHARP_MINIMAL
@@ -440,8 +464,9 @@ CVAPI(ExceptionStatus) imgproc_HoughLinesPointSet(
     double max_theta,
     double theta_step)
 {
-    return cvTry([&] {
-        cv::HoughLinesPointSet(InProxy(*_point), OutProxy(*_lines), lines_max, threshold, min_rho, max_rho, rho_step, min_theta, max_theta, theta_step);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound__lines = targets(*_lines);
+        cv::HoughLinesPointSet(InProxy(targets, *_point), bound__lines, lines_max, threshold, min_rho, max_rho, rho_step, min_theta, max_theta, theta_step);
     });
 }
 
@@ -470,8 +495,9 @@ CVAPI(ExceptionStatus) imgproc_erode(
     int borderType,
     interop::Scalar borderValue)
 {
-    return cvTry([&] {
-        cv::erode(InProxy(*src), OutProxy(*dst), InProxy(*kernel), cpp(anchor), iterations, borderType, cpp(borderValue));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::erode(InProxy(targets, *src), bound_dst, InProxy(targets, *kernel), cpp(anchor), iterations, borderType, cpp(borderValue));
     });
 }
 
@@ -484,8 +510,9 @@ CVAPI(ExceptionStatus) imgproc_dilate(
     int borderType,
     interop::Scalar borderValue)
 {
-    return cvTry([&] {
-        cv::dilate(InProxy(*src), OutProxy(*dst), InProxy(*kernel), cpp(anchor), iterations, borderType, cpp(borderValue));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::dilate(InProxy(targets, *src), bound_dst, InProxy(targets, *kernel), cpp(anchor), iterations, borderType, cpp(borderValue));
     });
 }
 
@@ -499,8 +526,9 @@ CVAPI(ExceptionStatus) imgproc_morphologyEx(
     int borderType,
     interop::Scalar borderValue)
 {
-    return cvTry([&] {
-        cv::morphologyEx(InProxy(*src), OutProxy(*dst), op, InProxy(*kernel), cpp(anchor), iterations, borderType, cpp(borderValue));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::morphologyEx(InProxy(targets, *src), bound_dst, op, InProxy(targets, *kernel), cpp(anchor), iterations, borderType, cpp(borderValue));
     });
 }
 
@@ -512,8 +540,9 @@ CVAPI(ExceptionStatus) imgproc_resize(
     double fy,
     int interpolation)
 {
-    return cvTry([&] {
-        cv::resize(InProxy(*src), OutProxy(*dst), cpp(dsize), fx, fy, interpolation);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::resize(InProxy(targets, *src), bound_dst, cpp(dsize), fx, fy, interpolation);
     });
 }
 
@@ -527,8 +556,9 @@ CVAPI(ExceptionStatus) imgproc_warpAffine(
     interop::Scalar borderValue,
     int hint)
 {
-    return cvTry([&] {
-        cv::warpAffine(InProxy(*src), OutProxy(*dst), InProxy(*M), cpp(dsize), flags, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::warpAffine(InProxy(targets, *src), bound_dst, InProxy(targets, *M), cpp(dsize), flags, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -542,8 +572,9 @@ CVAPI(ExceptionStatus) imgproc_warpPerspective_MisInputArray(
     interop::Scalar borderValue,
     int hint)
 {
-    return cvTry([&] {
-        cv::warpPerspective(InProxy(*src), OutProxy(*dst), InProxy(*m), cpp(dsize), flags, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::warpPerspective(InProxy(targets, *src), bound_dst, InProxy(targets, *m), cpp(dsize), flags, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -559,9 +590,10 @@ CVAPI(ExceptionStatus) imgproc_warpPerspective_MisArray(
     interop::Scalar borderValue,
     int hint)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         const cv::Mat mmat(mRow, mCol, CV_32FC1, m);
-        cv::warpPerspective(InProxy(*src), OutProxy(*dst), mmat, cpp(dsize), flags, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
+        cv::warpPerspective(InProxy(targets, *src), bound_dst, mmat, cpp(dsize), flags, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -575,8 +607,9 @@ CVAPI(ExceptionStatus) imgproc_remap(
     interop::Scalar borderValue,
     int hint)
 {
-    return cvTry([&] {
-        cv::remap(InProxy(*src), OutProxy(*dst), InProxy(*map1), InProxy(*map2), interpolation, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::remap(InProxy(targets, *src), bound_dst, InProxy(targets, *map1), InProxy(targets, *map2), interpolation, borderMode, cpp(borderValue), static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -588,8 +621,10 @@ CVAPI(ExceptionStatus) imgproc_convertMaps(
     int dstmap1type,
     int nnInterpolation)
 {
-    return cvTry([&] {
-        cv::convertMaps(InProxy(*map1), InProxy(*map2), OutProxy(*dstmap1), OutProxy(*dstmap2), dstmap1type, nnInterpolation != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dstmap1 = targets(*dstmap1);
+        auto bound_dstmap2 = targets(*dstmap2);
+        cv::convertMaps(InProxy(targets, *map1), InProxy(targets, *map2), bound_dstmap1, bound_dstmap2, dstmap1type, nnInterpolation != 0);
     });
 }
 
@@ -600,8 +635,9 @@ CVAPI(ExceptionStatus) imgproc_getRectSubPix(
     const interop::OutputArrayProxy* patch,
     int patchType)
 {
-    return cvTry([&] {
-        cv::getRectSubPix(InProxy(*image), cpp(patchSize), cpp(center), OutProxy(*patch), patchType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_patch = targets(*patch);
+        cv::getRectSubPix(InProxy(targets, *image), cpp(patchSize), cpp(center), bound_patch, patchType);
     });
 }
 
@@ -613,8 +649,9 @@ CVAPI(ExceptionStatus) imgproc_warpPolar(
     double maxRadius,
     int flags)
 {
-    return cvTry([&] {
-        cv::warpPolar(InProxy(*src), OutProxy(*dst), cpp(dsize), cpp(center), maxRadius, flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::warpPolar(InProxy(targets, *src), bound_dst, cpp(dsize), cpp(center), maxRadius, flags);
     });
 }
 
@@ -623,8 +660,9 @@ CVAPI(ExceptionStatus) imgproc_integral1(
     const interop::OutputArrayProxy* sum,
     int sdepth)
 {
-    return cvTry([&] {
-        cv::integral(InProxy(*src), OutProxy(*sum), sdepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sum = targets(*sum);
+        cv::integral(InProxy(targets, *src), bound_sum, sdepth);
     });
 }
 
@@ -634,8 +672,10 @@ CVAPI(ExceptionStatus) imgproc_integral2(
     const interop::OutputArrayProxy* sqsum,
     int sdepth)
 {
-    return cvTry([&] {
-        cv::integral(InProxy(*src), OutProxy(*sum), OutProxy(*sqsum), sdepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sum = targets(*sum);
+        auto bound_sqsum = targets(*sqsum);
+        cv::integral(InProxy(targets, *src), bound_sum, bound_sqsum, sdepth);
     });
 }
 
@@ -647,8 +687,11 @@ CVAPI(ExceptionStatus) imgproc_integral3(
     int sdepth,
     int sqdepth)
 {
-    return cvTry([&] {
-        cv::integral(InProxy(*src), OutProxy(*sum), OutProxy(*sqsum), OutProxy(*tilted), sdepth, sqdepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sum = targets(*sum);
+        auto bound_sqsum = targets(*sqsum);
+        auto bound_tilted = targets(*tilted);
+        cv::integral(InProxy(targets, *src), bound_sum, bound_sqsum, bound_tilted, sdepth, sqdepth);
     });
 }
 
@@ -657,8 +700,9 @@ CVAPI(ExceptionStatus) imgproc_accumulate(
     const interop::InputOutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::accumulate(InProxy(*src), IoProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::accumulate(InProxy(targets, *src), bound_dst, InProxy(targets, *mask));
     });
 }
 
@@ -667,8 +711,9 @@ CVAPI(ExceptionStatus) imgproc_accumulateSquare(
     const interop::InputOutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::accumulateSquare(InProxy(*src), IoProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::accumulateSquare(InProxy(targets, *src), bound_dst, InProxy(targets, *mask));
     });
 }
 
@@ -678,8 +723,9 @@ CVAPI(ExceptionStatus) imgproc_accumulateProduct(
     const interop::InputOutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::accumulateProduct(InProxy(*src1), InProxy(*src2), IoProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::accumulateProduct(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask));
     });
 }
 
@@ -689,8 +735,9 @@ CVAPI(ExceptionStatus) imgproc_accumulateWeighted(
     double alpha,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::accumulateWeighted(InProxy(*src), IoProxy(*dst), alpha, InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::accumulateWeighted(InProxy(targets, *src), bound_dst, alpha, InProxy(targets, *mask));
     });
 }
 
@@ -725,8 +772,9 @@ CVAPI(ExceptionStatus) imgproc_createHanningWindow(
     interop::Size winSize,
     int type)
 {
-    return cvTry([&] {
-        cv::createHanningWindow(OutProxy(*dst), cpp(winSize), type);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::createHanningWindow(bound_dst, cpp(winSize), type);
     });
 }
 
@@ -738,8 +786,9 @@ CVAPI(ExceptionStatus) imgproc_threshold(
     int type,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::threshold(InProxy(*src), OutProxy(*dst), thresh, maxVal, type);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        *returnValue = cv::threshold(InProxy(targets, *src), bound_dst, thresh, maxVal, type);
     });
 }
 
@@ -752,8 +801,9 @@ CVAPI(ExceptionStatus) imgproc_thresholdWithMask(
     int type,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::thresholdWithMask(InProxy(*src), IoProxy(*dst), InProxy(*mask), thresh, maxVal, type);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        *returnValue = cv::thresholdWithMask(InProxy(targets, *src), bound_dst, InProxy(targets, *mask), thresh, maxVal, type);
     });
 }
 
@@ -766,8 +816,9 @@ CVAPI(ExceptionStatus) imgproc_adaptiveThreshold(
     int blockSize,
     double C)
 {
-    return cvTry([&] {
-        cv::adaptiveThreshold(InProxy(*src), OutProxy(*dst), maxValue, adaptiveMethod, thresholdType, blockSize, C);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::adaptiveThreshold(InProxy(targets, *src), bound_dst, maxValue, adaptiveMethod, thresholdType, blockSize, C);
     });
 }
 
@@ -777,8 +828,9 @@ CVAPI(ExceptionStatus) imgproc_pyrDown(
     interop::Size dstSize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::pyrDown(InProxy(*src), OutProxy(*dst), cpp(dstSize), borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::pyrDown(InProxy(targets, *src), bound_dst, cpp(dstSize), borderType);
     });
 }
 CVAPI(ExceptionStatus) imgproc_pyrUp(
@@ -787,8 +839,9 @@ CVAPI(ExceptionStatus) imgproc_pyrUp(
     interop::Size dstSize,
     int borderType)
 {
-    return cvTry([&] {
-        cv::pyrUp(InProxy(*src), OutProxy(*dst), cpp(dstSize), borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::pyrUp(InProxy(targets, *src), bound_dst, cpp(dstSize), borderType);
     });
 }
 
@@ -815,11 +868,12 @@ CVAPI(ExceptionStatus) imgproc_calcHist(
     int uniform,
     int accumulate)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_hist = targets(*hist);
         std::vector<cv::Mat> imagesVec(nimages);
         for (auto i = 0; i < nimages; i++)
             imagesVec[i] = *(images[i]);
-        cv::calcHist(&imagesVec[0], nimages, channels, InProxy(*mask), OutProxy(*hist), dims, histSize, ranges, uniform != 0, accumulate != 0);
+        cv::calcHist(&imagesVec[0], nimages, channels, InProxy(targets, *mask), bound_hist, dims, histSize, ranges, uniform != 0, accumulate != 0);
     });
 }
 
@@ -832,11 +886,12 @@ CVAPI(ExceptionStatus) imgproc_calcBackProject(
     const float** ranges,
     int uniform)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_backProject = targets(*backProject);
         std::vector<cv::Mat> imagesVec(nimages);
         for (auto i = 0; i < nimages; i++)
             imagesVec[i] = *(images[i]);
-        cv::calcBackProject(&imagesVec[0], nimages, channels, InProxy(*hist), OutProxy(*backProject), ranges, uniform != 0);
+        cv::calcBackProject(&imagesVec[0], nimages, channels, InProxy(targets, *hist), bound_backProject, ranges, uniform != 0);
     });
 }
 
@@ -853,8 +908,9 @@ CVAPI(ExceptionStatus) imgproc_compareHist(
 
 CVAPI(ExceptionStatus) imgproc_equalizeHist(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::equalizeHist(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::equalizeHist(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -867,15 +923,17 @@ CVAPI(ExceptionStatus) imgproc_EMD(
     const interop::OutputArrayProxy* flow,
     float* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::EMD(InProxy(*signature1), InProxy(*signature2), distType, InProxy(*cost), lowerBound, OutProxy(*flow));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
+        *returnValue = cv::EMD(InProxy(targets, *signature1), InProxy(targets, *signature2), distType, InProxy(targets, *cost), lowerBound, bound_flow);
     });
 }
 
 CVAPI(ExceptionStatus) imgproc_watershed(const interop::InputArrayProxy* image, const interop::InputOutputArrayProxy* markers)
 {
-    return cvTry([&] {
-        cv::watershed(InProxy(*image), IoProxy(*markers));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_markers = targets(*markers);
+        cv::watershed(InProxy(targets, *image), bound_markers);
     });
 }
 CVAPI(ExceptionStatus) imgproc_pyrMeanShiftFiltering(
@@ -886,8 +944,9 @@ CVAPI(ExceptionStatus) imgproc_pyrMeanShiftFiltering(
     int maxLevel,
     interop::TermCriteria termCrit)
 {
-    return cvTry([&] {
-        cv::pyrMeanShiftFiltering(InProxy(*src), OutProxy(*dst), sp, sr, maxLevel, cpp(termCrit));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::pyrMeanShiftFiltering(InProxy(targets, *src), bound_dst, sp, sr, maxLevel, cpp(termCrit));
     });
 }
 CVAPI(ExceptionStatus) imgproc_grabCut(
@@ -899,8 +958,11 @@ CVAPI(ExceptionStatus) imgproc_grabCut(
     int iterCount,
     int mode)
 {
-    return cvTry([&] {
-        cv::grabCut(InProxy(*img), IoProxy(*mask), cpp(rect), IoProxy(*bgdModel), IoProxy(*fgdModel), iterCount, mode);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        auto bound_bgdModel = targets(*bgdModel);
+        auto bound_fgdModel = targets(*fgdModel);
+        cv::grabCut(InProxy(targets, *img), bound_mask, cpp(rect), bound_bgdModel, bound_fgdModel, iterCount, mode);
     });
 }
 
@@ -912,8 +974,10 @@ CVAPI(ExceptionStatus) imgproc_distanceTransformWithLabels(
     int maskSize,
     int labelType)
 {
-    return cvTry([&] {
-        cv::distanceTransform(InProxy(*src), OutProxy(*dst), OutProxy(*labels), distanceType, maskSize, labelType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        auto bound_labels = targets(*labels);
+        cv::distanceTransform(InProxy(targets, *src), bound_dst, bound_labels, distanceType, maskSize, labelType);
     });
 }
 
@@ -924,8 +988,9 @@ CVAPI(ExceptionStatus) imgproc_distanceTransform(
     int maskSize,
     int dstType)
 {
-    return cvTry([&] {
-        cv::distanceTransform(InProxy(*src), OutProxy(*dst), distanceType, maskSize, dstType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::distanceTransform(InProxy(targets, *src), bound_dst, distanceType, maskSize, dstType);
     });
 }
 
@@ -939,9 +1004,10 @@ CVAPI(ExceptionStatus) imgproc_floodFill1(
     int flags,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
         cv::Rect rect0;
-        *returnValue = cv::floodFill(IoProxy(*image), cpp(seedPoint), cpp(newVal), &rect0, cpp(loDiff), cpp(upDiff), flags);
+        *returnValue = cv::floodFill(bound_image, cpp(seedPoint), cpp(newVal), &rect0, cpp(loDiff), cpp(upDiff), flags);
         *rect = c(rect0);
     });
 }
@@ -956,9 +1022,11 @@ CVAPI(ExceptionStatus) imgproc_floodFill2(
     int flags,
     int* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        auto bound_mask = targets(*mask);
         cv::Rect rect0;
-        *returnValue = cv::floodFill(IoProxy(*image), IoProxy(*mask), cpp(seedPoint), cpp(newVal), &rect0, cpp(loDiff), cpp(upDiff), flags);
+        *returnValue = cv::floodFill(bound_image, bound_mask, cpp(seedPoint), cpp(newVal), &rect0, cpp(loDiff), cpp(upDiff), flags);
         *rect = c(rect0);
     });
 }
@@ -970,8 +1038,9 @@ CVAPI(ExceptionStatus) imgproc_blendLinear(
     const interop::InputArrayProxy* weights2,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::blendLinear(InProxy(*src1), InProxy(*src2), InProxy(*weights1), InProxy(*weights2), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::blendLinear(InProxy(targets, *src1), InProxy(targets, *src2), InProxy(targets, *weights1), InProxy(targets, *weights2), bound_dst);
     });
 }
 
@@ -982,8 +1051,9 @@ CVAPI(ExceptionStatus) imgproc_alphaComposite(
     int op,
     int premultiplied)
 {
-    return cvTry([&] {
-        cv::alphaComposite(InProxy(*overlay), InProxy(*background), OutProxy(*dst), op, premultiplied != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::alphaComposite(InProxy(targets, *overlay), InProxy(targets, *background), bound_dst, op, premultiplied != 0);
     });
 }
 
@@ -994,8 +1064,9 @@ CVAPI(ExceptionStatus) imgproc_cvtColor(
     int dstCn,
     int hint)
 {
-    return cvTry([&] {
-        cv::cvtColor(InProxy(*src), OutProxy(*dst), code, dstCn, static_cast<cv::AlgorithmHint>(hint));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::cvtColor(InProxy(targets, *src), bound_dst, code, dstCn, static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -1006,8 +1077,9 @@ CVAPI(ExceptionStatus) imgproc_cvtColorTwoPlane(
     int code,
     int hint)
 {
-    return cvTry([&] {
-        cv::cvtColorTwoPlane(InProxy(*src1), InProxy(*src2), OutProxy(*dst), code, static_cast<cv::AlgorithmHint>(hint));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::cvtColorTwoPlane(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, code, static_cast<cv::AlgorithmHint>(hint));
     });
 }
 
@@ -1017,8 +1089,9 @@ CVAPI(ExceptionStatus) imgproc_demosaicing(
     int code,
     int dstCn)
 {
-    return cvTry([&] {
-        cv::demosaicing(InProxy(*src), OutProxy(*dst), code, dstCn);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::demosaicing(InProxy(targets, *src), bound_dst, code, dstCn);
     });    
 }
 
@@ -1029,8 +1102,9 @@ CVAPI(ExceptionStatus) imgproc_matchTemplate(
     int method,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::matchTemplate(InProxy(*image), InProxy(*templ), OutProxy(*result), method, InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        cv::matchTemplate(InProxy(targets, *image), InProxy(targets, *templ), bound_result, method, InProxy(targets, *mask));
     });
 }
 
@@ -1042,8 +1116,9 @@ CVAPI(ExceptionStatus) imgproc_connectedComponentsWithAlgorithm(
     int ccltype,
     int* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::connectedComponents(InProxy(*image), OutProxy(*labels), connectivity, ltype, ccltype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels = targets(*labels);
+        *returnValue = cv::connectedComponents(InProxy(targets, *image), bound_labels, connectivity, ltype, ccltype);
     });
 }
 
@@ -1054,8 +1129,9 @@ CVAPI(ExceptionStatus) imgproc_connectedComponents(
     int ltype,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::connectedComponents(InProxy(*image), OutProxy(*labels), connectivity, ltype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels = targets(*labels);
+        *returnValue = cv::connectedComponents(InProxy(targets, *image), bound_labels, connectivity, ltype);
     });
 }
 
@@ -1069,9 +1145,12 @@ CVAPI(ExceptionStatus) imgproc_connectedComponentsWithStatsWithAlgorithm(
     int ccltype,
     int* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels = targets(*labels);
+        auto bound_stats = targets(*stats);
+        auto bound_centroids = targets(*centroids);
         *returnValue = cv::connectedComponentsWithStats(
-                InProxy(*image), OutProxy(*labels), OutProxy(*stats), OutProxy(*centroids), connectivity, ltype, ccltype);
+                InProxy(targets, *image), bound_labels, bound_stats, bound_centroids, connectivity, ltype, ccltype);
     });
 }
 
@@ -1084,9 +1163,12 @@ CVAPI(ExceptionStatus) imgproc_connectedComponentsWithStats(
     int ltype,
     int* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labels = targets(*labels);
+        auto bound_stats = targets(*stats);
+        auto bound_centroids = targets(*centroids);
         *returnValue = cv::connectedComponentsWithStats(
-            InProxy(*image), OutProxy(*labels), OutProxy(*stats), OutProxy(*centroids), connectivity, ltype);
+            InProxy(targets, *image), bound_labels, bound_stats, bound_centroids, connectivity, ltype);
     });
 }
 
@@ -1110,8 +1192,9 @@ CVAPI(ExceptionStatus) imgproc_findContours1_OutputArray(
     int method,
     interop::Point offset)
 {
-    return cvTry([&] {
-        cv::findContours(InProxy(*image), *contours, OutProxy(*hierarchy), mode, method, cpp(offset));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_hierarchy = targets(*hierarchy);
+        cv::findContours(InProxy(targets, *image), *contours, bound_hierarchy, mode, method, cpp(offset));
     });
 }
 CVAPI(ExceptionStatus) imgproc_findContours2_vector(
@@ -1159,8 +1242,9 @@ CVAPI(ExceptionStatus) imgproc_applyColorMap1(
     const interop::OutputArrayProxy* dst,
     int colorMap)
 {
-    return cvTry([&] {
-        cv::applyColorMap(InProxy(*src), OutProxy(*dst), colorMap);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::applyColorMap(InProxy(targets, *src), bound_dst, colorMap);
     });
 }
 
@@ -1169,8 +1253,9 @@ CVAPI(ExceptionStatus) imgproc_applyColorMap2(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* userColor)
 {
-    return cvTry([&] {
-        cv::applyColorMap(InProxy(*src), OutProxy(*dst), InProxy(*userColor));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::applyColorMap(InProxy(targets, *src), bound_dst, InProxy(targets, *userColor));
     });    
 }
 
@@ -1185,8 +1270,9 @@ CVAPI(ExceptionStatus) imgproc_line(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::line(IoProxy(*img), cpp(pt1), cpp(pt2), cpp(color), thickness, lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::line(bound_img, cpp(pt1), cpp(pt2), cpp(color), thickness, lineType, shift);
     });
 }
 
@@ -1200,8 +1286,9 @@ CVAPI(ExceptionStatus) imgproc_arrowedLine(
     int shift,
     double tipLength)
 {
-    return cvTry([&] {
-        cv::arrowedLine(IoProxy(*img), cpp(pt1), cpp(pt2), cpp(color), thickness, line_type, shift, tipLength);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::arrowedLine(bound_img, cpp(pt1), cpp(pt2), cpp(color), thickness, line_type, shift, tipLength);
     });
 }
 
@@ -1214,8 +1301,9 @@ CVAPI(ExceptionStatus) imgproc_rectangle_InputOutputArray_Point(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::rectangle(IoProxy(*img), cpp(pt1), cpp(pt2), cpp(color), thickness, lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::rectangle(bound_img, cpp(pt1), cpp(pt2), cpp(color), thickness, lineType, shift);
     });
 }
 CVAPI(ExceptionStatus) imgproc_rectangle_InputOutputArray_Rect(
@@ -1226,8 +1314,9 @@ CVAPI(ExceptionStatus) imgproc_rectangle_InputOutputArray_Rect(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::rectangle(IoProxy(*img), cpp(rect), cpp(color), thickness, lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::rectangle(bound_img, cpp(rect), cpp(color), thickness, lineType, shift);
     });
 }
 CVAPI(ExceptionStatus) imgproc_rectangle_Mat_Point(
@@ -1265,8 +1354,9 @@ CVAPI(ExceptionStatus) imgproc_circle(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::circle(IoProxy(*img), cpp(center), radius, cpp(color), thickness, lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::circle(bound_img, cpp(center), radius, cpp(color), thickness, lineType, shift);
     });
 }
 
@@ -1282,8 +1372,9 @@ CVAPI(ExceptionStatus) imgproc_ellipse1(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::ellipse(IoProxy(*img), cpp(center), cpp(axes), angle, startAngle, endAngle, cpp(color), thickness, lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::ellipse(bound_img, cpp(center), cpp(axes), angle, startAngle, endAngle, cpp(color), thickness, lineType, shift);
     });
 }
 CVAPI(ExceptionStatus) imgproc_ellipse2(
@@ -1293,8 +1384,9 @@ CVAPI(ExceptionStatus) imgproc_ellipse2(
     int thickness,
     int lineType)
 {
-    return cvTry([&] {
-        cv::ellipse(IoProxy(*img), cpp(box), cpp(color), thickness, lineType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::ellipse(bound_img, cpp(box), cpp(color), thickness, lineType);
     });
 }
 
@@ -1307,8 +1399,9 @@ CVAPI(ExceptionStatus) imgproc_drawMarker(
     int thickness,
     int lineType)
 {
-    return cvTry([&] {
-        cv::drawMarker(IoProxy(*img), cpp(position), cpp(color), markerType, markerSize, thickness, lineType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::drawMarker(bound_img, cpp(position), cpp(color), markerType, markerSize, thickness, lineType);
     });
 }
 
@@ -1331,8 +1424,9 @@ CVAPI(ExceptionStatus) imgproc_fillConvexPoly_InputOutputArray(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::fillConvexPoly(IoProxy(*img), InProxy(*points), cpp(color), lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::fillConvexPoly(bound_img, InProxy(targets, *points), cpp(color), lineType, shift);
     });
 }
 
@@ -1358,8 +1452,9 @@ CVAPI(ExceptionStatus) imgproc_fillPoly_InputOutputArray(
     int shift,
     interop::Point offset)
 {
-    return cvTry([&] {
-        cv::fillPoly(IoProxy(*img), InProxy(*pts), cpp(color), lineType, shift, cpp(offset));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::fillPoly(bound_img, InProxy(targets, *pts), cpp(color), lineType, shift, cpp(offset));
     });
 }
 
@@ -1388,8 +1483,9 @@ CVAPI(ExceptionStatus) imgproc_polylines_InputOutputArray(
     int lineType,
     int shift)
 {
-    return cvTry([&] {
-        cv::polylines(IoProxy(*img), InProxy(*pts), isClosed != 0, cpp(color), thickness, lineType, shift);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::polylines(bound_img, InProxy(targets, *pts), isClosed != 0, cpp(color), thickness, lineType, shift);
     });
 }
 
@@ -1407,7 +1503,8 @@ CVAPI(ExceptionStatus) imgproc_drawContours_vector(
     int maxLevel,
     interop::Point offset)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
         std::vector<std::vector<cv::Point> > contoursVec;
         for (auto i = 0; i < contoursSize1; i++)
         {
@@ -1421,7 +1518,7 @@ CVAPI(ExceptionStatus) imgproc_drawContours_vector(
         }
 
         cv::drawContours(
-            IoProxy(*image), contoursVec, contourIdx, cpp(color), thickness, lineType, hierarchyVec, maxLevel, cpp(offset));
+            bound_image, contoursVec, contourIdx, cpp(color), thickness, lineType, hierarchyVec, maxLevel, cpp(offset));
     });
 }
 CVAPI(ExceptionStatus) imgproc_drawContours_InputArray(
@@ -1436,12 +1533,13 @@ CVAPI(ExceptionStatus) imgproc_drawContours_InputArray(
     int maxLevel,
     interop::Point offset)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
         std::vector<std::vector<cv::Point> > contoursVec(contoursLength);
         for (auto i = 0; i < contoursLength; i++)
             contoursVec[i] = *contours[i];
         cv::drawContours(
-            IoProxy(*image), contoursVec, contourIdx, cpp(color), thickness, lineType, InProxy(*hierarchy), maxLevel, cpp(offset));
+            bound_image, contoursVec, contourIdx, cpp(color), thickness, lineType, InProxy(targets, *hierarchy), maxLevel, cpp(offset));
     });
 }
 
@@ -1513,8 +1611,9 @@ CVAPI(ExceptionStatus) imgproc_putText(
     int lineType,
     int bottomLeftOrigin)
 {
-    return cvTry([&] {
-        cv::putText(IoProxy(*img), text, cpp(org), fontFace, fontScale, cpp(color), thickness, lineType, bottomLeftOrigin != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        cv::putText(bound_img, text, cpp(org), fontFace, fontScale, cpp(color), thickness, lineType, bottomLeftOrigin != 0);
     });
 }
 

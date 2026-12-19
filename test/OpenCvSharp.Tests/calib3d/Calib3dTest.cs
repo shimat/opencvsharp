@@ -830,6 +830,27 @@ public class Calib3DTest(ITestOutputHelper output) : TestBase
     }
 
     [Fact]
+    public void FindHomographyValidatesTheTypedMaskBeforeReturningTheMatrix()
+    {
+        using var points = Mat.FromArray(new Point2f[]
+        {
+            new(0, 0), new(1, 0), new(0, 1), new(1, 1)
+        });
+        using var wrongMask = new Mat<Vec3b>(1, 1, Scalar.All(42));
+        Assert.Throws<OpenCVException>(() =>
+        {
+            using var result = Cv2.FindHomography(points, points, mask: wrongMask);
+        });
+        Assert.Equal(MatType.CV_8UC3, wrongMask.Type());
+        Assert.Equal(new Size(1, 1), wrongMask.Size());
+
+        using var mask = new Mat<byte>();
+        using var homography = Cv2.FindHomography(points, points, mask: mask);
+        Assert.Equal(new Size(3, 3), homography.Size());
+        Assert.Equal(4L, mask.Total());
+    }
+
+    [Fact]
     public void FindHomography()
     {
         var points1 = new Point2f[]

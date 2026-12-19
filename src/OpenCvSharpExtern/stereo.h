@@ -28,10 +28,15 @@ CVAPI(ExceptionStatus) stereo_stereoRectify_InputArray(
     interop::Rect *validPixROI1,
     interop::Rect *validPixROI2)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R1 = targets(*R1);
+        auto bound_R2 = targets(*R2);
+        auto bound_P1 = targets(*P1);
+        auto bound_P2 = targets(*P2);
+        auto bound_Q = targets(*Q);
         cv::Rect _validPixROI1, _validPixROI2;
-        cv::stereoRectify(InProxy(*cameraMatrix1), InProxy(*distCoeffs1), InProxy(*cameraMatrix2), InProxy(*distCoeffs2),
-            cpp(imageSize), InProxy(*R), InProxy(*T), OutProxy(*R1), OutProxy(*R2), OutProxy(*P1), OutProxy(*P2), OutProxy(*Q), flags, alpha, cpp(newImageSize),
+        cv::stereoRectify(InProxy(targets, *cameraMatrix1), InProxy(targets, *distCoeffs1), InProxy(targets, *cameraMatrix2), InProxy(targets, *distCoeffs2),
+            cpp(imageSize), InProxy(targets, *R), InProxy(targets, *T), bound_R1, bound_R2, bound_P1, bound_P2, bound_Q, flags, alpha, cpp(newImageSize),
             &_validPixROI1, &_validPixROI2);
         *validPixROI1 = c(_validPixROI1);
         *validPixROI2 = c(_validPixROI2);
@@ -93,8 +98,10 @@ CVAPI(ExceptionStatus) stereo_stereoRectifyUncalibrated_InputArray(
     double threshold,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::stereoRectifyUncalibrated(InProxy(*points1), InProxy(*points2), InProxy(*F), cpp(imgSize), OutProxy(*H1), OutProxy(*H2), threshold) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_H1 = targets(*H1);
+        auto bound_H2 = targets(*H2);
+        *returnValue = cv::stereoRectifyUncalibrated(InProxy(targets, *points1), InProxy(targets, *points2), InProxy(targets, *F), cpp(imgSize), bound_H1, bound_H2, threshold) ? 1 : 0;
     });
 }
 
@@ -151,7 +158,14 @@ CVAPI(ExceptionStatus) stereo_rectify3Collinear_InputArray(
     int flags,
     float *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R1 = targets(*R1);
+        auto bound_R2 = targets(*R2);
+        auto bound_R3 = targets(*R3);
+        auto bound_P1 = targets(*P1);
+        auto bound_P2 = targets(*P2);
+        auto bound_P3 = targets(*P3);
+        auto bound_Q = targets(*Q);
         std::vector<cv::Mat> imgpt1Vec(imgpt1Size);
         std::vector<cv::Mat> imgpt3Vec(imgpt3Size);
         for (auto i = 0; i < imgpt1Size; i++)
@@ -160,10 +174,10 @@ CVAPI(ExceptionStatus) stereo_rectify3Collinear_InputArray(
             imgpt3Vec[i] = *imgpt3[i];
         cv::Rect _roi1, _roi2;
 
-        const auto ret = cv::rectify3Collinear(InProxy(*cameraMatrix1), InProxy(*distCoeffs1),
-            InProxy(*cameraMatrix2), InProxy(*distCoeffs2), InProxy(*cameraMatrix3), InProxy(*distCoeffs3),
-            imgpt1Vec, imgpt3Vec, cpp(imageSize), InProxy(*R12), InProxy(*T12), InProxy(*R13), InProxy(*T13),
-            OutProxy(*R1), OutProxy(*R2), OutProxy(*R3), OutProxy(*P1), OutProxy(*P2), OutProxy(*P3), OutProxy(*Q), alpha, cpp(newImgSize),
+        const auto ret = cv::rectify3Collinear(InProxy(targets, *cameraMatrix1), InProxy(targets, *distCoeffs1),
+            InProxy(targets, *cameraMatrix2), InProxy(targets, *distCoeffs2), InProxy(targets, *cameraMatrix3), InProxy(targets, *distCoeffs3),
+            imgpt1Vec, imgpt3Vec, cpp(imageSize), InProxy(targets, *R12), InProxy(targets, *T12), InProxy(targets, *R13), InProxy(targets, *T13),
+            bound_R1, bound_R2, bound_R3, bound_P1, bound_P2, bound_P3, bound_Q, alpha, cpp(newImgSize),
             &_roi1, &_roi2, flags);
         *roi1 = c(_roi1);
         *roi2 = c(_roi2);
@@ -180,8 +194,10 @@ CVAPI(ExceptionStatus) stereo_filterSpeckles(
     double maxDiff,
     const interop::InputOutputArrayProxy* buf)
 {
-    return cvTry([&] {
-        cv::filterSpeckles(IoProxy(*img), newVal, maxSpeckleSize, maxDiff, IoProxy(*buf));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+        auto bound_buf = targets(*buf);
+        cv::filterSpeckles(bound_img, newVal, maxSpeckleSize, maxDiff, bound_buf);
     });
 }
 
@@ -208,8 +224,9 @@ CVAPI(ExceptionStatus) stereo_validateDisparity(
     int numberOfDisparities,
     int disp12MaxDisp)
 {
-    return cvTry([&] {
-        cv::validateDisparity(IoProxy(*disparity), InProxy(*cost), minDisparity, numberOfDisparities, disp12MaxDisp);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_disparity = targets(*disparity);
+        cv::validateDisparity(bound_disparity, InProxy(targets, *cost), minDisparity, numberOfDisparities, disp12MaxDisp);
     });
 }
 
@@ -221,8 +238,9 @@ CVAPI(ExceptionStatus) stereo_reprojectImageTo3D(
     int handleMissingValues,
     int ddepth)
 {
-    return cvTry([&] {
-        cv::reprojectImageTo3D(InProxy(*disparity), OutProxy(*_3dImage), InProxy(*Q), handleMissingValues != 0, ddepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound__3dImage = targets(*_3dImage);
+        cv::reprojectImageTo3D(InProxy(targets, *disparity), bound__3dImage, InProxy(targets, *Q), handleMissingValues != 0, ddepth);
     });
 }
 

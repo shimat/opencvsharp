@@ -56,8 +56,9 @@ CVAPI(ExceptionStatus) objdetect_QRCodeDetector_decode(
     const interop::OutputArrayProxy* straight_qrcode,
     std::string *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->decode(InProxy(*img), *points, OutProxy(*straight_qrcode));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_straight_qrcode = targets(*straight_qrcode);
+        *returnValue = obj->decode(InProxy(targets, *img), *points, bound_straight_qrcode);
     });
 }
 
@@ -68,8 +69,9 @@ CVAPI(ExceptionStatus) objdetect_QRCodeDetector_detectAndDecode(
     const interop::OutputArrayProxy* straight_qrcode,
     std::string *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->detectAndDecode(InProxy(*img), *points, OutProxy(*straight_qrcode));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_straight_qrcode = targets(*straight_qrcode);
+        *returnValue = obj->detectAndDecode(InProxy(targets, *img), *points, bound_straight_qrcode);
     });
 }
 

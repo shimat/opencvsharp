@@ -8,6 +8,7 @@
 
 #include <opencv2/opencv.hpp>
 #include <string_view>
+#include "mat_outputs.hpp"
 
 
 #ifdef _WIN32
@@ -184,7 +185,14 @@ ExceptionStatus cvTry(TFunc&& body)
 {
     try
     {
-        body();
+        if constexpr (std::is_invocable_v<TFunc&>)
+            body();
+        else
+        {
+            MatOutputs targets;
+            body(targets);
+            targets.commit();
+        }
         return ExceptionStatus::NotOccurred;
     }
     catch (const cv::Exception& e)

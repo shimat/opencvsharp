@@ -94,15 +94,17 @@ CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_apply(
     const interop::OutputArrayProxy* fgmask,
     double learningRate)
 {
-    return cvTry([&] {
-        obj->apply(InProxy(*image), OutProxy(*fgmask), learningRate);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_fgmask = targets(*fgmask);
+        obj->apply(InProxy(targets, *image), bound_fgmask, learningRate);
     });
 }
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_getBackgroundImage(cv::bgsegm::BackgroundSubtractorMOG *obj, const interop::OutputArrayProxy* backgroundImage)
 {
-    return cvTry([&] {
-        obj->getBackgroundImage(OutProxy(*backgroundImage));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_backgroundImage = targets(*backgroundImage);
+        obj->getBackgroundImage(bound_backgroundImage);
     });
 }
 
@@ -270,15 +272,17 @@ CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_apply(
     const interop::OutputArrayProxy* fgmask,
     double learningRate)
 {
-    return cvTry([&] {
-        obj->apply(InProxy(*image), OutProxy(*fgmask), learningRate);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_fgmask = targets(*fgmask);
+        obj->apply(InProxy(targets, *image), bound_fgmask, learningRate);
     });
 }
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_getBackgroundImage(cv::bgsegm::BackgroundSubtractorGMG *obj, const interop::OutputArrayProxy* backgroundImage)
 {
-    return cvTry([&] {
-        obj->getBackgroundImage(OutProxy(*backgroundImage));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_backgroundImage = targets(*backgroundImage);
+        obj->getBackgroundImage(bound_backgroundImage);
     });
 }
 
@@ -429,24 +433,27 @@ CVAPI(ExceptionStatus) bgsegm_Ptr_BackgroundSubtractorLSBP_delete(cv::Ptr<cv::bg
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorLSBPDesc_calcLocalSVDValues(
     const interop::OutputArrayProxy* localSVDValues, cv::Mat* frame)
 {
-    return cvTry([&] {
-        cv::bgsegm::BackgroundSubtractorLSBPDesc::calcLocalSVDValues(OutProxy(*localSVDValues), *frame);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_localSVDValues = targets(*localSVDValues);
+        cv::bgsegm::BackgroundSubtractorLSBPDesc::calcLocalSVDValues(bound_localSVDValues, *frame);
     });
 }
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorLSBPDesc_computeFromLocalSVDValues(
     const interop::OutputArrayProxy* desc, cv::Mat* localSVDValues, cv::Point2i* lsbpSamplePoints)
 {
-    return cvTry([&] {
-        cv::bgsegm::BackgroundSubtractorLSBPDesc::computeFromLocalSVDValues(OutProxy(*desc), *localSVDValues, lsbpSamplePoints);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_desc = targets(*desc);
+        cv::bgsegm::BackgroundSubtractorLSBPDesc::computeFromLocalSVDValues(bound_desc, *localSVDValues, lsbpSamplePoints);
     });
 }
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorLSBPDesc_compute(
     const interop::OutputArrayProxy* desc, cv::Mat* frame, cv::Point2i* lsbpSamplePoints)
 {
-    return cvTry([&] {
-        cv::bgsegm::BackgroundSubtractorLSBPDesc::compute(OutProxy(*desc), *frame, lsbpSamplePoints);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_desc = targets(*desc);
+        cv::bgsegm::BackgroundSubtractorLSBPDesc::compute(bound_desc, *frame, lsbpSamplePoints);
     });
 }
 
@@ -478,8 +485,10 @@ CVAPI(ExceptionStatus) bgsegm_SyntheticSequenceGenerator_getNextFrame(
     const interop::OutputArrayProxy* frame,
     const interop::OutputArrayProxy* gtMask)
 {
-    return cvTry([&] {
-        obj->getNextFrame(OutProxy(*frame), OutProxy(*gtMask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_frame = targets(*frame);
+        auto bound_gtMask = targets(*gtMask);
+        obj->getNextFrame(bound_frame, bound_gtMask);
     });
 }
 

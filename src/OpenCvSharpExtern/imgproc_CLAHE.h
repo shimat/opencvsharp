@@ -38,8 +38,9 @@ CVAPI(ExceptionStatus) imgproc_CLAHE_apply(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->apply(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->apply(InProxy(targets, *src), bound_dst);
     });
 }
 

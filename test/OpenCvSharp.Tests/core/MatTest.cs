@@ -74,6 +74,55 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void TypedOutputPreservesInPlaceIdentityThroughBaseReference()
+    {
+        using var pixels = new Mat<byte>(3, 5, Scalar.All(11));
+        Mat alias = pixels;
+        var data = pixels.Data;
+
+        Cv2.BitwiseNot(alias, pixels);
+        Assert.Equal(data, pixels.Data);
+        Assert.Equal((byte)244, pixels[1, 2]);
+
+        // Repeat rejects identical input and output headers, even if the output can resize.
+        Assert.Throws<OpenCVException>(() => Cv2.Repeat(pixels, 2, 2, alias));
+        Assert.Equal(new Size(5, 3), pixels.Size());
+
+        Cv2.Resize(alias, alias, new Size(8, 7));
+        Assert.Equal(new Size(8, 7), pixels.Size());
+        Assert.Equal((byte)244, pixels[6, 7]);
+    }
+
+    [Fact]
+    public void TypedOutputPreservesIdentityAcrossMultipleOutputParameters()
+    {
+        using var x = new Mat<float>(2, 2, Scalar.All(3));
+        using var y = new Mat<float>(2, 2, Scalar.All(4));
+        using var magnitude = new Mat<float>();
+        using var angle = new Mat<float>();
+
+        Assert.Throws<OpenCVException>(() => Cv2.CartToPolar(x, y, magnitude, magnitude));
+        Assert.True(magnitude.Empty());
+        Cv2.CartToPolar(x, y, magnitude, angle);
+        Assert.Equal(5f, magnitude[0, 0]);
+        Assert.Equal(x.Size(), angle.Size());
+    }
+
+    [Fact]
+    public void TypedOutputDistinguishesHeadersSharingTheSamePixels()
+    {
+        using var source = new Mat<byte>(3, 5, Scalar.All(7));
+        using var destination = source.SubMat(0, 3, 0, 5);
+        Assert.Equal(source.Data, destination.Data);
+
+        Cv2.Repeat(source, 2, 2, destination);
+
+        Assert.Equal(new Size(5, 3), source.Size());
+        Assert.Equal(new Size(10, 6), destination.Size());
+        Assert.Equal((byte)7, destination[5, 9]);
+    }
+
+    [Fact]
     public void TypedOutputUsesNativeFixedTypeThroughBaseReference()
     {
         using var color = new Mat(2, 3, MatType.CV_8UC3, Scalar.All(7));

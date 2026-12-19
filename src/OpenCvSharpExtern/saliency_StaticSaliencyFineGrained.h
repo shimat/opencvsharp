@@ -36,8 +36,9 @@ CVAPI(ExceptionStatus) saliency_StaticSaliencyFineGrained_computeSaliency(
     const interop::OutputArrayProxy* saliencyMap,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->computeSaliency(InProxy(*image), OutProxy(*saliencyMap)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_saliencyMap = targets(*saliencyMap);
+        *returnValue = obj->computeSaliency(InProxy(targets, *image), bound_saliencyMap) ? 1 : 0;
     });
 }
 
@@ -47,8 +48,9 @@ CVAPI(ExceptionStatus) saliency_StaticSaliencyFineGrained_computeBinaryMap(
     const interop::OutputArrayProxy* binaryMap,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->computeBinaryMap(InProxy(*saliencyMap), OutProxy(*binaryMap)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_binaryMap = targets(*binaryMap);
+        *returnValue = obj->computeBinaryMap(InProxy(targets, *saliencyMap), bound_binaryMap) ? 1 : 0;
     });
 }
 

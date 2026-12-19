@@ -232,8 +232,9 @@ CVAPI(ExceptionStatus) core_Mat_convertTo(
     double alpha,
     double beta)
 {
-    return cvTry([&] {
-        self->convertTo(OutProxy(*m), rtype, alpha, beta);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        self->convertTo(bound_m, rtype, alpha, beta);
     });
 }
 

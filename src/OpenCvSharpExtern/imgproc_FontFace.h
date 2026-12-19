@@ -93,9 +93,10 @@ CVAPI(ExceptionStatus) imgproc_putText_FontFace(
     int wrapEnd,
     interop::Point *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
         const auto p = cv::putText(
-            IoProxy(*img), cv::String(text), cpp(org), cpp(color), *fface, size, weight,
+            bound_img, cv::String(text), cpp(org), cpp(color), *fface, size, weight,
             static_cast<cv::PutTextFlags>(flags), cv::Range(wrapStart, wrapEnd));
         *returnValue = c(p);
     });

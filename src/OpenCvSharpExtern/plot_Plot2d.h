@@ -164,8 +164,9 @@ CVAPI(ExceptionStatus) plot_Plot2d_setPointIdxToPrint(cv::plot::Plot2d* obj, int
 
 CVAPI(ExceptionStatus) plot_Plot2d_render(cv::plot::Plot2d* obj, const interop::OutputArrayProxy* plotResult)
 {
-    return cvTry([&] {
-        obj->render(OutProxy(*plotResult));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_plotResult = targets(*plotResult);
+        obj->render(bound_plotResult);
     });
 }
 

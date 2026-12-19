@@ -18,8 +18,9 @@ CVAPI(ExceptionStatus) phase_unwrapping_PhaseUnwrapping_unwrapPhaseMap(
     const interop::OutputArrayProxy* unwrappedPhaseMap,
     const interop::InputArrayProxy* shadowMask)
 {
-    return cvTry([&] {
-        obj->unwrapPhaseMap(InProxy(*wrappedPhaseMap), OutProxy(*unwrappedPhaseMap), InProxy(*shadowMask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_unwrappedPhaseMap = targets(*unwrappedPhaseMap);
+        obj->unwrapPhaseMap(InProxy(targets, *wrappedPhaseMap), bound_unwrappedPhaseMap, InProxy(targets, *shadowMask));
     });
 }
 

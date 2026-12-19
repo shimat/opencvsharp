@@ -33,7 +33,12 @@ CVAPI(ExceptionStatus) calib_registerCameras(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R = targets(*R);
+        auto bound_T = targets(*T);
+        auto bound_E = targets(*E);
+        auto bound_F = targets(*F);
+        auto bound_perViewErrors = targets(*perViewErrors);
         std::vector<cv::Mat> op1(objectPoints1Size), op2(objectPoints2Size), ip1(imagePoints1Size), ip2(imagePoints2Size);
         for (int i = 0; i < objectPoints1Size; i++) op1[i] = *objectPoints1[i];
         for (int i = 0; i < objectPoints2Size; i++) op2[i] = *objectPoints2[i];
@@ -42,9 +47,9 @@ CVAPI(ExceptionStatus) calib_registerCameras(
 
         *returnValue = cv::registerCameras(
             op1, op2, ip1, ip2,
-            InProxy(*cameraMatrix1), InProxy(*distCoeffs1), static_cast<cv::CameraModel>(cameraModel1),
-            InProxy(*cameraMatrix2), InProxy(*distCoeffs2), static_cast<cv::CameraModel>(cameraModel2),
-            IoProxy(*R), IoProxy(*T), OutProxy(*E), OutProxy(*F), OutProxy(*perViewErrors), flags, cpp(criteria));
+            InProxy(targets, *cameraMatrix1), InProxy(targets, *distCoeffs1), static_cast<cv::CameraModel>(cameraModel1),
+            InProxy(targets, *cameraMatrix2), InProxy(targets, *distCoeffs2), static_cast<cv::CameraModel>(cameraModel2),
+            bound_R, bound_T, bound_E, bound_F, bound_perViewErrors, flags, cpp(criteria));
     });
 }
 

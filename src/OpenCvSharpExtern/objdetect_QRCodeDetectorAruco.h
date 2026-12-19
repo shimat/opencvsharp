@@ -251,8 +251,9 @@ CVAPI(ExceptionStatus) objdetect_QRCodeDetectorAruco_decode(
     const interop::OutputArrayProxy* straightQrCode,
     std::string* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->decode(InProxy(*img), *points, OutProxy(*straightQrCode));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_straightQrCode = targets(*straightQrCode);
+        *returnValue = obj->decode(InProxy(targets, *img), *points, bound_straightQrCode);
     });
 }
 
@@ -263,8 +264,9 @@ CVAPI(ExceptionStatus) objdetect_QRCodeDetectorAruco_detectAndDecode(
     const interop::OutputArrayProxy* straightQrCode,
     std::string* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->detectAndDecode(InProxy(*img), *points, OutProxy(*straightQrCode));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_straightQrCode = targets(*straightQrCode);
+        *returnValue = obj->detectAndDecode(InProxy(targets, *img), *points, bound_straightQrCode);
     });
 }
 

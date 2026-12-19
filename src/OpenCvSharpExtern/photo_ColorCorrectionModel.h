@@ -11,8 +11,9 @@
 CVAPI(ExceptionStatus) photo_ccm_gammaCorrection(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, double gamma)
 {
-    return cvTry([&] {
-        cv::ccm::gammaCorrection(InProxy(*src), OutProxy(*dst), gamma);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ccm::gammaCorrection(InProxy(targets, *src), bound_dst, gamma);
     });
 }
 
@@ -161,8 +162,9 @@ CVAPI(ExceptionStatus) photo_ccm_ColorCorrectionModel_getWeights(cv::ccm::ColorC
 CVAPI(ExceptionStatus) photo_ccm_ColorCorrectionModel_correctImage(
     cv::ccm::ColorCorrectionModel* obj, const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int islinear)
 {
-    return cvTry([&] {
-        obj->correctImage(InProxy(*src), OutProxy(*dst), islinear != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->correctImage(InProxy(targets, *src), bound_dst, islinear != 0);
     });
 }
 

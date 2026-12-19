@@ -182,6 +182,7 @@
     <ClInclude Include="ml_SVMSGD.h" />
     <ClInclude Include="ml_TrainData.h" />
     <ClInclude Include="my_functions.h" />
+    <ClInclude Include="mat_outputs.hpp" />
     <ClInclude Include="my_types.h" />
     <ClInclude Include="objdetect.h" />
     <ClInclude Include="objdetect_FaceDetectorYN.h" />
