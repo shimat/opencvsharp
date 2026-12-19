@@ -10,8 +10,10 @@ namespace OpenCvSharp.Internal;
 /// <summary>
 /// P/Invoke methods for the OpenCV C++ interface.
 /// </summary>
-public static partial class NativeMethods
+public sealed partial class NativeMethods : NativePlatform
 {
+    private NativeMethods() { }
+
     public const string DllExtern = "OpenCvSharpExtern";
 
     // An explicit type initializer gates even direct calls to the generated imports.
@@ -51,6 +53,16 @@ public static partial class NativeMethods
             ExceptionHandler.ThrowPossibleException();
         }
     }
+
+}
+
+/// <summary>
+/// Managed platform queries inherited by NativeMethods. Calling a static member
+/// initializes its declaring type, keeping these checks independent of the native ABI.
+/// </summary>
+public abstract class NativePlatform
+{
+    private protected NativePlatform() { }
 
     /// <summary>
     /// Returns whether the OS is Windows or not
