@@ -108,6 +108,8 @@ Finish using borrowed references, spans and row accessors before changing storag
 
 ### Choose typed pixels or raw row data
 
+`VideoCapture.Read(Mat)` and `Retrieve(Mat, ...)` now use the same output proxy as their `OutputArray` overloads. If the frame format is unknown, use a plain `Mat` and inspect its type before choosing a pixel view. A frame returned by `RetrieveMat()` owns its header. Releasing it does not close the capture.
+
 `Mat.AsRows<T>()` is obsolete. Rename it to `Mat.AsRawRows<T>()` to keep the existing byte interpretation, including access to individual channels. For typed 2D pixels, borrow a view and call its non-generic `AsRows()` once before the loop.
 
 ```csharp
