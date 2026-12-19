@@ -809,13 +809,14 @@ public class ImgProcTest : TestBase
     [Fact]
     public void Integral()
     {
-        using var ones = Mat.OnesMat(3, 3, MatType.CV_8UC1);
+        using var ones = Mat.OnesMat(16, 16, MatType.CV_8UC1);
         using var sum = new Mat();
 
         Cv2.Integral(ones, sum);
 
-        Assert.Equal(9, sum.At<byte>(3, 3));
-        Assert.Equal(9, (int)Cv2.Sum(ones));
+        Assert.Equal(MatType.CV_32SC1, sum.Type());
+        Assert.Equal(256, sum.At<int>(16, 16));
+        Assert.Equal(256, (int)Cv2.Sum(ones));
     }
 
     [Theory]

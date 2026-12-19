@@ -9,14 +9,12 @@ using Microsoft.CodeAnalysis.Text;
 namespace OpenCvSharp.Analyzers;
 
 /// <summary>
-/// Detects the misuse pattern <c>mat.Row(i).At&lt;T&gt;(col)</c> where the column index is
-/// silently interpreted as a row index, causing out-of-bounds memory access.
+/// Detects the misuse pattern <c>mat.Row(i).At&lt;T&gt;(col)</c>.
 /// </summary>
 /// <remarks>
 /// <para>
-/// <c>Mat.Row(i)</c> returns a 1×N submatrix. <c>At&lt;T&gt;(int i0)</c> on a 2D matrix
-/// treats <c>i0</c> as the row index (dimension 0), not a column index. The resulting
-/// address is <c>data + step * col</c> — jumping entire rows past the end of the submatrix.
+/// A row with multiple columns requires two coordinates. Older runtimes could
+/// interpret the column as a row index and access memory outside the matrix.
 /// </para>
 /// <para>
 /// Use <c>mat.At&lt;T&gt;(row, col)</c> or <c>mat.AsView&lt;T&gt;()</c> instead.
@@ -31,14 +29,13 @@ public sealed class RowAtAnalyzer : DiagnosticAnalyzer
     private static readonly DiagnosticDescriptor Rule = new(
         id: DiagnosticId,
         title: "At<T>(int) called on a Mat row submatrix",
-        messageFormat: "At<T>(int) on the 1-row Mat returned by Row() treats the argument as a row index, " +
-                       "not a column index, silently producing wrong results or out-of-bounds access. " +
-                       "Use mat.At<T>(row, col) or a typed view from mat.AsView<T>() instead.",
+        messageFormat: "At<T>(int) cannot select a column on a multi-column row. " +
+                       "Use mat.At<T>(row, col) or row.At<T>(0, col).",
         category: "Correctness",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
-        description: "Mat.Row(i) returns a 2D 1×N submatrix. At<T>(int i0) interprets i0 as a row " +
-                     "index (dimension 0), not a column index. Access the parent matrix directly: " +
+        description: "Mat.Row(i) returns a 2D 1×N submatrix. A single coordinate is valid only for " +
+                     "a 1D matrix or a column vector. Access the parent matrix directly with " +
                      "mat.At<T>(row, col), or obtain a typed view with mat.AsView<T>() and call view.AsRows() before the loop.",
         helpLinkUri: "https://github.com/shimat/opencvsharp/issues/1775");
 

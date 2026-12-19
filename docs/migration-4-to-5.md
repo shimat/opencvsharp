@@ -57,6 +57,28 @@ This is transparent at the overwhelming majority of call sites — `Cv2.Foo(mat,
   output.GetArray(out byte[] outputArr);
   ```
 
+### Use coordinates or a linear pixel index explicitly
+
+`At<T>(i)` accepts a 1D matrix or an N-by-1 column vector. For a 2D matrix with several columns, replace a single row index with `At<T>(row, 0)`. Use `At<T>(0, col)` on a row vector. Earlier versions could walk past a row in Release builds.
+
+```csharp
+using var image = new Mat(2, 4, MatType.CV_8UC1, Scalar.All(0));
+using var roi = image.ColRange(1, 3);
+roi.AtLinear<byte>(2) = 42; // Second row, first pixel of the ROI
+Console.WriteLine(image.At<byte>(1, 1)); // 42
+```
+
+`AtLinear<T>(index)` counts whole pixels from zero in row-major order and skips padding. `At<T>` and `AtLinear<T>` now check coordinates and require the complete pixel type in both Debug and Release. Keep the matrix alive and its storage stable for the lifetime of each reference.
+
+`AsRawRows<T>()` supports only 2D matrices. For a 3D `CV_8UC3` matrix, replace `At<byte>(0, 0, 0)` with a reference to the whole pixel and access its first channel through `Item0`.
+
+```csharp
+using var volume = new Mat(new MatShape(2, 3, 4), MatType.CV_8UC3, Scalar.All(0));
+ref Vec3b pixel = ref volume.At<Vec3b>(0, 0, 0);
+pixel.Item0 = 42;
+Console.WriteLine(volume.At<Vec3b>(0, 0, 0).Item0); // 42
+```
+
 ### Choose typed pixels or raw row data
 
 `Mat.AsRows<T>()` is obsolete. Rename it to `Mat.AsRawRows<T>()` to keep the existing byte interpretation, including access to individual channels. For typed 2D pixels, borrow a view and call its non-generic `AsRows()` once before the loop.

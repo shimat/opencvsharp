@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include "include_opencv.h"
 
 // ReSharper disable IdentifierTypo
@@ -716,6 +717,27 @@ CVAPI(ExceptionStatus) core_Mat_ptr1d(
         *returnValue = self->ptr(i0);
     });
 }
+
+// Return null on failure so the managed path can report the precise error.
+// SuppressGCTransition requires this to remain a short, non-blocking leaf function.
+CVAPI(uchar*) core_Mat_tryAt2d(
+    cv::Mat *self, int row, int col, int expectedType, int elementSize) noexcept
+{
+    if (!self || self->dims != 2 || !self->data || self->type() != expectedType ||
+        self->elemSize() != static_cast<size_t>(elementSize) ||
+        static_cast<unsigned>(row) >= static_cast<unsigned>(self->rows) ||
+        static_cast<unsigned>(col) >= static_cast<unsigned>(self->cols))
+        return nullptr;
+
+    // Match the checked native-sized offset arithmetic in Mat.AtPixel.
+    const size_t stride = self->step[0];
+    const auto x = static_cast<std::uint64_t>(col) * elementSize;
+    if (stride > PTRDIFF_MAX || x > PTRDIFF_MAX ||
+        (row != 0 && stride > (PTRDIFF_MAX - x) / row))
+        return nullptr;
+    return self->data + stride * row + static_cast<size_t>(x);
+}
+
 CVAPI(ExceptionStatus) core_Mat_ptr2d(
     cv::Mat *self,
     int i0,

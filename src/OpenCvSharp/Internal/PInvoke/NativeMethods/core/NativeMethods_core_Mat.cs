@@ -209,6 +209,11 @@ static partial class NativeMethods
         
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_Mat_ptr1d(OpenCvSafeHandle self, int i0, out IntPtr returnValue);
+    // This leaf function only checks header fields and computes an address.
+    // It must never block, allocate, throw or call back into managed code.
+    [SuppressGCTransition]
+    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial nint core_Mat_tryAt2d(OpenCvSafeHandle self, int row, int col, MatType expectedType, int elementSize);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_Mat_ptr2d(OpenCvSafeHandle self, int i0, int i1, out IntPtr returnValue);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
