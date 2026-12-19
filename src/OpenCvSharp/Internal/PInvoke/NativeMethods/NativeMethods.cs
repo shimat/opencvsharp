@@ -10,9 +10,34 @@ namespace OpenCvSharp.Internal;
 /// <summary>
 /// P/Invoke methods for the OpenCV C++ interface.
 /// </summary>
-public static partial class NativeMethods
+public sealed partial class NativeMethods : NativePlatform
 {
+    private NativeMethods() { }
+
     public const string DllExtern = "OpenCvSharpExtern";
+
+    // An explicit type initializer gates even direct calls to the generated imports.
+    // This version is independent of OpenCV, NuGet and optional modules.
+    static NativeMethods()
+    {
+        const int requiredMajor = 1;
+        const int requiredMinor = 0;
+        const string remedy = "Install matching OpenCvSharp managed and native packages and remove stale copies of OpenCvSharpExtern.";
+        int major, minor;
+        try
+        {
+            core_getBindingAbiVersion(out major, out minor);
+        }
+        catch (EntryPointNotFoundException ex)
+        {
+            throw new NotSupportedException(
+                $"OpenCvSharpExtern binding ABI {requiredMajor}.{requiredMinor} required, but the loaded library has no ABI version entry point. {remedy}", ex);
+        }
+
+        if (major != requiredMajor || minor < requiredMinor)
+            throw new NotSupportedException(
+                $"OpenCvSharpExtern binding ABI {requiredMajor}.{requiredMinor} required, found {major}.{minor}. {remedy}");
+    }
 
     private const UnmanagedType StringUnmanagedTypeWindows = UnmanagedType.LPStr;
 
@@ -28,6 +53,16 @@ public static partial class NativeMethods
             ExceptionHandler.ThrowPossibleException();
         }
     }
+
+}
+
+/// <summary>
+/// Managed platform queries inherited by NativeMethods. Calling a static member
+/// initializes its declaring type, keeping these checks independent of the native ABI.
+/// </summary>
+public abstract class NativePlatform
+{
+    private protected NativePlatform() { }
 
     /// <summary>
     /// Returns whether the OS is Windows or not

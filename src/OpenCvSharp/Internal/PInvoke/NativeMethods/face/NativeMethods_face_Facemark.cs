@@ -11,7 +11,7 @@ using OpenCvSharp.Face;
 namespace OpenCvSharp.Internal;
 
 // ReSharper disable InconsistentNaming
-static partial class NativeMethods
+partial class NativeMethods
 {
     #region Utilities
 

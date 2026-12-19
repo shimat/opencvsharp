@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 namespace OpenCvSharp.Internal;
 
 // ReSharper disable InconsistentNaming
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus calib_initCameraMatrix2D_Mat(

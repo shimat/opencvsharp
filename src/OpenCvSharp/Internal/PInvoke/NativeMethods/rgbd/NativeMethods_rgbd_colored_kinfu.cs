@@ -38,7 +38,7 @@ public struct CvColoredKinFuParams
     public float TruncateThreshold;
 }
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus rgbd_colored_kinfu_Params_defaultParams(

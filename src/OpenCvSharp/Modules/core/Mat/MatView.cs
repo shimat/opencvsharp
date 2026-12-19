@@ -21,29 +21,11 @@ public partial class Mat
         return new MatView<T>(this, layout);
     }
 
-    // Older runtimes predate the combined layout query. Keep ordinary Mat access available.
-    private static volatile bool useLegacyLayoutQueries;
-
     internal MatViewLayout GetViewLayout()
     {
         ThrowIfDisposed();
-        if (!useLegacyLayoutQueries)
-        {
-            try
-            {
-                NativeMethods.HandleException(NativeMethods.core_Mat_viewLayout(Handle, out var layout));
-                return layout;
-            }
-            catch (EntryPointNotFoundException)
-            {
-                useLegacyLayoutQueries = true;
-            }
-        }
-
-        var dims = Dims;
-        return dims == 2
-            ? new MatViewLayout(Data, checked((nuint)Step()), Rows, Cols, Type(), ElemSize(), dims)
-            : new MatViewLayout(0, 0, 0, 0, default, 0, dims);
+        NativeMethods.HandleException(NativeMethods.core_Mat_viewLayout(Handle, out var layout));
+        return layout;
     }
 }
 

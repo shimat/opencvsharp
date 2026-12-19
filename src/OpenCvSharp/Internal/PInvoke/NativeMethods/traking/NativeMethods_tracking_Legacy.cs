@@ -11,7 +11,7 @@ using OpenCvSharp.Tracking.Legacy;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // legacy::Tracker (base init/update)
 

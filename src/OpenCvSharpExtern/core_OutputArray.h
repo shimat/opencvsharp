@@ -6,7 +6,7 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
-// Version 2 adds negative kinds for fixed-type Mat outputs to both output proxies.
+// Retained for older managed builds. Binding ABI 1.0 includes proxy version 2.
 CVAPI(int) core_OutputArray_proxyAbiVersion()
 {
     return 2;

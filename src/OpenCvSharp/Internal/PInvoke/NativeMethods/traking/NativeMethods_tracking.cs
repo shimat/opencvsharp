@@ -11,7 +11,7 @@ using OpenCvSharp.Tracking;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // TrackerKCF
 
