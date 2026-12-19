@@ -91,6 +91,8 @@ image.Release(); // Empty and still usable.
 image.Create(240, 320, MatType.CV_32FC1);
 ```
 
+Matrix properties of `KalmanFilter` now return independent headers sharing the current pixels. Pixel writes still update the filter while storage is shared. Calling `Release()`, `Create()` or `Resize()` on the returned matrix cannot replace the filter's header. Assign the property to replace its contents. TrackerKCF and Facemark callbacks also receive an independent header for the input image. Treat its shared pixels as read-only. The TrackerKCF feature output remains writable.
+
 `Reserve`, `Resize`, `PopBack` and `PushBack(Mat)` operate along the first dimension of matrices with at least two dimensions. Use an N x 1 matrix for a growable vector. Native row growth can lose data on a true 1D vector. Specify the inner dimensions before growing, or append a matrix to an empty destination to establish its shape. Negative counts and removals beyond the first dimension are rejected.
 
 ```csharp

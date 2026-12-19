@@ -818,6 +818,22 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void ResizeToZeroRemovesRowsEvenWhenThereAreNoColumns()
+    {
+        using var mat = new Mat(5, 0, MatType.CV_8UC1);
+        using var filled = new Mat(5, 0, MatType.CV_8UC1);
+        Assert.True(mat.Empty());
+        mat.Reserve(0);
+        Assert.Equal(5, mat.Rows);
+        mat.Resize(0);
+        filled.Resize(0, Scalar.All(42));
+        Assert.Equal(0, mat.Rows);
+        Assert.Equal(0, filled.Rows);
+        Assert.Equal(0, mat.Cols);
+        Assert.Equal(0, filled.Cols);
+    }
+
+    [Fact]
     public void ZeroRowOperationsPreserveEmptyHeaders()
     {
         using var empty = new Mat();

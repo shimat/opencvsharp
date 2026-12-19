@@ -53,11 +53,16 @@ public class FacemarkKazemiTest
         using var model = FacemarkKazemi.Create();
         using var image = new Mat(32, 32, MatType.CV_8UC1, Scalar.Black);
         Rect expected = new(4, 5, 20, 18);
-        model.SetFaceDetector(_ => [expected]);
+        model.SetFaceDetector(input =>
+        {
+            input.Create(1, 1, MatType.CV_8UC1);
+            return [expected];
+        });
 
         var result = model.GetFaces(image, out var faces);
 
         Assert.True(result);
+        Assert.Equal(new Size(32, 32), image.Size());
         Assert.Equal([expected], faces);
     }
 }
