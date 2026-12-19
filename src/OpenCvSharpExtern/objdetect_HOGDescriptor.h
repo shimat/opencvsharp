@@ -153,12 +153,14 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_detectMultiScale2(
     });
 }
 
-CVAPI(ExceptionStatus) objdetect_HOGDescriptor_computeGradient(
-    cv::HOGDescriptor *obj, cv::Mat* img, 
-    cv::Mat* grad, cv::Mat* angleOfs, interop::Size paddingTL, interop::Size paddingBR)
+CVAPI(ExceptionStatus) objdetect_HOGDescriptor_computeGradient_Output(
+    cv::HOGDescriptor *obj, cv::Mat* img,
+    const interop::OutputArrayProxy* grad, const interop::OutputArrayProxy* angleOfs, interop::Size paddingTL, interop::Size paddingBR)
 {
-    return cvTry([&] {
-        obj->computeGradient(*img, *grad, *angleOfs, cpp(paddingTL), cpp(paddingBR));    
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_grad = targets(*grad);
+        auto bound_angleOfs = targets(*angleOfs);
+        obj->computeGradient(targets.input(*img), bound_grad.getMatRef(), bound_angleOfs.getMatRef(), cpp(paddingTL), cpp(paddingBR));
     });
 }
 

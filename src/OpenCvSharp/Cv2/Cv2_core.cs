@@ -697,7 +697,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_merge(handles, (uint)mv.Length, dst.CvPtr));
+            NativeMethods.core_merge_Output(handles, (uint)mv.Length, dst.OutputProxy));
 
         foreach (var m in mv)
             GC.KeepAlive(m);
@@ -1180,7 +1180,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_min_MatMat(src1.CvPtr, src2.CvPtr, dst.CvPtr));
+            NativeMethods.core_min_MatMat_Output(src1.CvPtr, src2.CvPtr, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(src2);
@@ -1201,7 +1201,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_min_MatDouble(src1.CvPtr, src2, dst.CvPtr));
+            NativeMethods.core_min_MatDouble_Output(src1.CvPtr, src2, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(dst);
@@ -1239,7 +1239,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_max_MatMat(src1.CvPtr, src2.CvPtr, dst.CvPtr));
+            NativeMethods.core_max_MatMat_Output(src1.CvPtr, src2.CvPtr, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(src2);
@@ -1260,7 +1260,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_max_MatDouble(src1.CvPtr, src2, dst.CvPtr));
+            NativeMethods.core_max_MatDouble_Output(src1.CvPtr, src2, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(dst);
@@ -1911,7 +1911,7 @@ public static partial class Cv2
 
         var ctypeValue = ctype.GetValueOrDefault(MatType.CV_64F);
         NativeMethods.HandleException(
-            NativeMethods.core_calcCovarMatrix_Mat(samplesPtr, samples.Length, covar.CvPtr, mean.CvPtr, (int) flags, ctypeValue.Value));
+            NativeMethods.core_calcCovarMatrix_Mat_Output(samplesPtr, samples.Length, covar.OutputProxy, mean.OutputProxy, (int) flags, ctypeValue.Value));
 
         foreach (var m in samples)
             GC.KeepAlive(m);

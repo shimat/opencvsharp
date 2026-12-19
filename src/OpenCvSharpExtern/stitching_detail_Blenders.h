@@ -115,16 +115,18 @@ CVAPI(ExceptionStatus) stitching_FeatherBlender_setSharpness(cv::detail::Feather
     });
 }
 
-CVAPI(ExceptionStatus) stitching_FeatherBlender_createWeightMaps(
+CVAPI(ExceptionStatus) stitching_FeatherBlender_createWeightMaps_Outputs(
     cv::detail::FeatherBlender *obj,
     cv::Mat **masks, int masksLength,
     const interop::Point *corners, int cornersLength,
-    cv::Mat **weightMaps, int weightMapsLength,
+    const interop::OutputArrayProxy* weightMaps, int weightMapsLength,
     interop::Rect *returnValue)
 {
-    return cvTry([&] {
-        std::vector<cv::UMat> masksVec;
-        toUMatVec(masks, masksLength, masksVec);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_weightMaps = targets.array(weightMaps, weightMapsLength);
+        std::vector<cv::UMat> masksVec(masksLength);
+        for (int i = 0; i < masksLength; ++i)
+            targets.input(*masks[i]).copyTo(masksVec[i]);
 
         std::vector<cv::Point> cornersVec;
         cornersVec.reserve(cornersLength);
@@ -132,13 +134,13 @@ CVAPI(ExceptionStatus) stitching_FeatherBlender_createWeightMaps(
             cornersVec.push_back(cpp(corners[i]));
 
         std::vector<cv::UMat> weightMapsVec;
-        toUMatVec(weightMaps, weightMapsLength, weightMapsVec);
+        toUMatVec(bound_weightMaps.data(), weightMapsLength, weightMapsVec);
 
         const auto roi = obj->createWeightMaps(masksVec, cornersVec, weightMapsVec);
         *returnValue = c(roi);
 
         for (int i = 0; i < weightMapsLength && i < static_cast<int>(weightMapsVec.size()); i++)
-            weightMapsVec[static_cast<size_t>(i)].copyTo(*weightMaps[i]);
+            weightMapsVec[static_cast<size_t>(i)].copyTo(*bound_weightMaps[i]);
     });
 }
 

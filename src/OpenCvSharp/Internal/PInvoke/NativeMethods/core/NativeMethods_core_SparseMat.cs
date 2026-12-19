@@ -31,14 +31,14 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_copyTo_SparseMat(OpenCvSafeHandle obj, IntPtr m);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_copyTo_Mat(OpenCvSafeHandle obj, IntPtr m);
+    internal static partial ExceptionStatus core_SparseMat_copyTo_Mat_Output(OpenCvSafeHandle obj, in OutputArrayProxy m);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_convertTo_SparseMat(
         OpenCvSafeHandle obj, IntPtr m, MatType rtype, double alpha);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_convertTo_Mat(
-        OpenCvSafeHandle obj, IntPtr m, MatType rtype, double alpha, double beta);
+    internal static partial ExceptionStatus core_SparseMat_convertTo_Mat_Output(
+        OpenCvSafeHandle obj, in OutputArrayProxy m, MatType rtype, double alpha, double beta);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_assignTo(OpenCvSafeHandle obj, IntPtr m, MatType type);

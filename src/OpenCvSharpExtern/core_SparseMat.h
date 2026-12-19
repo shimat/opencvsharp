@@ -59,10 +59,11 @@ CVAPI(ExceptionStatus) core_SparseMat_copyTo_SparseMat(cv::SparseMat *obj, cv::S
         obj->copyTo(*m);
     });
 }
-CVAPI(ExceptionStatus) core_SparseMat_copyTo_Mat(cv::SparseMat *obj, cv::Mat *m)
+CVAPI(ExceptionStatus) core_SparseMat_copyTo_Mat_Output(cv::SparseMat *obj, const interop::OutputArrayProxy* m)
 {
-    return cvTry([&] {
-        obj->copyTo(*m);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        obj->copyTo(bound_m.getMatRef());
     });
 }
 
@@ -72,10 +73,11 @@ CVAPI(ExceptionStatus) core_SparseMat_convertTo_SparseMat(cv::SparseMat *obj, cv
         obj->convertTo(*m, rtype, alpha);
     });
 }
-CVAPI(ExceptionStatus) core_SparseMat_convertTo_Mat(cv::SparseMat *obj, cv::Mat *m, int rtype, double alpha = 1, double beta = 0)
+CVAPI(ExceptionStatus) core_SparseMat_convertTo_Mat_Output(cv::SparseMat *obj, const interop::OutputArrayProxy* m, int rtype, double alpha = 1, double beta = 0)
 {
-    return cvTry([&] {
-        obj->convertTo(*m, rtype, alpha, beta);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        obj->convertTo(bound_m.getMatRef(), rtype, alpha, beta);
     });
 }
 

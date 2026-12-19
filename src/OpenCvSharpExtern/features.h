@@ -25,7 +25,7 @@ CVAPI(ExceptionStatus) features_drawKeypoints(
 }
 
 
-CVAPI(ExceptionStatus) features_drawMatches(
+CVAPI(ExceptionStatus) features_drawMatches_Output(
     cv::Mat *img1,
     cv::KeyPoint *keypoints1,
     int keypoints1Length,
@@ -34,26 +34,27 @@ CVAPI(ExceptionStatus) features_drawMatches(
     int keypoints2Length,
     cv::DMatch *matches1to2,
     int matches1to2Length,
-    cv::Mat *outImg,
+    const interop::OutputArrayProxy* outImg,
     interop::Scalar matchColor,
     interop::Scalar singlePointColor,
     char *matchesMask,
     int matchesMaskLength,
     int flags)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outImg = targets(*outImg);
         const std::vector<cv::KeyPoint> keypoints1Vec(keypoints1, keypoints1 + keypoints1Length);
         const std::vector<cv::KeyPoint> keypoints2Vec(keypoints2, keypoints2 + keypoints2Length);
         const std::vector<cv::DMatch> matches1to2Vec(matches1to2, matches1to2 + matches1to2Length);
         std::vector<char> matchesMaskVec;
         if (matchesMask != nullptr)
             matchesMaskVec = std::vector<char>(matchesMask, matchesMask + matchesMaskLength);
-        cv::drawMatches(*img1, keypoints1Vec, *img2, keypoints2Vec, matches1to2Vec, *outImg,
+        cv::drawMatches(targets.input(*img1), keypoints1Vec, targets.input(*img2), keypoints2Vec, matches1to2Vec, bound_outImg.getMatRef(),
             cpp(matchColor), cpp(singlePointColor), matchesMaskVec, static_cast<cv::DrawMatchesFlags>(flags));
     });
 }
 
-CVAPI(ExceptionStatus) features_drawMatchesKnn(
+CVAPI(ExceptionStatus) features_drawMatchesKnn_Output(
     cv::Mat *img1,
     cv::KeyPoint *keypoints1,
     int keypoints1Length,
@@ -63,7 +64,7 @@ CVAPI(ExceptionStatus) features_drawMatchesKnn(
     cv::DMatch **matches1to2,
     int matches1to2Size1,
     int *matches1to2Size2,
-    cv::Mat *outImg,
+    const interop::OutputArrayProxy* outImg,
     interop::Scalar matchColor,
     interop::Scalar singlePointColor,
     char **matchesMask,
@@ -71,7 +72,8 @@ CVAPI(ExceptionStatus) features_drawMatchesKnn(
     int *matchesMaskSize2,
     int flags)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outImg = targets(*outImg);
         const std::vector<cv::KeyPoint> keypoints1Vec(keypoints1, keypoints1 + keypoints1Length);
         const std::vector<cv::KeyPoint> keypoints2Vec(keypoints2, keypoints2 + keypoints2Length);
         std::vector<std::vector<cv::DMatch> > matches1to2Vec(matches1to2Size1);
@@ -92,8 +94,8 @@ CVAPI(ExceptionStatus) features_drawMatchesKnn(
             }
         }
 
-        cv::drawMatches(*img1, keypoints1Vec, *img2, keypoints2Vec, matches1to2Vec,
-            *outImg, cpp(matchColor), cpp(singlePointColor), matchesMaskVec, static_cast<cv::DrawMatchesFlags>(flags));
+        cv::drawMatches(targets.input(*img1), keypoints1Vec, targets.input(*img2), keypoints2Vec, matches1to2Vec,
+            bound_outImg.getMatRef(), cpp(matchColor), cpp(singlePointColor), matchesMaskVec, static_cast<cv::DrawMatchesFlags>(flags));
     });
 }
 

@@ -4,25 +4,37 @@
 #include "include_opencv.h"
 #include <opencv2/intensity_transform.hpp>
 
-CVAPI(ExceptionStatus) intensity_transform_logTransform(const cv::Mat* input, cv::Mat* output)
+CVAPI(ExceptionStatus) intensity_transform_logTransform_Output(const cv::Mat* input, const interop::OutputArrayProxy* output)
 {
-    return cvTry([&] { cv::intensity_transform::logTransform(*input, *output); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        cv::intensity_transform::logTransform(targets.input(*input), bound_output.getMatRef());
+    });
 }
 
-CVAPI(ExceptionStatus) intensity_transform_gammaCorrection(const cv::Mat* input, cv::Mat* output, float gamma)
+CVAPI(ExceptionStatus) intensity_transform_gammaCorrection_Output(const cv::Mat* input, const interop::OutputArrayProxy* output, float gamma)
 {
-    return cvTry([&] { cv::intensity_transform::gammaCorrection(*input, *output, gamma); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        cv::intensity_transform::gammaCorrection(targets.input(*input), bound_output.getMatRef(), gamma);
+    });
 }
 
-CVAPI(ExceptionStatus) intensity_transform_autoscaling(const cv::Mat* input, cv::Mat* output)
+CVAPI(ExceptionStatus) intensity_transform_autoscaling_Output(const cv::Mat* input, const interop::OutputArrayProxy* output)
 {
-    return cvTry([&] { cv::intensity_transform::autoscaling(*input, *output); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        cv::intensity_transform::autoscaling(targets.input(*input), bound_output.getMatRef());
+    });
 }
 
-CVAPI(ExceptionStatus) intensity_transform_contrastStretching(
-    const cv::Mat* input, cv::Mat* output, int r1, int s1, int r2, int s2)
+CVAPI(ExceptionStatus) intensity_transform_contrastStretching_Output(
+    const cv::Mat* input, const interop::OutputArrayProxy* output, int r1, int s1, int r2, int s2)
 {
-    return cvTry([&] { cv::intensity_transform::contrastStretching(*input, *output, r1, s1, r2, s2); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        cv::intensity_transform::contrastStretching(targets.input(*input), bound_output.getMatRef(), r1, s1, r2, s2);
+    });
 }
 
 CVAPI(ExceptionStatus) intensity_transform_bimef1(

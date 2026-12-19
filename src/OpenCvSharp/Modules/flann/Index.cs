@@ -155,8 +155,8 @@ public class Index : CvObject
         ArgumentNullException.ThrowIfNull(@params);
 
         NativeMethods.HandleException(
-            NativeMethods.flann_Index_knnSearch2(
-                Handle, queries.CvPtr, indices.CvPtr, dists.CvPtr, knn, @params.CvPtr));
+            NativeMethods.flann_Index_knnSearch2_Output(
+                Handle, queries.CvPtr, indices.OutputProxy, dists.OutputProxy, knn, @params.CvPtr));
 
         GC.KeepAlive(queries);
         GC.KeepAlive(indices);
@@ -229,8 +229,8 @@ public class Index : CvObject
         ArgumentNullException.ThrowIfNull(@params);
 
         NativeMethods.HandleException(
-            NativeMethods.flann_Index_radiusSearch2(
-                Handle, queries.CvPtr, indices.CvPtr, dists.CvPtr, radius, maxResults, @params.CvPtr));
+            NativeMethods.flann_Index_radiusSearch2_Output(
+                Handle, queries.CvPtr, indices.OutputProxy, dists.OutputProxy, radius, maxResults, @params.CvPtr));
 
         GC.KeepAlive(queries);
         GC.KeepAlive(indices);

@@ -494,6 +494,15 @@ public:
     operator const cv::_InputArray &() const { return ia_; }
 };
 
+inline std::vector<cv::Mat*> MatOutputs::array(const interop::OutputArrayProxy* items, int count)
+{
+    std::vector<cv::Mat*> result;
+    result.reserve(count);
+    for (int i = 0; i < count; ++i)
+        result.push_back(&(*this)(items[i]).getMatRef());
+    return result;
+}
+
 inline cv::_OutputArray MatOutputs::optional(const interop::OutputArrayProxy* p)
 {
     if (p)

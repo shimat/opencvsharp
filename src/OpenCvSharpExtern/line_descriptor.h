@@ -186,15 +186,16 @@ CVAPI(ExceptionStatus) line_descriptor_BinaryDescriptor_detect2(
     });
 }
 
-CVAPI(ExceptionStatus) line_descriptor_BinaryDescriptor_compute1(
+CVAPI(ExceptionStatus) line_descriptor_BinaryDescriptor_compute1_Output(
     cv::line_descriptor::BinaryDescriptor *obj,
     cv::Mat *image,
     std::vector<cv::line_descriptor::KeyLine> *keyLines,
-    cv::Mat *descriptors,
+    const interop::OutputArrayProxy* descriptors,
     const int returnFloatDescriptor)
 {
-    return cvTry([&] {
-        obj->compute(*image, *keyLines, *descriptors, returnFloatDescriptor != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        obj->compute(targets.input(*image), *keyLines, bound_descriptors.getMatRef(), returnFloatDescriptor != 0);
     });
 }
 
@@ -401,7 +402,7 @@ CVAPI(ExceptionStatus) line_descriptor_BinaryDescriptorMatcher_clear(
 
 #pragma region Drawing
 
-CVAPI(ExceptionStatus) line_descriptor_drawLineMatches(
+CVAPI(ExceptionStatus) line_descriptor_drawLineMatches_Output(
     cv::Mat *image1,
     cv::line_descriptor::KeyLine *keyLines1,
     const int keyLines1Length,
@@ -410,14 +411,15 @@ CVAPI(ExceptionStatus) line_descriptor_drawLineMatches(
     const int keyLines2Length,
     cv::DMatch *matches,
     const int matchesLength,
-    cv::Mat *output,
+    const interop::OutputArrayProxy* output,
     const interop::Scalar matchColor,
     const interop::Scalar singleLineColor,
     char *matchesMask,
     const int matchesMaskLength,
     const int flags)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
         std::vector<cv::line_descriptor::KeyLine> keyLineVector1;
         std::vector<cv::line_descriptor::KeyLine> keyLineVector2;
         std::vector<cv::DMatch> matchVector;
@@ -431,24 +433,25 @@ CVAPI(ExceptionStatus) line_descriptor_drawLineMatches(
         if (matchesMaskLength > 0)
             maskVector.assign(matchesMask, matchesMask + matchesMaskLength);
         cv::line_descriptor::drawLineMatches(
-            *image1, keyLineVector1, *image2, keyLineVector2, matchVector, *output,
+            targets.input(*image1), keyLineVector1, targets.input(*image2), keyLineVector2, matchVector, bound_output.getMatRef(),
             cpp(matchColor), cpp(singleLineColor), maskVector, flags);
     });
 }
 
-CVAPI(ExceptionStatus) line_descriptor_drawKeylines(
+CVAPI(ExceptionStatus) line_descriptor_drawKeylines_Output(
     cv::Mat *image,
     cv::line_descriptor::KeyLine *keyLines,
     const int keyLinesLength,
-    cv::Mat *output,
+    const interop::OutputArrayProxy* output,
     const interop::Scalar color,
     const int flags)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
         std::vector<cv::line_descriptor::KeyLine> keyLineVector;
         if (keyLinesLength > 0)
             keyLineVector.assign(keyLines, keyLines + keyLinesLength);
-        cv::line_descriptor::drawKeylines(*image, keyLineVector, *output, cpp(color), flags);
+        cv::line_descriptor::drawKeylines(targets.input(*image), keyLineVector, bound_output.getMatRef(), cpp(color), flags);
     });
 }
 

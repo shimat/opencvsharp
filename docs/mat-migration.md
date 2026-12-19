@@ -63,7 +63,9 @@ encoder.Encode("hello", code);
 Cv2.BitwiseNot(code, code);
 ```
 
-The native wrapper validates all staged typed outputs before applying any replacement headers. Writes to shared pixels can still be visible after an exception. Supported in-place operations still work. Operations such as `Cv2.Repeat` that require distinct input and output headers still reject the same matrix in both positions.
+The same check applies to direct destinations such as `Cv2.Merge`, `SparseMat.CopyTo` and individual elements of the output collections passed to `Net.Forward` and `Feature2D.Compute`. The check compares OpenCV depth and channel count. Equivalent pixel types such as `Point` and `Vec2i` both accept `CV_32SC2`.
+
+The native wrapper validates all staged typed outputs before applying any replacement headers. Writes to shared pixels and changes to untyped destinations can still be visible after an exception. Supported in-place operations still work. Operations such as `Cv2.Repeat` that require distinct input and output headers still reject the same matrix in both positions.
 
 Use `AsTyped<T>()` for an independent typed header sharing existing pixels. Compatible layouts such as `Point`, `Vec2i` and `Size` all describe a complete `CV_32SC2` pixel. A single `int` describes only one channel. Use `ConvertTo` to change numeric depth and `Clone` to copy pixels.
 

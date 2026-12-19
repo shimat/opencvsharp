@@ -68,9 +68,9 @@ partial class NativeMethods
     public static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_getVocabulary(OpenCvSafeHandle obj, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_compute11(
+    internal static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_compute11_Output(
         OpenCvSafeHandle obj, in InputArrayProxy image, IntPtr keypoints, in OutputArrayProxy imgDescriptor,
-        IntPtr pointIdxsOfClusters, IntPtr descriptors);
+        IntPtr pointIdxsOfClusters, in OutputArrayProxy descriptors);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_compute12(
@@ -78,8 +78,8 @@ partial class NativeMethods
         in OutputArrayProxy imgDescriptor, IntPtr pointIdxsOfClusters);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_compute2(
-        OpenCvSafeHandle obj, IntPtr image, IntPtr keypoints, IntPtr imgDescriptor);
+    internal static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_compute2_Output(
+        OpenCvSafeHandle obj, IntPtr image, IntPtr keypoints, in OutputArrayProxy imgDescriptor);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus xfeatures2d_BOWImgDescriptorExtractor_descriptorSize(OpenCvSafeHandle obj, out int returnValue);

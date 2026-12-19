@@ -13,7 +13,7 @@
 // incompatible changes, or bump minor when adding backward-compatible functionality.
 CVAPI(void) core_getBindingAbiVersion(int32_t* major, int32_t* minor)
 {
-    *major = 1;
+    *major = 2;
     *minor = 0;
 }
 
@@ -390,14 +390,15 @@ CVAPI(ExceptionStatus) core_reduce(
     });
 }
 
-CVAPI(ExceptionStatus) core_merge(cv::Mat** mv, uint32_t count, cv::Mat* dst)
+CVAPI(ExceptionStatus) core_merge_Output(cv::Mat** mv, uint32_t count, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         std::vector<cv::Mat> vec(static_cast<size_t>(count));
         for (uint32_t i = 0; i < count; i++)
-            vec[i] = *mv[i];
+            vec[i] = targets.input(*mv[i]);
 
-        cv::merge(vec, *dst);
+        cv::merge(vec, bound_dst.getMatRef());
     });
 }
 
@@ -645,16 +646,18 @@ CVAPI(ExceptionStatus) core_min1(
         cv::min(a, b, bound_dst);
     });
 }
-CVAPI(ExceptionStatus) core_min_MatMat(cv::Mat* src1, cv::Mat* src2, cv::Mat* dst)
+CVAPI(ExceptionStatus) core_min_MatMat_Output(cv::Mat* src1, cv::Mat* src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::min(*src1, *src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::min(targets.input(*src1), targets.input(*src2), bound_dst.getMatRef());
     });
 }
-CVAPI(ExceptionStatus) core_min_MatDouble(cv::Mat* src1, double src2, cv::Mat* dst)
+CVAPI(ExceptionStatus) core_min_MatDouble_Output(cv::Mat* src1, double src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::min(*src1, src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::min(targets.input(*src1), src2, bound_dst.getMatRef());
     });
 }
 
@@ -674,16 +677,18 @@ CVAPI(ExceptionStatus) core_max1(
         cv::max(a, b, bound_dst);
     });
 }
-CVAPI(ExceptionStatus) core_max_MatMat(cv::Mat *src1, const cv::Mat *src2, cv::Mat *dst)
+CVAPI(ExceptionStatus) core_max_MatMat_Output(cv::Mat *src1, const cv::Mat *src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::max(*src1, *src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::max(targets.input(*src1), targets.input(*src2), bound_dst.getMatRef());
     });
 }
-CVAPI(ExceptionStatus) core_max_MatDouble(cv::Mat *src1, double src2, cv::Mat *dst)
+CVAPI(ExceptionStatus) core_max_MatDouble_Output(cv::Mat *src1, double src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::max(*src1, src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::max(targets.input(*src1), src2, bound_dst.getMatRef());
     });
 }
 
@@ -1146,15 +1151,17 @@ CVAPI(ExceptionStatus) core_eigenNonSymmetric(
     });
 }
 
-CVAPI(ExceptionStatus) core_calcCovarMatrix_Mat(cv::Mat **samples, int nsamples, cv::Mat *covar, 
-                                     cv::Mat *mean, int flags, int ctype)
+CVAPI(ExceptionStatus) core_calcCovarMatrix_Mat_Output(cv::Mat **samples, int nsamples, const interop::OutputArrayProxy* covar,
+                                     const interop::OutputArrayProxy* mean, int flags, int ctype)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_covar = targets(*covar);
+        auto bound_mean = targets(*mean);
         std::vector<cv::Mat> samplesVec(nsamples);
-        for (int i = 0; i < nsamples; i++)    
-            samplesVec[i] = *samples[i];
-    
-        cv::calcCovarMatrix(&samplesVec[0], nsamples, *covar, *mean, flags, ctype);
+        for (int i = 0; i < nsamples; i++)
+            samplesVec[i] = targets.input(*samples[i]);
+
+        cv::calcCovarMatrix(&samplesVec[0], nsamples, bound_covar.getMatRef(), bound_mean.getMatRef(), flags, ctype);
     });
 }
 CVAPI(ExceptionStatus) core_calcCovarMatrix_InputArray(

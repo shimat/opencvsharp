@@ -28,9 +28,9 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus features_Feature2D_compute1(OpenCvSafeHandle obj, in InputArrayProxy image, IntPtr keypoints, in OutputArrayProxy descriptors);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus features_Feature2D_compute2(
+    internal static partial ExceptionStatus features_Feature2D_compute2_Outputs(
         OpenCvSafeHandle detector, IntPtr[] images, int imageLength,
-        IntPtr keypoints, IntPtr[] descriptors, int descriptorsLength);
+        IntPtr keypoints, OutputArrayProxy[] descriptors, int descriptorsLength);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus features_Feature2D_detectAndCompute(

@@ -94,20 +94,21 @@ CVAPI(ExceptionStatus) photo_fastNlMeansDenoisingColoredMulti(
     });
 }
 
-CVAPI(ExceptionStatus) photo_denoise_TVL1(
+CVAPI(ExceptionStatus) photo_denoise_TVL1_Output(
     cv::Mat **observations,
     int observationsSize,
-    cv::Mat *result,
+    const interop::OutputArrayProxy* result,
     double lambda,
     int niters)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
         std::vector<cv::Mat> observationsVec(observationsSize);
         for (int i = 0; i < observationsSize; i++)
         {
-            observationsVec[i] = *observations[i];
+            observationsVec[i] = targets.input(*observations[i]);
         }
-        cv::denoise_TVL1(observationsVec, *result, lambda, niters);
+        cv::denoise_TVL1(observationsVec, bound_result.getMatRef(), lambda, niters);
     });
 }
 

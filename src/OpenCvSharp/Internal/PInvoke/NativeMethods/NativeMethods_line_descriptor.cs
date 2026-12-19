@@ -73,8 +73,8 @@ partial class NativeMethods
         OpenCvSafeHandle obj, IntPtr[] images, int imagesLength, IntPtr keyLines,
         IntPtr[] masks, int masksLength);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus line_descriptor_BinaryDescriptor_compute1(
-        OpenCvSafeHandle obj, IntPtr image, IntPtr keyLines, IntPtr descriptors, int returnFloatDescriptor);
+    internal static partial ExceptionStatus line_descriptor_BinaryDescriptor_compute1_Output(
+        OpenCvSafeHandle obj, IntPtr image, IntPtr keyLines, in OutputArrayProxy descriptors, int returnFloatDescriptor);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus line_descriptor_BinaryDescriptor_compute2(
         OpenCvSafeHandle obj, IntPtr[] images, int imagesLength,
@@ -134,16 +134,16 @@ partial class NativeMethods
     internal static partial ExceptionStatus line_descriptor_BinaryDescriptorMatcher_clear(OpenCvSafeHandle obj);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static unsafe partial ExceptionStatus line_descriptor_drawLineMatches(
+    internal static unsafe partial ExceptionStatus line_descriptor_drawLineMatches_Output(
         IntPtr image1, KeyLine* keyLines1, int keyLines1Length,
         IntPtr image2, KeyLine* keyLines2, int keyLines2Length,
-        DMatch* matches, int matchesLength, IntPtr output,
+        DMatch* matches, int matchesLength, in OutputArrayProxy output,
         Scalar matchColor, Scalar singleLineColor,
         byte* matchesMask, int matchesMaskLength, int flags);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static unsafe partial ExceptionStatus line_descriptor_drawKeylines(
+    internal static unsafe partial ExceptionStatus line_descriptor_drawKeylines_Output(
         IntPtr image, KeyLine* keyLines, int keyLinesLength,
-        IntPtr output, Scalar color, int flags);
+        in OutputArrayProxy output, Scalar color, int flags);
 }
 
 [StructLayout(LayoutKind.Sequential)]

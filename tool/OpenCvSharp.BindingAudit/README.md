@@ -50,7 +50,9 @@ return cvTry([&](MatOutputs& targets) {
 
 Register every output exactly once in consecutive declarations at the start of the lambda. Use `targets.optional(dst)` for a nullable output. Pass the resulting locals to helpers. Convert every input proxy with the same context, including masks. This ensures registration precedes input lookup regardless of argument evaluation order. The scanner also accepts cvTryMat and named InProxy locals.
 
-The report lists the export, header location, parameter and finding. Unsupported wrapper shapes and unrecognized proxy uses fail the check. The scanner checks tokens in the header inventory. It cannot verify argument roles, local data flow, helper implementations, raw Mat pointers, type aliases or arbitrary macro expansions. A clean report still requires compilation and behavioral tests.
+For direct Mat destinations, use the `_Output` suffix and pass `bound_dst.getMatRef()` where OpenCV needs a mutable Mat reference. For collections use `_Outputs` and register `auto bound_items = targets.array(items, itemsLength);`. In these wrappers the scanner also checks that raw Mat inputs use `targets.input(*src)` or `targets.input(*items[i])`.
+
+The report lists the export, header location, parameter and finding. Unsupported wrapper shapes and unrecognized proxy uses fail the check. The scanner checks tokens in the header inventory. It cannot verify argument roles, local data flow, helper implementations, arbitrary raw Mat pointers, type aliases or arbitrary macro expansions. A clean report still requires compilation and behavioral tests.
 
 ## Binding ABI version policy
 
@@ -61,3 +63,5 @@ Keep the C export `void core_getBindingAbiVersion(int32_t* major, int32_t* minor
 - Keep both values for implementation-only fixes.
 
 An older managed library may never check the ABI. Avoid reusing exported names for incompatible signatures. ABI 1.0 includes fixed-type output proxies, the combined view layout query, checked 2D access and reusable Mat release.
+
+ABI 2.0 replaces 32 exports that took direct Mat destinations with renamed exports taking output proxies. Rebuild both sides together. The corresponding low-level imports are internal.

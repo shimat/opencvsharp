@@ -202,10 +202,10 @@ static partial class Cv2
         var matchesMaskLength = matchesMaskArray?.Length ?? 0;
 
         NativeMethods.HandleException(
-            NativeMethods.features_drawMatches(
+            NativeMethods.features_drawMatches_Output(
                 img1.CvPtr, keypoints1Array, keypoints1Array.Length,
                 img2.CvPtr, keypoints2Array, keypoints2Array.Length,
-                matches1To2Array, matches1To2Array.Length, outImg.CvPtr,
+                matches1To2Array, matches1To2Array.Length, outImg.OutputProxy,
                 matchColor0, singlePointColor0, matchesMaskArray, matchesMaskLength, (int) flags));
 
         GC.KeepAlive(img1);
@@ -264,11 +264,11 @@ static partial class Cv2
         if (matchesMask is null)
         {
             NativeMethods.HandleException(
-                NativeMethods.features_drawMatchesKnn(
+                NativeMethods.features_drawMatchesKnn_Output(
                     img1.CvPtr, keypoints1Array, keypoints1Array.Length,
                     img2.CvPtr, keypoints2Array, keypoints2Array.Length,
                     matches1To2Ptr.GetPointer(), matches1To2Size1, matches1To2Size2,
-                    outImg.CvPtr, matchColor0, singlePointColor0,
+                    outImg.OutputProxy, matchColor0, singlePointColor0,
                     null, 0, null, (int) flags));
         }
         else
@@ -278,11 +278,11 @@ static partial class Cv2
             var matchesMaskSize2 = matchesMaskArray.Select(dm => dm.Length).ToArray();
             using var matchesMaskPtr = new ArrayAddress2<byte>(matchesMaskArray);
             NativeMethods.HandleException(
-                NativeMethods.features_drawMatchesKnn(
+                NativeMethods.features_drawMatchesKnn_Output(
                     img1.CvPtr, keypoints1Array, keypoints1Array.Length,
                     img2.CvPtr, keypoints2Array, keypoints2Array.Length,
                     matches1To2Ptr.GetPointer(), matches1To2Size1, matches1To2Size2,
-                    outImg.CvPtr, matchColor0, singlePointColor0,
+                    outImg.OutputProxy, matchColor0, singlePointColor0,
                     matchesMaskPtr.GetPointer(), matchesMaskSize1, matchesMaskSize2, (int) flags));
         }
         GC.KeepAlive(img1);

@@ -43,8 +43,8 @@ partial class NativeMethods
     public static partial ExceptionStatus flann_Index_knnSearch1(
         OpenCvSafeHandle obj, [In] float[] queries, int queriesLength, [Out] int[] indices, [Out] float[] dists, int knn, IntPtr @params);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus flann_Index_knnSearch2(
-        OpenCvSafeHandle obj, IntPtr queries, IntPtr indices, IntPtr dists, int knn, IntPtr @params);
+    internal static partial ExceptionStatus flann_Index_knnSearch2_Output(
+        OpenCvSafeHandle obj, IntPtr queries, in OutputArrayProxy indices, in OutputArrayProxy dists, int knn, IntPtr @params);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus flann_Index_knnSearch3(
         OpenCvSafeHandle obj, IntPtr queries, [Out] int[] indices, [Out] float[] dists, int knn, IntPtr @params);
@@ -53,8 +53,8 @@ partial class NativeMethods
     public static partial ExceptionStatus flann_Index_radiusSearch1(
         OpenCvSafeHandle obj, [In] float[] queries, int queriesLength, [Out] int[] indices, int indicesLength, [Out] float[] dists, int distsLength, double radius, int maxResults, IntPtr @params);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus flann_Index_radiusSearch2(
-        OpenCvSafeHandle obj, IntPtr queries, IntPtr indices, IntPtr dists, double radius, int maxResults, IntPtr @params);
+    internal static partial ExceptionStatus flann_Index_radiusSearch2_Output(
+        OpenCvSafeHandle obj, IntPtr queries, in OutputArrayProxy indices, in OutputArrayProxy dists, double radius, int maxResults, IntPtr @params);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus flann_Index_radiusSearch3(
         OpenCvSafeHandle obj, IntPtr queries, [Out] int[] indices, int indicesLength, [Out] float[] dists, int distsLength, double radius, int maxResults, IntPtr @params);

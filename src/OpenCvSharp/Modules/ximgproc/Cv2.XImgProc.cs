@@ -361,7 +361,7 @@ public static partial class Cv2
             edgeView.ThrowIfDisposed();
 
             NativeMethods.HandleException(
-                NativeMethods.ximgproc_BrightEdges(original.CvPtr, edgeView.CvPtr, contrast, shortRange, longRange));
+                NativeMethods.ximgproc_BrightEdges_Output(original.CvPtr, edgeView.OutputProxy, contrast, shortRange, longRange));
 
             GC.KeepAlive(original);
             GC.KeepAlive(edgeView);

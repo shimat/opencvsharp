@@ -215,7 +215,7 @@ partial class NativeMethods
     internal static partial ExceptionStatus core_reduce(in InputArrayProxy src, in OutputArrayProxy dst, int dim, int rtype, int dtype);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_merge(ReadOnlySpan<IntPtr> mv, uint count, IntPtr dst);
+    internal static partial ExceptionStatus core_merge_Output(ReadOnlySpan<IntPtr> mv, uint count, in OutputArrayProxy dst);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_split(IntPtr src, IntPtr mv);
@@ -287,16 +287,16 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_min1(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_min_MatMat(IntPtr src1, IntPtr src2, IntPtr dst);
+    internal static partial ExceptionStatus core_min_MatMat_Output(IntPtr src1, IntPtr src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_min_MatDouble(IntPtr src1, double src2, IntPtr dst);
+    internal static partial ExceptionStatus core_min_MatDouble_Output(IntPtr src1, double src2, in OutputArrayProxy dst);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_max1(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_max_MatMat(IntPtr src1, IntPtr src2, IntPtr dst);
+    internal static partial ExceptionStatus core_max_MatMat_Output(IntPtr src1, IntPtr src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_max_MatDouble(IntPtr src1, double src2, IntPtr dst);
+    internal static partial ExceptionStatus core_max_MatDouble_Output(IntPtr src1, double src2, in OutputArrayProxy dst);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_sqrt(in InputArrayProxy src, in OutputArrayProxy dst);
@@ -446,8 +446,8 @@ partial class NativeMethods
     internal static partial ExceptionStatus core_eigenNonSymmetric(in InputArrayProxy src, in OutputArrayProxy eigenvalues, in OutputArrayProxy eigenvectors);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_calcCovarMatrix_Mat(ReadOnlySpan<IntPtr> samples,
-        int nsamples, IntPtr covar, IntPtr mean, int flags, int ctype);
+    internal static partial ExceptionStatus core_calcCovarMatrix_Mat_Output(ReadOnlySpan<IntPtr> samples,
+        int nsamples, in OutputArrayProxy covar, in OutputArrayProxy mean, int flags, int ctype);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_calcCovarMatrix_InputArray(in InputArrayProxy samples, in OutputArrayProxy covar,
         in InputOutputArrayProxy mean, int flags, int ctype);

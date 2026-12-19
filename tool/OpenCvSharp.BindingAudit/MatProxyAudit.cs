@@ -5,6 +5,7 @@ static class MatProxyAudit
 {
     private static readonly Regex Proxy = new(@"\b(InputArrayProxy|InputOutputArrayProxy|OutputArrayProxy)\b");
     private static readonly Regex Declaration = new(@"^(?:const\s+)?(?:interop::)?(\w+)\s*\*\s*(\w+)$");
+    private static readonly Regex MatInput = new(@"^(?:const\s+)?cv::Mat\s*\*{1,2}\s*(\w+)$");
     private static readonly Regex Token = new(""" "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*' | \w+ | -> | :: | \S """,
         RegexOptions.IgnorePatternWhitespace);
 
@@ -29,6 +30,11 @@ static class MatProxyAudit
                 else
                     (match.Groups[1].Value == "InputArrayProxy" ? input : output).Add(match.Groups[2].Value);
             }
+            if (definition.Name.EndsWith("_Output", StringComparison.Ordinal) ||
+                definition.Name.EndsWith("_Outputs", StringComparison.Ordinal))
+                foreach (var parameter in definition.Parameters)
+                    if (MatInput.Match(parameter) is { Success: true } mat)
+                        input.Add(mat.Groups[1].Value);
             inputs += input.Count;
             outputs += output.Count;
             Inspect(definition.Region, input, output, issues);
@@ -77,6 +83,14 @@ static class MatProxyAudit
             }
             var local = At();
             i += 3;
+            if (Take(".", "array", "("))
+            {
+                var array = At();
+                if (!Take(array, ",", array + "Length", ")", ";") ||
+                    !output.Contains(array) || bound.ContainsValue(array) || !bound.TryAdd(local, array))
+                    issues.Add((local, "InvalidArrayRegistration"));
+                continue;
+            }
             if (!(Take("(", "*") || Take(".", "optional", "(")) ||
                 At(1) != ")" || At(2) != ";")
             {
@@ -103,6 +117,14 @@ static class MatProxyAudit
                 break;
             }
             if (At() == "#") issues.Add(("-", "ConditionalCompilation"));
+            if (At() == "targets" && input.Contains(At(5)) && Take("targets", ".", "input", "(", "*"))
+            {
+                converted.Add(At());
+                i++;
+                if (!Take(")") && !Take("[", "i", "]", ")"))
+                    issues.Add(("-", "UnsupportedMatInput"));
+                continue;
+            }
             if (At() == "InProxy")
             {
                 var open = At(1) == "(" ? 1 : 2; // Also accept a named InProxy local.
