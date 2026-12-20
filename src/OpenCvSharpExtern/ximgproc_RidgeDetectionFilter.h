@@ -27,8 +27,9 @@ CVAPI(ExceptionStatus) ximgproc_RidgeDetectionFilter_getRidgeFilteredImage(
     const interop::InputArrayProxy* _img,
     const interop::OutputArrayProxy* out)
 {
-    return cvTry([&] {
-        obj->getRidgeFilteredImage(InProxy(*_img), OutProxy(*out));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_out = targets(*out);
+        obj->getRidgeFilteredImage(InProxy(targets, *_img), bound_out);
     });
 }
 

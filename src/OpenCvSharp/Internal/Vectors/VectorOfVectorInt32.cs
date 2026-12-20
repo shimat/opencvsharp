@@ -11,7 +11,7 @@ public class VectorOfVectorInt32 : CvObject, IStdVector<int[]>
     /// </summary>
     public VectorOfVectorInt32()
     {
-        var p = NativeMethods.vector_vector_int_new1();
+        var p = NativeMethods.vector_vector_int_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         

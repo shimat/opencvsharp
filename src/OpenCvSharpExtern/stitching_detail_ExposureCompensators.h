@@ -62,8 +62,9 @@ CVAPI(ExceptionStatus) stitching_ExposureCompensator_apply(
     const interop::InputOutputArrayProxy *image,
     const interop::InputArrayProxy *mask)
 {
-    return cvTry([&] {
-        obj->apply(index, cpp(corner), IoProxy(*image), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->apply(index, cpp(corner), bound_image, InProxy(targets, *mask));
     });
 }
 

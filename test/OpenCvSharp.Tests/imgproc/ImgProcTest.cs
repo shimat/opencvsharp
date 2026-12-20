@@ -568,7 +568,8 @@ public class ImgProcTest : TestBase
         if (height != expected.GetLength(0) || width != expected.GetLength(1))
             throw new ArgumentException("size mismatch");
 
-        var rows = img.AsRows<Vec3b>();
+        using var view = img.AsView<Vec3b>();
+        var rows = view.AsRows();
         for (var y = 0; y < height; y++)
         {
             var row = rows[y];
@@ -808,13 +809,14 @@ public class ImgProcTest : TestBase
     [Fact]
     public void Integral()
     {
-        using var ones = Mat.OnesMat(3, 3, MatType.CV_8UC1);
+        using var ones = Mat.OnesMat(16, 16, MatType.CV_8UC1);
         using var sum = new Mat();
 
         Cv2.Integral(ones, sum);
 
-        Assert.Equal(9, sum.At<byte>(3, 3));
-        Assert.Equal(9, (int)Cv2.Sum(ones));
+        Assert.Equal(MatType.CV_32SC1, sum.Type());
+        Assert.Equal(256, sum.At<int>(16, 16));
+        Assert.Equal(256, (int)Cv2.Sum(ones));
     }
 
     [Theory]
@@ -1477,6 +1479,32 @@ public class ImgProcTest : TestBase
         Assert.True(corners.Length > 0);
         Assert.False(cornersQuality.Empty());
         Assert.Equal(corners.Length, (int)cornersQuality.Total());
+    }
+
+    [Fact]
+    public void GrabCutValidatesAllTypedOutputsBeforeReplacingAnyHeader()
+    {
+        using var color = LoadImage("lenna.png", ImreadModes.Color);
+        using var img = new Mat();
+        Cv2.Resize(color, img, new Size(64, 64));
+        var rect = new Rect(8, 8, 48, 48);
+        using var mask = new Mat<byte>();
+        using var background = new Mat<double>();
+        using var wrongForeground = new Mat<byte>();
+        Mat alias = wrongForeground;
+
+        Assert.Throws<OpenCVException>(() =>
+            Cv2.GrabCut(img, mask, rect, background, alias, 1, GrabCutModes.InitWithRect));
+        Assert.True(mask.Empty());
+        Assert.True(background.Empty());
+        Assert.True(wrongForeground.Empty());
+        Assert.Equal(MatType.CV_8UC1, wrongForeground.Type());
+
+        using var foreground = new Mat<double>();
+        Cv2.GrabCut(img, mask, rect, background, foreground, 1, GrabCutModes.InitWithRect);
+        Assert.Equal(img.Size(), mask.Size());
+        Assert.False(background.Empty());
+        Assert.False(foreground.Empty());
     }
 
     [Fact]

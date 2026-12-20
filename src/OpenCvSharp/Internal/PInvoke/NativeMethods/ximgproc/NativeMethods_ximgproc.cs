@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus ximgproc_niBlackThreshold(
@@ -26,8 +26,8 @@ static partial class NativeMethods
     // brightedges.hpp
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus ximgproc_BrightEdges(
-        IntPtr original, IntPtr edgeview, int contrast, int shortRange, int longRange);
+    internal static partial ExceptionStatus ximgproc_BrightEdges_Output(
+        IntPtr original, in OutputArrayProxy edgeview, int contrast, int shortRange, int longRange);
 
     // color_match.hpp
 

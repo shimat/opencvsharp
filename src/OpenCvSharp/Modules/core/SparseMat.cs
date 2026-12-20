@@ -155,7 +155,7 @@ public class SparseMat : CvObject
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
         NativeMethods.HandleException(
-            NativeMethods.core_SparseMat_copyTo_Mat(Handle, m.CvPtr));
+            NativeMethods.core_SparseMat_copyTo_Mat_Output(Handle, m.OutputProxy));
         GC.KeepAlive(m);
     }
 
@@ -179,7 +179,7 @@ public class SparseMat : CvObject
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
         NativeMethods.HandleException(
-            NativeMethods.core_SparseMat_convertTo_Mat(Handle, m.CvPtr, rtype, alpha, beta));
+            NativeMethods.core_SparseMat_convertTo_Mat_Output(Handle, m.OutputProxy, rtype, alpha, beta));
         GC.KeepAlive(m);
     }
 

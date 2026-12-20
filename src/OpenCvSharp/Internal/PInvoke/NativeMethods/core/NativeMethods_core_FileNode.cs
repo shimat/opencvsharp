@@ -8,10 +8,10 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_FileNode_new1(out IntPtr returnValue);
+    public static partial ExceptionStatus core_FileNode_new(out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_FileNode_delete(IntPtr node);

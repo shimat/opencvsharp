@@ -187,6 +187,9 @@ static partial class Cv2
         GC.KeepAlive(src.Source);
         GC.KeepAlive(mtxR.Source);
         GC.KeepAlive(mtxQ.Source);
+        GC.KeepAlive(qx.Source);
+        GC.KeepAlive(qy.Source);
+        GC.KeepAlive(qz.Source);
         return ret;
     }
 
@@ -225,10 +228,7 @@ static partial class Cv2
         using var qxM = new Mat<double>();
         using var qyM = new Mat<double>();
         using var qzM = new Mat<double>();
-        NativeMethods.HandleException(
-            NativeMethods.geometry_RQDecomp3x3_Mat(
-                srcM.CvPtr, mtxRM.CvPtr, mtxQM.CvPtr, qxM.CvPtr, qyM.CvPtr, qzM.CvPtr,
-                out var ret));
+        var ret = RQDecomp3x3(srcM, mtxRM, mtxQM, qxM, qyM, qzM);
         mtxR = mtxRM.ToRectangularArray();
         mtxQ = mtxQM.ToRectangularArray();
         qx = qxM.ToRectangularArray();
@@ -309,12 +309,8 @@ static partial class Cv2
         using var rotMatrixYM = new Mat<double>();
         using var rotMatrixZM = new Mat<double>();
         using var eulerAnglesM = new Mat<double>();
-        NativeMethods.HandleException(
-            NativeMethods.geometry_decomposeProjectionMatrix_Mat(
-                projMatrixM.CvPtr,
-                cameraMatrixM.CvPtr, rotMatrixM.CvPtr, transVectM.CvPtr,
-                rotMatrixXM.CvPtr, rotMatrixYM.CvPtr, rotMatrixZM.CvPtr,
-                eulerAnglesM.CvPtr));
+        DecomposeProjectionMatrix(projMatrixM, cameraMatrixM, rotMatrixM, transVectM,
+            rotMatrixXM, rotMatrixYM, rotMatrixZM, eulerAnglesM);
 
         cameraMatrix = cameraMatrixM.ToRectangularArray();
         rotMatrix = rotMatrixM.ToRectangularArray();
@@ -452,12 +448,9 @@ static partial class Cv2
         using var dt3dr2M = new Mat<double>();
         using var dt3dt2M = new Mat<double>();
 
-        NativeMethods.HandleException(
-            NativeMethods.geometry_composeRT_Mat(
-                rvec1M.CvPtr, tvec1M.CvPtr, rvec2M.CvPtr, tvec2M.CvPtr,
-                rvec3M.CvPtr, tvec3M.CvPtr,
-                dr3dr1M.CvPtr, dr3dt1M.CvPtr, dr3dr2M.CvPtr, dr3dt2M.CvPtr,
-                dt3dr1M.CvPtr, dt3dt1M.CvPtr, dt3dr2M.CvPtr, dt3dt2M.CvPtr));
+        ComposeRT(rvec1M, tvec1M, rvec2M, tvec2M, rvec3M, tvec3M,
+            dr3dr1M, dr3dt1M, dr3dr2M, dr3dt2M,
+            dt3dr1M, dt3dt1M, dt3dr2M, dt3dt2M);
 
         rvec3 = rvec3M.ToArray();
         tvec3 = tvec3M.ToArray();
@@ -590,10 +583,8 @@ static partial class Cv2
             : Mat.WrapPixelData(distCoeffs.Length, 1, MatType.CV_64FC1, distCoeffs);
         using var imagePointsM = new Mat<Point2f>();
         using var jacobianM = new Mat<double>();
-        NativeMethods.HandleException(
-            NativeMethods.geometry_projectPoints_Mat(
-                objectPointsM.CvPtr, rvecM.CvPtr, tvecM.CvPtr, cameraMatrixM.CvPtr, distCoeffsM.CvPtr,
-                imagePointsM.CvPtr, jacobianM.CvPtr, aspectRatio));
+        ProjectPoints(objectPointsM, rvecM, tvecM, cameraMatrixM, distCoeffsM,
+            imagePointsM, jacobianM, aspectRatio);
 
         imagePoints = imagePointsM.ToArray();
         jacobian = jacobianM.ToRectangularArray();

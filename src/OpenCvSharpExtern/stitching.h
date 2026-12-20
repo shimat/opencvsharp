@@ -175,8 +175,9 @@ CVAPI(ExceptionStatus) stitching_Stitcher_composePanorama1(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = static_cast<int>(obj->composePanorama(OutProxy(*pano)));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
+        *returnValue = static_cast<int>(obj->composePanorama(bound_pano));
     });
 }
 CVAPI(ExceptionStatus) stitching_Stitcher_composePanorama2_InputArray(
@@ -185,8 +186,9 @@ CVAPI(ExceptionStatus) stitching_Stitcher_composePanorama2_InputArray(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = static_cast<int>(obj->composePanorama(InProxy(*images), OutProxy(*pano)));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
+        *returnValue = static_cast<int>(obj->composePanorama(InProxy(targets, *images), bound_pano));
     });
 }
 CVAPI(ExceptionStatus) stitching_Stitcher_composePanorama2_MatArray(
@@ -196,11 +198,12 @@ CVAPI(ExceptionStatus) stitching_Stitcher_composePanorama2_MatArray(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
         std::vector<cv::Mat> imagesVec;
         toVec(images, imagesSize, imagesVec);
 
-        *returnValue = static_cast<int>(obj->composePanorama(imagesVec, OutProxy(*pano)));
+        *returnValue = static_cast<int>(obj->composePanorama(imagesVec, bound_pano));
     });
 }
 
@@ -210,8 +213,9 @@ CVAPI(ExceptionStatus) stitching_Stitcher_stitch1_InputArray(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = static_cast<int>(obj->stitch(InProxy(*images), OutProxy(*pano)));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
+        *returnValue = static_cast<int>(obj->stitch(InProxy(targets, *images), bound_pano));
     });
 }
 
@@ -222,11 +226,12 @@ CVAPI(ExceptionStatus) stitching_Stitcher_stitch1_MatArray(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
         std::vector<cv::Mat> imagesVec;
         toVec(images, imagesSize, imagesVec);
 
-        *returnValue = static_cast<int>(obj->stitch(imagesVec, OutProxy(*pano)));
+        *returnValue = static_cast<int>(obj->stitch(imagesVec, bound_pano));
     });
 }
 
@@ -239,11 +244,12 @@ CVAPI(ExceptionStatus) stitching_Stitcher_stitch2_InputArray(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
         std::vector<std::vector<cv::Rect> > roisVec;
         toRectVec(rois, roisSize1, roisSize2, roisVec);
 
-        *returnValue = static_cast<int>(obj->stitch(InProxy(*images), roisVec, OutProxy(*pano)));
+        *returnValue = static_cast<int>(obj->stitch(InProxy(targets, *images), roisVec, bound_pano));
     });
 }
 
@@ -257,14 +263,15 @@ CVAPI(ExceptionStatus) stitching_Stitcher_stitch2_MatArray(
     const interop::OutputArrayProxy* pano,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pano = targets(*pano);
         std::vector<cv::Mat> imagesVec;
         toVec(images, imagesSize, imagesVec);
 
         std::vector<std::vector<cv::Rect> > roisVec;
         toRectVec(rois, roisSize1, roisSize2, roisVec);
 
-        *returnValue = static_cast<int>(obj->stitch(imagesVec, roisVec, OutProxy(*pano)));
+        *returnValue = static_cast<int>(obj->stitch(imagesVec, roisVec, bound_pano));
     });
 }
 

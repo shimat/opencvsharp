@@ -16,8 +16,9 @@ CVAPI(ExceptionStatus) ximgproc_SparseMatchInterpolator_interpolate(
     const interop::InputArrayProxy* toPoints,
     const interop::OutputArrayProxy* denseFlow)
 {
-    return cvTry([&] {
-        obj->interpolate(InProxy(*fromImage), InProxy(*fromPoints), InProxy(*toImage), InProxy(*toPoints), OutProxy(*denseFlow));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_denseFlow = targets(*denseFlow);
+        obj->interpolate(InProxy(targets, *fromImage), InProxy(targets, *fromPoints), InProxy(targets, *toImage), InProxy(targets, *toPoints), bound_denseFlow);
     });
 }
 

@@ -148,8 +148,8 @@ public readonly record struct MatType(int value) : IEquatable<int>
     // (to accommodate the new CV_16BF/CV_Bool/CV_64U/CV_64S/CV_32U depths), so channels
     // are now shifted by 5 and the maximum channel count dropped from 512 to 128.
     // See opencv/modules/core/include/opencv2/core/hal/interface.h
-    private const int CV_CN_MAX = 128,
-        CV_CN_SHIFT = 5,
+    internal const int CV_CN_MAX = 128;
+    private const int CV_CN_SHIFT = 5,
         CV_DEPTH_MAX = (1 << CV_CN_SHIFT);
 
     /// <summary>

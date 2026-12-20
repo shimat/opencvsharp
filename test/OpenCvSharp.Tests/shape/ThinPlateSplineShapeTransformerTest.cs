@@ -44,8 +44,8 @@ public class ThinPlateSplineShapeTransformerTest : TestBase
         var shape2 = new[] { new Point2f(0, 0), new Point2f(1, 0), new Point2f(1, 1), new Point2f(0, 1) };
         var matches = new[] { new DMatch(0, 0, 0), new DMatch(1, 1, 0), new DMatch(2, 2, 0), new DMatch(3, 3, 0) };
 
-        using var src = Mat.FromArray(shape1).Reshape(2, 1);
-        using var dst = Mat.FromArray(shape2).Reshape(2, 1);
+        using var src = Mat.FromArray(shape1).ReshapeChannels(2, 1);
+        using var dst = Mat.FromArray(shape2).ReshapeChannels(2, 1);
 
         tps.EstimateTransformation(src, dst, matches);
 
@@ -62,8 +62,8 @@ public class ThinPlateSplineShapeTransformerTest : TestBase
         var shape2 = new[] { new Point2f(0, 0), new Point2f(2, 0), new Point2f(2, 2), new Point2f(0, 2) };
         var matches = new[] { new DMatch(0, 0, 0), new DMatch(1, 1, 0), new DMatch(2, 2, 0), new DMatch(3, 3, 0) };
 
-        using var src = Mat.FromArray(shape1).Reshape(2, 1);
-        using var dst = Mat.FromArray(shape2).Reshape(2, 1);
+        using var src = Mat.FromArray(shape1).ReshapeChannels(2, 1);
+        using var dst = Mat.FromArray(shape2).ReshapeChannels(2, 1);
         tps.EstimateTransformation(src, dst, matches);
 
         using var output = new Mat();
@@ -81,8 +81,8 @@ public class ThinPlateSplineShapeTransformerTest : TestBase
         var shape2 = new[] { new Point2f(10, 10), new Point2f(90, 10), new Point2f(90, 90), new Point2f(10, 90) };
         var matches = new[] { new DMatch(0, 0, 0), new DMatch(1, 1, 0), new DMatch(2, 2, 0), new DMatch(3, 3, 0) };
 
-        using var contour1 = Mat.FromArray(shape1).Reshape(2, 1);
-        using var contour2 = Mat.FromArray(shape2).Reshape(2, 1);
+        using var contour1 = Mat.FromArray(shape1).ReshapeChannels(2, 1);
+        using var contour2 = Mat.FromArray(shape2).ReshapeChannels(2, 1);
         tps.EstimateTransformation(contour1, contour2, matches);
 
         using var inputImage = new Mat(100, 100, MatType.CV_8UC1, Scalar.All(128));
@@ -134,8 +134,8 @@ public class ThinPlateSplineShapeTransformerTest : TestBase
         var shape2 = new[] { new Point2f(0, 0), new Point2f(1, 0), new Point2f(1, 1), new Point2f(0, 1) };
         var matches = new[] { new DMatch(0, 0, 0), new DMatch(1, 1, 0), new DMatch(2, 2, 0), new DMatch(3, 3, 0) };
 
-        using var src = Mat.FromArray(shape1).Reshape(2, 1);
-        using var dst = Mat.FromArray(shape2).Reshape(2, 1);
+        using var src = Mat.FromArray(shape1).ReshapeChannels(2, 1);
+        using var dst = Mat.FromArray(shape2).ReshapeChannels(2, 1);
 
         at.EstimateTransformation(src, dst, matches);
 
@@ -152,8 +152,8 @@ public class ThinPlateSplineShapeTransformerTest : TestBase
         var shape2 = new[] { new Point2f(10, 10), new Point2f(90, 10), new Point2f(90, 90), new Point2f(10, 90) };
         var matches = new[] { new DMatch(0, 0, 0), new DMatch(1, 1, 0), new DMatch(2, 2, 0), new DMatch(3, 3, 0) };
 
-        using var contour1 = Mat.FromArray(shape1).Reshape(2, 1);
-        using var contour2 = Mat.FromArray(shape2).Reshape(2, 1);
+        using var contour1 = Mat.FromArray(shape1).ReshapeChannels(2, 1);
+        using var contour2 = Mat.FromArray(shape2).ReshapeChannels(2, 1);
         at.EstimateTransformation(contour1, contour2, matches);
 
         using var inputImage = new Mat(100, 100, MatType.CV_8UC1, Scalar.All(128));

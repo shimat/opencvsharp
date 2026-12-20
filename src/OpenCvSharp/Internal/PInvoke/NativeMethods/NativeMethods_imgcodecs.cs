@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // imread (UTF-8 everywhere; the native side converts to a wide path on Windows so non-ANSI names work)
 
@@ -74,7 +74,7 @@ static partial class NativeMethods
 
     public static ExceptionStatus imgcodecs_imwrite(string fileName, IntPtr img, int[] @params, int paramsLength, out int returnValue)
     {
-        if (IsWasm()) {
+        if (RuntimeInformation.OSArchitecture == Architecture.Wasm) {
             returnValue = default(int);
             return ExceptionStatus.Occurred;
         }
@@ -197,7 +197,7 @@ static partial class NativeMethods
 
     public static ExceptionStatus imgcodecs_haveImageReader(string fileName, out int returnValue)
     {
-        if (IsWasm()) {
+        if (RuntimeInformation.OSArchitecture == Architecture.Wasm) {
             returnValue = default(int);
             return ExceptionStatus.Occurred;
         }

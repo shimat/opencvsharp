@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using System.Diagnostics.CodeAnalysis;
 using System.Diagnostics.Contracts;
 using System.Runtime.CompilerServices;
@@ -13,6 +12,25 @@ namespace OpenCvSharp;
 /// </summary>
 public partial class Mat : CvObject
 {
+    // A base reference must preserve the element type required by Mat<T>.
+    internal virtual MatType? ExpectedType => null;
+
+    internal OutputArrayProxy OutputProxy => new() { Handle = CvPtr, Kind = OutputProxyKind };
+    internal virtual int OutputProxyKind => (int)ArrayProxyKind.Mat;
+
+    internal static void CheckOutputType(MatType expected, MatType actual)
+    {
+        if (expected != actual)
+            throw new OpenCvSharpException($"Output requires {expected}, but the operation produces {actual}.");
+    }
+
+    private void CheckDestination(Mat destination, MatType depth)
+    {
+        destination.ThrowIfDisposed();
+        if (destination.ExpectedType is { } expected)
+            CheckOutputType(expected, depth.Value < 0 ? Type() : MatType.MakeType(depth.Depth, Channels()));
+    }
+
     #region Init & Disposal
 
     /// <summary>
@@ -58,6 +76,16 @@ public partial class Mat : CvObject
             throw new OpenCvSharpException("Native object address is NULL");
         viewOwner = owner;
         InitSafeHandle(ptr, ownsHandle);
+    }
+
+    // A caller may replace or release this header. Share only the pixels with the
+    // native field or const callback input, never the header itself.
+    internal static Mat FromBorrowedHeader(IntPtr source)
+    {
+        if (source == IntPtr.Zero)
+            throw new OpenCvSharpException("Native object address is NULL");
+        NativeMethods.HandleException(NativeMethods.core_Mat_new12(source, out var copy));
+        return new Mat(copy);
     }
 
     /// <summary>
@@ -469,9 +497,16 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Releases the resources
+    /// Releases this header's reference to the pixel data and leaves the matrix empty and reusable.
+    /// Independent headers retain their references. Finish using borrowed pixel references and spans
+    /// before calling this method. Use <c>Dispose()</c> or a using declaration for final cleanup.
     /// </summary>
-    public void Release() => Dispose();
+    public void Release()
+    {
+        ThrowIfDisposed();
+        NativeMethods.HandleException(NativeMethods.core_Mat_release(Handle));
+        HeaderPin.Set(ref headerPin, Handle, null);
+    }
 
     /// <summary>
     /// Wraps a native cv::Mat* pointer in a SafeHandle.
@@ -531,7 +566,8 @@ public partial class Mat : CvObject
     /// <param name="imageBytes"></param>
     /// <param name="mode"></param>
     /// <returns></returns>
-    public static Mat FromImageData(byte[] imageBytes, ImreadModes mode = ImreadModes.Color) 
+    [Obsolete("Use Mat.ImDecode() instead.")]
+    public static Mat FromImageData(byte[] imageBytes, ImreadModes mode = ImreadModes.Color)
         => ImDecode(imageBytes, mode);
 
     /// <summary>
@@ -540,8 +576,9 @@ public partial class Mat : CvObject
     /// <param name="span">The input slice of bytes.</param>
     /// <param name="mode">The same flags as in imread</param>
     /// <returns></returns>
-    public static Mat FromImageData(ReadOnlySpan<byte> span, ImreadModes mode = ImreadModes.Color) 
-        => Cv2.ImDecode(span, mode);
+    [Obsolete("Use Mat.ImDecode() instead.")]
+    public static Mat FromImageData(ReadOnlySpan<byte> span, ImreadModes mode = ImreadModes.Color)
+        => ImDecode(span, mode);
 
     #endregion
 
@@ -1117,12 +1154,12 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="x">A 0-based column index.</param>
     /// <returns></returns>
-    public Mat Col(int x)
+    public virtual Mat Col(int x)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_col(Handle, x, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1131,12 +1168,12 @@ public partial class Mat : CvObject
     /// <param name="startCol">An inclusive 0-based start index of the column span.</param>
     /// <param name="endCol"> An exclusive 0-based ending index of the column span.</param>
     /// <returns></returns>
-    public Mat ColRange(int startCol, int endCol)
+    public virtual Mat ColRange(int startCol, int endCol)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_colRange(Handle, startCol, endCol, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1144,7 +1181,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat ColRange(Range range) 
+    public virtual Mat ColRange(Range range)
         => ColRange(range.Start, range.End);
 
     /// <summary>
@@ -1152,7 +1189,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat ColRange(System.Range range)
+    public virtual Mat ColRange(System.Range range)
     {
         var (colStart, colLength) = range.GetOffsetAndLength(Cols);
         return ColRange(colStart, colStart + colLength);
@@ -1163,12 +1200,12 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="y">A 0-based row index.</param>
     /// <returns></returns>
-    public Mat Row(int y)
+    public virtual Mat Row(int y)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_row(Handle, y, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1177,12 +1214,12 @@ public partial class Mat : CvObject
     /// <param name="startRow"></param>
     /// <param name="endRow"></param>
     /// <returns></returns>
-    public Mat RowRange(int startRow, int endRow)
+    public virtual Mat RowRange(int startRow, int endRow)
     {
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_rowRange(Handle, startRow, endRow, out var matPtr));
-        return CreateView(matPtr);
+        return CreateSlice(matPtr);
     }
 
     /// <summary>
@@ -1190,7 +1227,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat RowRange(Range range) 
+    public virtual Mat RowRange(Range range)
         => RowRange(range.Start, range.End);
 
     /// <summary>
@@ -1198,7 +1235,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="range"></param>
     /// <returns></returns>
-    public Mat RowRange(System.Range range)
+    public virtual Mat RowRange(System.Range range)
     {
         var (rowStart, rowLength) = range.GetOffsetAndLength(Rows);
         return RowRange(rowStart, rowStart + rowLength);
@@ -1221,7 +1258,7 @@ public partial class Mat : CvObject
     /// Creates a full copy of the matrix.
     /// </summary>
     /// <returns></returns>
-    public Mat Clone()
+    public virtual Mat Clone()
     {
         ThrowIfDisposed();
             
@@ -1239,7 +1276,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="roi"></param>
     /// <returns></returns>
-    public Mat Clone(Rect roi)
+    public virtual Mat Clone(Rect roi)
     {
         using var part = new Mat(this, roi);
         return part.Clone();
@@ -1248,48 +1285,41 @@ public partial class Mat : CvObject
     /// <summary>
     /// Copies the matrix to another one.
     /// </summary>
-    /// <param name="m">Destination matrix. If it does not have a proper size or type before the operation, it is reallocated.</param>
+    /// <param name="m">Destination matrix. OpenCV may convert the depth for a fixed-type output.</param>
     /// <param name="mask">Operation mask. Its non-zero elements indicate which matrix elements need to be copied.</param>
     public void CopyTo(OutputArray m, InputArray mask = default)
     {
         ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_copyTo2(Handle, m.Proxy, mask.Proxy));
-
-        GC.KeepAlive(m.Source);
-        GC.KeepAlive(mask.Source);
+        Cv2.CopyTo(this, m, mask);
     }
 
     /// <summary>
     /// Copies the matrix to another one.
     /// </summary>
-    /// <param name="m">Destination matrix. If it does not have a proper size or type before the operation, it is reallocated.</param>
+    /// <param name="m">Destination matrix. OpenCV may convert the depth for a fixed-type output.</param>
     /// <param name="mask">Operation mask. Its non-zero elements indicate which matrix elements need to be copied.</param>
     public void CopyTo(Mat m, InputArray mask = default)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
         m.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_copyTo_toMat2(Handle, m.CvPtr, mask.Proxy));
-
-        GC.KeepAlive(m);
-        GC.KeepAlive(mask.Source);
+        CopyTo((OutputArray)m, mask);
     }
 
     /// <summary>
     /// Converts an array to another data type with optional scaling.
     /// </summary>
-    /// <param name="m">output matrix; if it does not have a proper size or type before the operation, it is reallocated.</param>
+    /// <param name="m">Output matrix. A typed Mat must match the requested depth and the source channel count.</param>
     /// <param name="rtype">desired output matrix type or, rather, the depth since the number of channels are the same as the input has; 
     /// if rtype is negative, the output matrix will have the same type as the input.</param>
     /// <param name="alpha">optional scale factor.</param>
     /// <param name="beta">optional delta added to the scaled values.</param>
+    /// <exception cref="OpenCvSharpException">The requested output type conflicts with the typed destination.</exception>
     public void ConvertTo(OutputArray m, MatType rtype, double alpha = 1, double beta = 0)
     {
         ThrowIfDisposed();
+        if (m.Source is Mat destination)
+            CheckDestination(destination, rtype);
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_convertTo(Handle, m.Proxy, rtype, alpha, beta));
@@ -1302,13 +1332,14 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="m">Destination array.</param>
     /// <param name="type">Desired destination array depth (or -1 if it should be the same as the source type).</param>
+    /// <exception cref="OpenCvSharpException">The assigned element type conflicts with the typed destination.</exception>
     public void AssignTo(Mat m, MatType? type = null)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
 
-        m.ThrowIfDisposed();
         var depth = type?.Value ?? -1;
+        CheckDestination(m, depth);
         // A borrowed header can alias the destination without carrying its own pin.
         var replacePin = depth < 0 && !ReferenceEquals(this, m) &&
             (Pin is not null || (m.Pin is not null && DataStart != m.DataStart));
@@ -1353,57 +1384,52 @@ public partial class Mat : CvObject
         return this;
     }
         
-    /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="rows">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat Reshape(int cn, int rows = 0)
+    /// <summary>Returns a shared 2-D view with the requested positive row count, preserving channels.</summary>
+    public virtual Mat ReshapeRows(int rows)
     {
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape1(Handle, cn, rows, out var ret));
-        return CreateView(ret);
+        var channels = Channels();
+        return ReshapeCore(MatReshape.Rows(Total(), channels, channels, rows), channels);
     }
 
     /// <summary>
-    /// Changes the shape and/or the number of channels of a 2D matrix without copying the data.
+    /// Regroups scalar components without copying. By default only the last axis changes.
+    /// Specify a positive row count to obtain a 2-D view with new row boundaries.
     /// </summary>
-    /// <param name="cn">New number of channels. If the parameter is 0, the number of channels remains the same.</param>
-    /// <param name="newDims">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat Reshape(int cn, int[] newDims)
+    public Mat ReshapeChannels(int channels, int? rows = null)
     {
-        ArgumentNullException.ThrowIfNull(newDims);
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshape2(Handle, cn, newDims.Length, newDims, out var ret));
-        return CreateView(ret);
+        var sourceChannels = Channels();
+        var sizes = rows is { } count
+            ? MatReshape.Rows(Total(), sourceChannels, channels, count)
+            : MatReshape.Channels(Enumerable.Range(0, Dims).Select(Size).ToArray(), sourceChannels, channels);
+        return ReshapeCore(sizes, channels, regroupChannels: rows is null);
     }
 
     /// <summary>
-    /// Changes the shape (and optionally the number of channels) of the matrix without copying the data,
-    /// using a <see cref="MatShape"/> (OpenCV 5).
+    /// Returns a shared view with the exact target dimensions and unchanged channels.
+    /// Use positive axis lengths or a scalar shape. Inferred dimensions and layout metadata are unsupported.
     /// </summary>
-    /// <param name="cn">New number of channels. If 0, the number of channels remains the same.</param>
-    /// <param name="newShape">New shape.</param>
-    public Mat Reshape(int cn, MatShape newShape)
-    {
-        ThrowIfDisposed();
+    public virtual Mat Reshape(MatShape shape)
+        => ReshapeCore(MatReshape.Dimensions(shape), Channels());
 
+    private Mat ReshapeCore(int[] sizes, int channels, bool regroupChannels = false)
+    {
+        var sourceChannels = Channels();
+        var dims = Dims;
+        var continuous = IsContinuous();
+        var preserveStrides = regroupChannels && dims > 2 && !continuous;
+        MatReshape.Validate(sizes, channels, Total(), sourceChannels, dims, Rows, continuous, preserveStrides);
+        // Only reshape(cn, 0) preserves the outer strides of a non-contiguous tensor.
         NativeMethods.HandleException(
-            NativeMethods.core_Mat_reshapeMatShape(
-                Handle, cn, newShape.NativeDims, newShape.NativeSizes, (int)newShape.Layout, newShape.Channels, out var ret));
-        return CreateView(ret);
+            preserveStrides
+                ? NativeMethods.core_Mat_reshape1(Handle, channels, 0, out var ret)
+                : NativeMethods.core_Mat_reshape2(Handle, channels, sizes.Length, sizes, out ret));
+        return channels == sourceChannels ? CreateSlice(ret) : CreateView(ret);
     }
 
     /// <summary>
-    /// Transposes a matrix.
+    /// Builds a deferred transpose expression. Keep the source undisposed until evaluation.
+    /// Use <c>T().ToMat()</c> or <c>T().ToMat&lt;TElement&gt;()</c> for immediate evaluation.
     /// </summary>
-    /// <returns></returns>
     public MatExpr T() => MatExpr.From(this).T();
 
     /// <summary>
@@ -1478,6 +1504,9 @@ public partial class Mat : CvObject
     public void Create(int rows, int cols, MatType type)
     {
         ThrowIfDisposed();
+        if (ExpectedType is { } expected)
+            CheckOutputType(expected, type);
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_create1(Handle, rows, cols, type));
     }
@@ -1497,38 +1526,71 @@ public partial class Mat : CvObject
     /// <param name="type">New matrix type.</param>
     public void Create(MatType type, params int[] sizes)
     {
+        ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(sizes);
         if (sizes.Length < 2)
             throw new ArgumentException("sizes.Length < 2");
+        if (ExpectedType is { } expected)
+            CheckOutputType(expected, type);
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_create2(Handle, sizes.Length, sizes, type));
     }
+
+    // OpenCV 5 implements growth through rowRange, which cannot copy a true
+    // one-dimensional vector reliably. A column matrix is safe.
+    private void RequireRowAxis()
+    {
+        if (Dims < 2)
+            throw new InvalidOperationException("Row operations require at least two dimensions. Use an N x 1 matrix for a vector.");
+    }
+
+    private bool NeedsRowOperation(int sz)
+    {
+        ThrowIfDisposed();
+        ArgumentOutOfRangeException.ThrowIfNegative(sz);
+        // Empty() is also true for a 5 x 0 matrix, which still has rows to remove.
+        if (sz == 0 && Empty() && (Dims == 0 || Size(0) == 0))
+            return false;
+        RequireRowAxis();
+        if (sz > 0 && Total(1) == 0)
+            throw new InvalidOperationException("A non-empty row shape is required. Specify the column count or use PushBack(Mat) first.");
+        return true;
+    }
         
     /// <summary>
-    /// Reserves space for the certain number of rows.
-    ///
-    /// The method reserves space for sz rows. If the matrix already has enough space to store sz rows,
-    /// nothing happens. If the matrix is reallocated, the first Mat::rows rows are preserved. The method
-    /// emulates the corresponding method of the STL vector class.
+    /// Reserves capacity along the first dimension, preserving the shape and pixels.
+    /// Reallocation invalidates borrowed pixel references and spans.
     /// </summary>
     /// <param name="sz">Number of rows.</param>
     public void Reserve(int sz)
     {
-        ThrowIfDisposed();
+        if (!NeedsRowOperation(sz) || sz == 0)
+            return;
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reserve(Handle, new IntPtr(sz)));
     }
 
     /// <summary>
-    /// Reserves space for the certain number of bytes.
-    ///
-    /// The method reserves space for sz bytes. If the matrix already has enough space to store sz bytes,
-    /// nothing happens. If matrix has to be reallocated its previous content could be lost.
+    /// Reserves byte storage. The shape and contents may change. For an empty typed
+    /// matrix, allocates one row rounded up to a whole number of pixels.
     /// </summary>
     /// <param name="sz">Number of bytes.</param>
     public void ReserveBuffer(int sz)
     {
         ThrowIfDisposed();
+        ArgumentOutOfRangeException.ThrowIfNegative(sz);
+        if (sz == 0)
+            return;
+        // Native reserveBuffer defaults to CV_8UC1 for every empty header.
+        if (ExpectedType is { } expected && Empty())
+        {
+            var bytes = RequiredBytes([], expected, []);
+            Create(1, checked((int)((sz - 1) / bytes + 1)), expected);
+            return;
+        }
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_reserveBuffer(Handle, new IntPtr(sz)));
     }
@@ -1539,7 +1601,9 @@ public partial class Mat : CvObject
     /// <param name="sz">New number of rows.</param>
     public void Resize(int sz)
     {
-        ThrowIfDisposed();
+        if (!NeedsRowOperation(sz))
+            return;
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_resize1(Handle, new IntPtr(sz)));
     }
@@ -1551,453 +1615,31 @@ public partial class Mat : CvObject
     /// <param name="s">Value assigned to the newly added elements.</param>
     public void Resize(int sz, Scalar s)
     {
-        ThrowIfDisposed();
+        if (!NeedsRowOperation(sz))
+            return;
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_resize2(Handle, new IntPtr(sz), s));
     }
         
     /// <summary>
-    /// removes several hyper-planes from bottom of the matrix (Mat.pop_back)
+    /// Removes trailing rows (hyperplanes along the first dimension).
     /// </summary>
-    /// <param name="nElems"></param>
+    /// <param name="nElems">Number of rows to remove.</param>
     public void PopBack(int nElems = 1)
     {
         ThrowIfDisposed();
+        ArgumentOutOfRangeException.ThrowIfNegative(nElems);
+        if (nElems == 0)
+            return;
+        RequireRowAxis();
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(nElems, Size(0));
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_pop_back(Handle, new IntPtr(nElems)));
     }
         
     #region PushBack
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(byte value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_uchar(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(sbyte value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_char(Handle, value));
-    }
-
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(ushort value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_ushort(Handle, value));
-    }
-
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(short value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_short(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(int value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_int(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(float value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_float(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(double value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_double(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6b value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6b(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6w value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6w(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6s value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6s(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec3d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec3d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec4d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec4d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Vec6d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Vec6d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point2f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point3i value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point3i(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point3d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point3d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Point3f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Point3f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Size value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Size(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Size2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Size2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Size2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Size2f(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Rect value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Rect(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Rect2d value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Rect2d(Handle, value));
-    }
-        
-    /// <summary>
-    /// Adds elements to the bottom of the matrix. (Mat::push_back)
-    /// </summary>
-    /// <param name="value">Added element</param>
-    public void PushBack(Rect2f value)
-    {
-        ThrowIfDisposed();
-        NativeMethods.HandleException(NativeMethods.core_Mat_push_back_Rect2f(Handle, value));
-    }
 
     /// <summary>
     /// Adds elements to the bottom of the matrix. (Mat.push_back)
@@ -2008,6 +1650,14 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
         m.ThrowIfDisposed();
+        if (ExpectedType is { } expected)
+            CheckOutputType(expected, m.Type());
+        if (m.Empty())
+            return;
+        m.RequireRowAxis();
+        if (!Empty())
+            RequireRowAxis();
+        using var change = new StorageChange(this);
         NativeMethods.HandleException(
             NativeMethods.core_Mat_push_back_Mat(Handle, m.CvPtr));
         GC.KeepAlive(m);
@@ -2053,7 +1703,7 @@ public partial class Mat : CvObject
     /// <param name="colStart"></param>
     /// <param name="colEnd"></param>
     /// <returns></returns>
-    public Mat SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
+    public virtual Mat SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
     {
         if (rowStart >= rowEnd)
             throw new ArgumentException("rowStart >= rowEnd");
@@ -2063,7 +1713,7 @@ public partial class Mat : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat1(Handle, rowStart, rowEnd, colStart, colEnd, out var ret));
-        return CreateView(ret);
+        return CreateSlice(ret);
     }
 
     /// <summary>
@@ -2074,7 +1724,7 @@ public partial class Mat : CvObject
     /// <param name="colRange">Start and end column of the extracted submatrix. The upper boundary is not included.
     /// To select all the columns, use Range::all().</param>
     /// <returns></returns>
-    public Mat SubMat(Range rowRange, Range colRange) 
+    public virtual Mat SubMat(Range rowRange, Range colRange)
         => SubMat(rowRange.Start, rowRange.End, colRange.Start, colRange.End);
 
     /// <summary>
@@ -2085,7 +1735,7 @@ public partial class Mat : CvObject
     /// <param name="colRange">Start and end column of the extracted submatrix. The upper boundary is not included.
     /// To select all the columns, use Range::all().</param>
     /// <returns></returns>
-    public Mat SubMat(System.Range rowRange, System.Range colRange)
+    public virtual Mat SubMat(System.Range rowRange, System.Range colRange)
     {
         var (rowStart, rowLength) = rowRange.GetOffsetAndLength(Rows);
         var (colStart, colLength) = colRange.GetOffsetAndLength(Cols);
@@ -2097,7 +1747,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="roi">Extracted submatrix specified as a rectangle.</param>
     /// <returns></returns>
-    public Mat SubMat(Rect roi) 
+    public virtual Mat SubMat(Rect roi)
         => SubMat(roi.Y, roi.Y + roi.Height, roi.X, roi.X + roi.Width);
 
     /// <summary>
@@ -2105,7 +1755,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <param name="ranges">Array of selected ranges along each array dimension.</param>
     /// <returns></returns>
-    public Mat SubMat(Range[] ranges)
+    public virtual Mat SubMat(Range[] ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
         ThrowIfDisposed();
@@ -2114,7 +1764,7 @@ public partial class Mat : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.core_Mat_subMat2(Handle, ranges.Length, ranges, out var ret));
-        return CreateView(ret);
+        return CreateSlice(ret);
     }
 
     /// <summary>
@@ -2335,14 +1985,11 @@ public partial class Mat : CvObject
     {
         ArgumentNullException.ThrowIfNull(idx);
         ThrowIfDisposed();
-#if DEBUG
         // cv::Mat::ptr(const int*) reads Dims many ints from idx regardless of the array's
         // actual length, so a shorter array here would be an out-of-bounds native read.
-        // Dims is itself a P/Invoke call, so this check is DEBUG-only to keep the Release
-        // fast path (matching cv::Mat::ptr's own CV_DbgAssert-only bounds checking) free of it.
-        if (idx.Length < Dims)
-            throw new ArgumentException($"idx.Length ({idx.Length}) must be at least Dims ({Dims})", nameof(idx));
-#endif
+        var dims = Dims;
+        if (idx.Length < dims)
+            throw new ArgumentException($"idx.Length ({idx.Length}) must be at least Dims ({dims})", nameof(idx));
         NativeMethods.HandleException(
             NativeMethods.core_Mat_ptrnd(Handle, idx, out var ret));
         // Returns an interior pointer into this Mat; keep it alive for the caller's dereference.
@@ -2631,7 +2278,7 @@ public partial class Mat : CvObject
     /// </summary>
     /// <typeparam name="T"></typeparam>
     /// <returns></returns>
-    [Obsolete("Use At<T>(row, col) for occasional access, or AsRows<T>() for high-performance loops. " +
+    [Obsolete("Use At<T>(row, col) for occasional access, or AsView<T>() and view.AsRows() for pixel loops. " +
               "GetGenericIndexer uses Marshal.PtrToStructure which is slower than both alternatives.")]
     public Indexer<T> GetGenericIndexer<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>()
@@ -2653,7 +2300,7 @@ public partial class Mat : CvObject
     /// Mat Indexer
     /// </summary>
     /// <typeparam name="T"></typeparam>
-    [Obsolete("Use At<T>(row, col) for occasional access, or AsRows<T>() for high-performance loops. " +
+    [Obsolete("Use At<T>(row, col) for occasional access, or AsView<T>() and view.AsRows() for pixel loops. " +
               "This class uses Marshal.PtrToStructure which is slower than both alternatives.")]
     public sealed class Indexer<
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors | DynamicallyAccessedMemberTypes.NonPublicConstructors)] T>
@@ -2930,64 +2577,141 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Returns a reference to the specified array element.
-    /// For 2D matrices, <paramref name="i0"/> is the row index (dimension 0).
-    /// Do NOT call this with a column index on a row-submatrix obtained from <see cref="Row"/>;
-    /// use <see cref="At{T}(int, int)"/> or <see cref="RowSpan{T}"/> instead.
-    /// For performance-sensitive pixel loops, prefer <see cref="AsRows{T}"/>.
+    /// Returns a pixel reference in a 1D matrix or an N-by-1 column vector.
+    /// For other shapes, specify all coordinates or use <see cref="AtLinear{T}"/>.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="i0">Index along the dimension 0</param>
-    /// <returns>A reference to the specified array element.</returns>
-    public unsafe ref T At<T>(int i0) where T : unmanaged
-    {
-#if DEBUG
-        if (Dims == 2 && Rows == 1 && Cols > 1)
-            throw new InvalidOperationException(
-                "At<T>(int) on a 1-row 2D matrix treats i0 as a row index, not a column index. " +
-                "Use At<T>(0, col) or RowSpan<T>(0) instead.");
-#endif
-        var p = Ptr(i0);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
-    }
+    public ref T At<T>(int i0) where T : unmanaged
+        => ref AtCore<T>([i0]);
 
     /// <summary>
-    /// Returns a value to the specified array element.
+    /// Returns a pixel reference at the specified row and column of a 2D matrix.
+    /// Keep the matrix alive and its storage unchanged while using the reference.
+    /// For pixel loops, use <see cref="AsView{T}"/> and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="i0">Index along the dimension 0</param>
-    /// <param name="i1">Index along the dimension 1</param>
-    /// <returns>A value to the specified array element.</returns>
     public unsafe ref T At<T>(int i0, int i1) where T : unmanaged
     {
-        var p = Ptr(i0, i1);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        ThrowIfDisposed();
+        if (Mat<T>.ElementType is { } expected)
+        {
+            var address = NativeMethods.core_Mat_tryAt2d(Handle, i0, i1, expected, sizeof(T));
+            if (address != 0)
+            {
+                ref var pixel = ref Unsafe.AsRef<T>((void*)address);
+                GC.KeepAlive(this);
+                return ref pixel;
+            }
+        }
+
+        // Use managed validation to report the specific error.
+        return ref AtPixel<T>(GetViewLayout(), i0, i1);
+    }
+
+    /// <summary>Returns a pixel reference at the specified coordinates of a 3D matrix.</summary>
+    public ref T At<T>(int i0, int i1, int i2) where T : unmanaged
+        => ref AtCore<T>([i0, i1, i2]);
+
+    /// <summary>
+    /// Returns a reference to one whole pixel. Supply a coordinate for each axis, or no
+    /// coordinates for a scalar. A column vector also accepts a single row index.
+    /// </summary>
+    public ref T At<T>(params int[] idx) where T : unmanaged
+    {
+        ArgumentNullException.ThrowIfNull(idx);
+        return ref AtCore<T>(idx);
     }
 
     /// <summary>
-    /// Returns a value to the specified array element.
+    /// Returns a pixel reference by zero-based row-major index, skipping padding between
+    /// rows and planes. The last axis varies fastest. Channels belong to a single pixel.
+    /// Keep the matrix alive and its storage unchanged while using the reference.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="i0">Index along the dimension 0</param>
-    /// <param name="i1">Index along the dimension 1</param>
-    /// <param name="i2">Index along the dimension 2</param>
-    /// <returns>A value to the specified array element.</returns>
-    public unsafe ref T At<T>(int i0, int i1, int i2) where T : unmanaged
+    public ref T AtLinear<T>(long index) where T : unmanaged
+        => ref AtCore<T>([], index);
+
+    private static unsafe void CheckPixelType<T>(MatType actual, int elemSize) where T : unmanaged
     {
-        var p = Ptr(i0, i1, i2);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        var expected = Mat<T>.GetMatType();
+        if (actual != expected || sizeof(T) != elemSize)
+            throw new OpenCvSharpException($"Mat element type {actual} does not match {typeof(T)} ({expected}).");
     }
 
-    /// <summary>
-    /// Returns a value to the specified array element.
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="idx">Array of Mat::dims indices.</param>
-    /// <returns>A value to the specified array element.</returns>
-    public unsafe ref T At<T>(params int[] idx) where T : unmanaged
+    private unsafe ref T AtPixel<T>(scoped in MatViewLayout layout, int row, int col) where T : unmanaged
     {
-        var p = Ptr(idx);
-        return ref Unsafe.AsRef<T>(p.ToPointer());
+        if (layout.Dims != 2)
+            throw new ArgumentException($"Expected {layout.Dims} coordinates, received 2.");
+        if (layout.Data == 0)
+            throw new InvalidOperationException("An empty matrix has no pixels.");
+        CheckPixelType<T>(layout.Type, layout.ElemSize);
+        CheckCoordinate(row, layout.Rows, 0);
+        CheckCoordinate(col, layout.Cols, 1);
+        var offset = checked(row * (nint)layout.Step + (nint)col * sizeof(T));
+        ref var pixel = ref Unsafe.AsRef<T>((byte*)layout.Data + offset);
+        GC.KeepAlive(this);
+        return ref pixel;
+    }
+
+    private unsafe ref T AtCore<T>(scoped ReadOnlySpan<int> idx, long? index = null) where T : unmanaged
+    {
+        var layout = GetViewLayout();
+        var column = layout.Dims == 2 && layout.Cols == 1 && idx.Length == 1;
+        if (!index.HasValue && idx.Length != layout.Dims && !column)
+            throw new ArgumentException($"Expected {layout.Dims} coordinates, received {idx.Length}. Use AtLinear for a flat index.", nameof(idx));
+
+        if (layout.Dims == 2)
+        {
+            if (index is not long flat)
+                return ref AtPixel<T>(layout, idx[0], column ? 0 : idx[1]);
+            CheckLinearIndex(flat, (long)layout.Rows * layout.Cols);
+            return ref AtPixel<T>(layout, (int)(flat / layout.Cols), (int)(flat % layout.Cols));
+        }
+
+        var data = Data;
+        if (data == 0)
+            throw new InvalidOperationException("An empty matrix has no pixels.");
+        CheckPixelType<T>(Type(), ElemSize());
+        if (index.HasValue)
+            CheckLinearIndex(index.Value, Total());
+        var offset = GetTensorOffset(layout.Dims, idx, index);
+        ref var pixel = ref Unsafe.AsRef<T>((byte*)data + offset);
+        GC.KeepAlive(this);
+        return ref pixel;
+    }
+
+    private nint GetTensorOffset(int dims, ReadOnlySpan<int> idx, long? index)
+    {
+        // Decompose the flat index from the innermost axis to skip padding between planes.
+        // A scalar has no axes and lives at byte offset zero.
+        var remaining = index.GetValueOrDefault();
+        nint offset = 0;
+        for (var axis = dims - 1; axis >= 0; axis--)
+        {
+            var length = Size(axis);
+            int coordinate;
+            if (index.HasValue)
+            {
+                coordinate = (int)(remaining % length);
+                remaining /= length;
+            }
+            else
+            {
+                coordinate = idx[axis];
+                CheckCoordinate(coordinate, length, axis);
+            }
+            offset = checked(offset + (nint)Step(axis) * coordinate);
+        }
+        return offset;
+    }
+
+    private static void CheckCoordinate(int coordinate, int length, int axis)
+    {
+        if ((uint)coordinate >= (uint)length)
+            throw new ArgumentOutOfRangeException(nameof(coordinate), coordinate, $"Index outside axis {axis} of length {length}.");
+    }
+
+    private static void CheckLinearIndex(long index, long total)
+    {
+        if ((ulong)index >= (ulong)total)
+            throw new ArgumentOutOfRangeException(nameof(index), index, $"Expected a pixel index in [0, {total}).");
     }
 
     /// <summary>
@@ -3045,125 +2769,49 @@ public partial class Mat : CvObject
         
     #region Get/SetArray
 
-    private static readonly FrozenDictionary<Type, int> dataDimensionMap = new Dictionary<Type, int>
-    {
-        {typeof(byte), 1},
-        {typeof(sbyte), 1},
-        {typeof(short), 1},
-        {typeof(ushort), 1},
-        {typeof(int), 1},
-        {typeof(float), 1},
-        {typeof(double), 1},
-        {typeof(Point), 2},
-        {typeof(Point2f), 2},
-        {typeof(Point2d), 2},
-        {typeof(Point3i), 3},
-        {typeof(Point3f), 3},
-        {typeof(Point3d), 3},
-        {typeof(Size), 2},
-        {typeof(Size2f), 2},
-        {typeof(Size2d), 2},
-        {typeof(Rect), 4},
-        {typeof(Rect2f), 4},
-        {typeof(Rect2d), 4},
-        //{typeof(DMatch), 4},
-        {typeof(Vec2b), 2},
-        {typeof(Vec2s), 2},
-        {typeof(Vec2w), 2},
-        {typeof(Vec2i), 2},
-        {typeof(Vec2f), 2},
-        {typeof(Vec2d), 2},
-        {typeof(Vec3b), 3},
-        {typeof(Vec3s), 3},
-        {typeof(Vec3w), 3},
-        {typeof(Vec3i), 3},
-        {typeof(Vec3f), 3},
-        {typeof(Vec3d), 3},
-        {typeof(Vec4b), 4},
-        {typeof(Vec4s), 4},
-        {typeof(Vec4w), 4},
-        {typeof(Vec4i), 4},
-        {typeof(Vec4f), 4},
-        {typeof(Vec4d), 4},
-        {typeof(Vec6b), 6},
-        {typeof(Vec6s), 6},
-        {typeof(Vec6w), 6},
-        {typeof(Vec6i), 6},
-        {typeof(Vec6f), 6},
-        {typeof(Vec6d), 6},
-    }.ToFrozenDictionary();
-        
-    private static readonly FrozenDictionary<Type, MatType[]> acceptableTypesMap = new Dictionary<Type, MatType[]>
-    {
-        {typeof(byte), [MatType.CV_8SC1, MatType.CV_8UC1] },
-        {typeof(sbyte), [MatType.CV_8SC1, MatType.CV_8UC1] },
-        {typeof(short), [MatType.CV_16SC1, MatType.CV_16UC1] },
-        {typeof(ushort), [MatType.CV_16SC1, MatType.CV_16UC1] },
-        {typeof(int), [MatType.CV_32SC1] },
-        {typeof(float), [MatType.CV_32FC1] },
-        {typeof(double), [MatType.CV_64FC1] },
-        {typeof(Point), [MatType.CV_32SC2] },
-        {typeof(Point2f), [MatType.CV_32FC2] },
-        {typeof(Point2d), [MatType.CV_64FC2] },
-        {typeof(Point3i), [MatType.CV_32SC3] },
-        {typeof(Point3f), [MatType.CV_32FC3] },
-        {typeof(Point3d), [MatType.CV_64FC3] },
-        {typeof(Size), [MatType.CV_32SC2] },
-        {typeof(Size2f), [MatType.CV_32FC2] },
-        {typeof(Size2d), [MatType.CV_64FC2] },
-        {typeof(Rect), [MatType.CV_32SC4] },
-        {typeof(Rect2f), [MatType.CV_32FC4] },
-        {typeof(Rect2d), [MatType.CV_64FC4] },
-        //{typeof(DMatch), new[]{MatType.CV_32FC4}},
-        {typeof(Vec2b), [MatType.CV_8UC2] },
-        {typeof(Vec2s), [MatType.CV_16SC2] },
-        {typeof(Vec2w), [MatType.CV_16UC2] },
-        {typeof(Vec2i), [MatType.CV_32SC2] },
-        {typeof(Vec2f), [MatType.CV_32FC2] },
-        {typeof(Vec2d), [MatType.CV_64FC2] },
-        {typeof(Vec3b), [MatType.CV_8UC3] },
-        {typeof(Vec3s), [MatType.CV_16SC3] },
-        {typeof(Vec3w), [MatType.CV_16UC3] },
-        {typeof(Vec3i), [MatType.CV_32SC3] },
-        {typeof(Vec3f), [MatType.CV_32FC3] },
-        {typeof(Vec3d), [MatType.CV_64FC3] },
-        {typeof(Vec4b), [MatType.CV_8UC4] },
-        {typeof(Vec4s), [MatType.CV_16SC4] },
-        {typeof(Vec4w), [MatType.CV_16UC4] },
-        {typeof(Vec4i), [MatType.CV_32SC4] },
-        {typeof(Vec4f), [MatType.CV_32FC4] },
-        {typeof(Vec4d), [MatType.CV_64FC4] },
-        {typeof(Vec6b), [MatType.CV_8UC(6)] },
-        {typeof(Vec6s), [MatType.CV_16SC(6)] },
-        {typeof(Vec6w), [MatType.CV_16UC(6)] },
-        {typeof(Vec6i), [MatType.CV_32SC(6)] },
-        {typeof(Vec6f), [MatType.CV_32FC(6)] },
-        {typeof(Vec6d), [MatType.CV_64FC(6)] },
-    }.ToFrozenDictionary();
-
-    private void CheckArgumentsForConvert<T>(Array data)
-        where T : unmanaged
+    private unsafe void CheckArrayType<T>() where T : unmanaged
     {
         ThrowIfDisposed();
-
-        ArgumentNullException.ThrowIfNull(data);
-
-        if (!dataDimensionMap.TryGetValue(typeof(T), out var dataDimension))
-            throw new ArgumentException($"Type argument {typeof(T)} is not supported");
-        if (!acceptableTypesMap.TryGetValue(typeof(T), out var acceptableTypes))
+        if (!TypeMap.TryGetValue(typeof(T), out var expected))
             throw new ArgumentException($"Type argument {typeof(T)} is not supported");
 
-        var t = Type();
-        if (checked(data.LongLength * dataDimension) % t.Channels != 0)
-            throw new OpenCvSharpException(
-                $"Provided data element number ({data.Length}) should be multiple of the Mat channels count ({t.Channels})");
+        var actual = Type();
+        if (actual != expected || sizeof(T) != ElemSize())
+            throw new OpenCvSharpException($"Array element type {typeof(T)} ({expected}) is incompatible with Mat type {actual}.");
+    }
 
-        if (acceptableTypes.Length > 0)
+    private void RequireRectangularShape()
+    {
+        if (Dims != 2)
+            throw new InvalidOperationException("Rectangular arrays require a two-dimensional Mat.");
+    }
+
+    private unsafe bool CopyFlatArray<T>(T[] data, bool write) where T : unmanaged
+    {
+        if (Empty())
+            return true;
+
+        fixed (T* buffer = data)
         {
-            var isValidDepth = acceptableTypes.Any(type => type == t);
-            if (!isValidDepth)
-                throw new OpenCvSharpException("Mat data type is not compatible: " + t);
+            if (IsContinuous())
+            {
+                // Reads allocate an exact buffer (pixels or raw bytes). Writes may supply extra elements.
+                var bytes = checked((write ? Total() : data.LongLength) * sizeof(T));
+                var pixels = DataPointer;
+                Buffer.MemoryCopy(write ? buffer : pixels, write ? pixels : buffer, bytes, bytes);
+                GC.KeepAlive(this);
+            }
+            else
+            {
+                // Let OpenCV traverse the strides of a sliced N-dimensional matrix.
+                using var packed = WrapPixelData(Shape().ToArray(), Type(), (IntPtr)buffer);
+                if (write)
+                    packed.CopyTo(this);
+                else
+                    CopyTo(packed);
+            }
         }
+        return true;
     }
 
     private unsafe void CheckSourceBufferSize<T>(Array data)
@@ -3183,8 +2831,9 @@ public partial class Mat : CvObject
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
+    /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
     /// m1.GetArray(out byte[] array);
@@ -3202,26 +2851,17 @@ public partial class Mat : CvObject
     public bool GetArray<T>(out T[] data)
         where T : unmanaged
     {
-        data = new T[(long)Rows * Cols];
-
-        CheckArgumentsForConvert<T>(data);
-
-        unsafe
-        {
-            fixed (T* pData = data)
-            {
-                NativeMethods.HandleException(
-                    NativeMethods.core_Mat_getMatData(Handle, (byte*)pData, out var success));
-                return success != 0;
-            }
-        }
+        CheckArrayType<T>();
+        data = new T[Total()];
+        return CopyFlatArray(data, write: false);
     }
 
     /// <summary>
     /// Get the data of this matrix as array
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
+    /// <returns>True if the copy succeeded.</returns>
     /// <example>
     /// using var m1 = new Mat(1, 1, MatType.CV_8UC1);
     /// m1.GetRectangularArray(out byte[,] array);
@@ -3239,9 +2879,11 @@ public partial class Mat : CvObject
     public bool GetRectangularArray<T>(out T[,] data)
         where T : unmanaged
     {
+        RequireRectangularShape();
+        CheckArrayType<T>();
         data = new T[Rows, Cols];
-
-        CheckArgumentsForConvert<T>(data);
+        if (data.Length == 0)
+            return true;
 
         unsafe
         {
@@ -3257,35 +2899,33 @@ public partial class Mat : CvObject
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
+    /// <returns>True if the copy succeeded.</returns>
     public bool SetArray<T>(T[] data)
         where T : unmanaged
     {
-        CheckArgumentsForConvert<T>(data);
+        ArgumentNullException.ThrowIfNull(data);
+        CheckArrayType<T>();
         CheckSourceBufferSize<T>(data);
-
-        unsafe
-        {
-            fixed (T* pData = data)
-            {
-                NativeMethods.HandleException(
-                    NativeMethods.core_Mat_setMatData(Handle, (byte*)pData, out var success));
-                return success != 0;
-            }
-        }
+        return CopyFlatArray(data, write: true);
     }
 
     /// <summary>
     /// Set the specified array data to this matrix
     /// </summary>
-    /// <param name="data">Primitive or Vec array to be copied</param>
-    /// <returns>Length of copied bytes</returns>
+    /// <typeparam name="T">Pixel type matching the matrix depth (including signedness) and channel count.</typeparam>
+    /// <param name="data">Array of pixels to copy.</param>
+    /// <returns>True if the copy succeeded.</returns>
     public bool SetRectangularArray<T>(T[,] data)
         where T : unmanaged
     {
-        CheckArgumentsForConvert<T>(data);
+        ArgumentNullException.ThrowIfNull(data);
+        RequireRectangularShape();
+        CheckArrayType<T>();
         CheckSourceBufferSize<T>(data);
+        if (Empty())
+            return true;
 
         unsafe
         {
@@ -3303,15 +2943,34 @@ public partial class Mat : CvObject
     #region To*
 
     /// <summary>
-    /// Encodes an image into a memory buffer.
+    /// Encodes the image as a file in memory. For unencoded pixels, use <see cref="ToRawBytes"/>.
     /// </summary>
-    /// <param name="ext">Encodes an image into a memory buffer.</param>
+    /// <param name="ext">File extension selecting the encoder. Defaults to PNG.</param>
     /// <param name="prms">Format-specific parameters.</param>
-    /// <returns></returns>
-    public byte[] ToBytes(string ext = ".png", ImageEncodingParam[]? prms = null)
+    public byte[] ImEncode(string ext = ".png", ImageEncodingParam[]? prms = null)
     {
         Cv2.ImEncode(ext, this, out var buf, prms);
         return buf;
+    }
+
+    /// <inheritdoc cref="ImEncode"/>
+    [Obsolete("Use ImEncode() for encoded images or ToRawBytes() for unencoded pixels.")]
+    public byte[] ToBytes(string ext = ".png", ImageEncodingParam[]? prms = null)
+        => ImEncode(ext, prms);
+
+    /// <summary>
+    /// Copies the matrix elements into a packed byte array in row-major order, skipping padding.
+    /// Preserves channel order and native byte order. The result contains no shape or type metadata.
+    /// For an encoded image file, use <see cref="ImEncode"/>.
+    /// </summary>
+    public byte[] ToRawBytes()
+    {
+        if (Empty())
+            return [];
+
+        var data = new byte[checked(Total() * ElemSize())];
+        CopyFlatArray(data, write: false);
+        return data;
     }
 
     /// <summary>
@@ -3322,7 +2981,7 @@ public partial class Mat : CvObject
     /// <returns></returns>
     public MemoryStream ToMemoryStream(string ext = ".png", ImageEncodingParam[]? prms = null)
     {
-        var bytes = ToBytes(ext, prms);
+        var bytes = ImEncode(ext, prms);
         return new MemoryStream(bytes, 0, bytes.Length, writable: false, publiclyVisible: true);
     }
 
@@ -3358,10 +3017,25 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Creates a type-specific Mat instance from this matrix.
+    /// Creates a separately disposable typed header that shares this matrix's pixels and strides.
+    /// No pixels are copied or converted. An empty source initializes only the new header to the requested type.
+    /// </summary>
+    /// <remarks>
+    /// Equivalent to <c>new Mat&lt;T&gt;(this)</c>. Pixel writes are shared until either header is
+    /// rebound to different storage. The result retains OpenCV-owned storage and managed array pins.
+    /// For externally owned pointers, the caller must keep the buffer alive for both headers.
+    /// </remarks>
+    /// <typeparam name="T">Pixel type matching the OpenCV depth and channel count.</typeparam>
+    /// <returns>A new header owned by the caller, even if this matrix is already typed.</returns>
+    /// <exception cref="OpenCvSharpException">The nonempty matrix has an incompatible element type.</exception>
+    /// <exception cref="NotSupportedException">The requested type has no OpenCV mapping.</exception>
+    public Mat<T> AsTyped<T>() where T : unmanaged => new(this);
+
+    /// <summary>
+    /// Creates a Mat subclass by invoking its public constructor through reflection.
     /// </summary>
     /// <typeparam name="TMat">A Mat type with a public constructor that accepts this matrix.</typeparam>
-    /// <returns></returns>
+    [Obsolete("Use AsTyped<T>() for Mat<T>, or call the constructor of your Mat subclass directly.")]
     public TMat Cast<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TMat>()
         where TMat : Mat
     {
@@ -3736,7 +3410,7 @@ public partial class Mat : CvObject
     /// <summary>
     /// Returns a <see cref="Span{T}"/> over a single row of this matrix without allocating a submatrix object.
     /// Padding bytes between rows are excluded from the span.
-    /// For iterating all rows in a loop, prefer <see cref="AsRows{T}"/> which captures the step once.
+    /// For pixel loops, use <see cref="AsView{T}"/> and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
     /// <typeparam name="T">Element type. Must match the matrix element type.</typeparam>
     /// <param name="row">Zero-based row index.</param>
@@ -3752,34 +3426,29 @@ public partial class Mat : CvObject
     }
 
     /// <summary>
-    /// Returns a <see cref="MatRowAccessor{T}"/> that provides efficient row-by-row access
-    /// with no P/Invoke per row or per element.
-    /// The data pointer, step, and dimensions are captured once; all indexing is pure pointer arithmetic.
+    /// Interprets the bytes of each 2D row as elements of <typeparamref name="T"/> without
+    /// validating depth or channel count. For checked pixel access, use <see cref="AsView{T}"/>
+    /// and <see cref="MatView{T}.AsRows"/>.
     /// </summary>
-    /// <typeparam name="T">Element type. Must match the matrix element type (e.g. <see cref="Vec3b"/> for CV_8UC3).</typeparam>
-    /// <returns>A <see cref="MatRowAccessor{T}"/> over this matrix.</returns>
+    /// <typeparam name="T">Raw element type. For example, byte exposes all three channels of CV_8UC3 separately.</typeparam>
+    /// <returns>Complete elements in each row, excluding padding and any trailing partial element.</returns>
     /// <exception cref="InvalidOperationException">Thrown when the matrix is not 2-dimensional.</exception>
     /// <remarks>
-    /// <b>Parallel usage:</b> Because <see cref="MatRowAccessor{T}"/> is a <c>ref struct</c> it cannot be
-    /// captured by a lambda closure. Call this method inside each <c>Parallel.For</c> iteration to obtain
-    /// a per-thread local accessor:
-    /// <code>
-    /// Parallel.For(0, mat.Rows, y =&gt;
-    /// {
-    ///     Span&lt;float&gt; row = mat.AsRows&lt;float&gt;()[y];
-    ///     for (int x = 0; x &lt; row.Length; x++)
-    ///         row[x] = ComputeValue(y, x);
-    /// });
-    /// </code>
+    /// Keep the matrix alive and its storage unchanged while using the accessor or its spans.
+    /// Row indexing performs no native calls and cannot detect disposal or reallocation.
     /// </remarks>
-    public unsafe MatRowAccessor<T> AsRows<T>() where T : unmanaged
+    public unsafe MatRowAccessor<T> AsRawRows<T>() where T : unmanaged
     {
         ThrowIfDisposed();
         if (Dims != 2)
-            throw new InvalidOperationException("AsRows is only supported for 2D matrices.");
-        var elemCount = Cols * ElemSize() / sizeof(T);
+            throw new InvalidOperationException("AsRawRows is only supported for 2D matrices.");
+        var elemCount = checked((int)((long)Cols * ElemSize() / sizeof(T)));
         return new MatRowAccessor<T>((nint)DataPointer, (nint)Step(0), Rows, elemCount);
     }
+
+    /// <inheritdoc cref="AsRawRows{T}"/>
+    [Obsolete("Use AsRawRows<T>() for raw access. For checked pixels, obtain a view with AsView<T>() and call view.AsRows().")]
+    public MatRowAccessor<T> AsRows<T>() where T : unmanaged => AsRawRows<T>();
 
     /// <summary>
     /// Creates a new span over the Mat.

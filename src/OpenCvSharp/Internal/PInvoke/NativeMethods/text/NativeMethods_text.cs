@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 #pragma warning disable 1591
@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // BaseOCR
     /*

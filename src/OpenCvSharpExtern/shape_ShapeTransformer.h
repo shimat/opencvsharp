@@ -32,11 +32,10 @@ CVAPI(ExceptionStatus) shape_ShapeTransformer_applyTransformation(
     const interop::OutputArrayProxy* output,
     float *returnValue)
 {
-    return cvTry([&] {
-        if (output == nullptr)
-            *returnValue = obj->applyTransformation(InProxy(*input));
-        else
-            *returnValue = obj->applyTransformation(InProxy(*input), OutProxy(*output));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets.optional(output);
+
+        *returnValue = obj->applyTransformation(InProxy(targets, *input), bound_output);
     });
 }
 
@@ -48,8 +47,9 @@ CVAPI(ExceptionStatus) shape_ShapeTransformer_warpImage(
     int borderMode,
     interop::Scalar borderValue)
 {
-    return cvTry([&] {
-        obj->warpImage(InProxy(*transformingImage), OutProxy(*output), flags, borderMode, cpp(borderValue));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        obj->warpImage(InProxy(targets, *transformingImage), bound_output, flags, borderMode, cpp(borderValue));
     });
 }
 

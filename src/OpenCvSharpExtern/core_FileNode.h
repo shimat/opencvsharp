@@ -6,7 +6,7 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
-CVAPI(ExceptionStatus) core_FileNode_new1(cv::FileNode **returnValue)
+CVAPI(ExceptionStatus) core_FileNode_new(cv::FileNode **returnValue)
 {
     return cvTry([&] {
         *returnValue = new cv::FileNode();
@@ -246,7 +246,6 @@ CVAPI(ExceptionStatus) core_FileNode_read_vectorOfDMatch(cv::FileNode *node, std
     });
 }
 
-
 CVAPI(ExceptionStatus) core_FileNode_read_Range(cv::FileNode *node, interop::Range *returnValue)
 {
     return cvTry([&] {
@@ -410,10 +409,9 @@ CVAPI(ExceptionStatus) core_FileNode_read_Vec3w(cv::FileNode *node, interop::Vec
 CVAPI(ExceptionStatus) core_FileNode_read_Vec4w(cv::FileNode *node, interop::Vec4w *returnValue) { return cvTry([&] { cv::Vec4w v; (*node) >> v; interop::Vec4w ret; std::copy(std::begin(v.val), std::end(v.val), std::begin(ret.val)); *returnValue = ret; }); }
 CVAPI(ExceptionStatus) core_FileNode_read_Vec6w(cv::FileNode *node, interop::Vec6w *returnValue) { return cvTry([&] { cv::Vec6w v; (*node) >> v; interop::Vec6w ret; std::copy(std::begin(v.val), std::end(v.val), std::begin(ret.val)); *returnValue = ret; }); }
 
-
 #pragma region FileNodeIterator
 
-CVAPI(ExceptionStatus) core_FileNodeIterator_new1(cv::FileNodeIterator **returnValue)
+CVAPI(ExceptionStatus) core_FileNodeIterator_new(cv::FileNodeIterator **returnValue)
 {
     return cvTry([&] {
         *returnValue = new cv::FileNodeIterator;

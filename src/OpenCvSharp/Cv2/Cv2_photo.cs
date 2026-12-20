@@ -157,10 +157,11 @@ static partial class Cv2
         ArgumentNullException.ThrowIfNull(observations);
         ArgumentNullException.ThrowIfNull(result);
 
-        var observationsPtrs = observations.Select(x => x.CvPtr).ToArray();
+        var inputs = observations as Mat[] ?? [.. observations];
+        var observationsPtrs = Array.ConvertAll(inputs, x => x.CvPtr);
         NativeMethods.HandleException(
-            NativeMethods.photo_denoise_TVL1(observationsPtrs, observationsPtrs.Length, result.CvPtr, lambda, niters));
-        GC.KeepAlive(observations);
+            NativeMethods.photo_denoise_TVL1_Output(observationsPtrs, observationsPtrs.Length, result.OutputProxy, lambda, niters));
+        GC.KeepAlive(inputs);
         GC.KeepAlive(result);
     }
 

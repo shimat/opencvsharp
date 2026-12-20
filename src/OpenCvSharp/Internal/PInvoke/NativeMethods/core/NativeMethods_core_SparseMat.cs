@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_new1(out IntPtr returnValue);
@@ -31,14 +31,14 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_copyTo_SparseMat(OpenCvSafeHandle obj, IntPtr m);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_copyTo_Mat(OpenCvSafeHandle obj, IntPtr m);
+    internal static partial ExceptionStatus core_SparseMat_copyTo_Mat_Output(OpenCvSafeHandle obj, in OutputArrayProxy m);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_convertTo_SparseMat(
         OpenCvSafeHandle obj, IntPtr m, MatType rtype, double alpha);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_convertTo_Mat(
-        OpenCvSafeHandle obj, IntPtr m, MatType rtype, double alpha, double beta);
+    internal static partial ExceptionStatus core_SparseMat_convertTo_Mat_Output(
+        OpenCvSafeHandle obj, in OutputArrayProxy m, MatType rtype, double alpha, double beta);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_assignTo(OpenCvSafeHandle obj, IntPtr m, MatType type);
@@ -51,9 +51,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_addref(OpenCvSafeHandle obj);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_release(OpenCvSafeHandle obj);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_elemSize(OpenCvSafeHandle obj, out int returnValue);
@@ -79,15 +76,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_SparseMat_nzcount(OpenCvSafeHandle obj, out IntPtr returnValue);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_hash_1d(OpenCvSafeHandle obj, int i0, out IntPtr returnValue);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_hash_2d(OpenCvSafeHandle obj, int i0, int i1, out IntPtr returnValue);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_hash_3d(OpenCvSafeHandle obj, int i0, int i1, int i2, out IntPtr returnValue);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_SparseMat_hash_nd(OpenCvSafeHandle obj, int[] idx, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static unsafe partial ExceptionStatus core_SparseMat_ptr_1d(

@@ -1919,8 +1919,8 @@ public class HOGDescriptor : CvObject
         var paddingTL0 = paddingTL.GetValueOrDefault(new Size());
         var paddingBR0 = paddingBR.GetValueOrDefault(new Size());
         NativeMethods.HandleException(
-            NativeMethods.objdetect_HOGDescriptor_computeGradient(
-                Handle, img.CvPtr, grad.CvPtr, angleOfs.CvPtr, paddingTL0, paddingBR0));
+            NativeMethods.objdetect_HOGDescriptor_computeGradient_Output(
+                Handle, img.CvPtr, grad.OutputProxy, angleOfs.OutputProxy, paddingTL0, paddingBR0));
 
         GC.KeepAlive(img);
         GC.KeepAlive(grad);

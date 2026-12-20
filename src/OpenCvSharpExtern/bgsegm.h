@@ -35,7 +35,6 @@ CVAPI(ExceptionStatus) bgsegm_Ptr_BackgroundSubtractorMOG_delete(cv::Ptr<cv::bgs
     });
 }
 
-
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_getHistory(cv::bgsegm::BackgroundSubtractorMOG *ptr, int *returnValue)
 {
     return cvTry([&] {
@@ -88,24 +87,6 @@ CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_setNoiseSigma(cv::bgsegm::
     });
 }
 
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_apply(
-    cv::bgsegm::BackgroundSubtractorMOG *obj,
-    const interop::InputArrayProxy* image,
-    const interop::OutputArrayProxy* fgmask,
-    double learningRate)
-{
-    return cvTry([&] {
-        obj->apply(InProxy(*image), OutProxy(*fgmask), learningRate);
-    });
-}
-
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_getBackgroundImage(cv::bgsegm::BackgroundSubtractorMOG *obj, const interop::OutputArrayProxy* backgroundImage)
-{
-    return cvTry([&] {
-        obj->getBackgroundImage(OutProxy(*backgroundImage));
-    });
-}
-
 #pragma endregion
 
 #pragma region BackgroundSubtractorGMG
@@ -132,7 +113,6 @@ CVAPI(ExceptionStatus) bgsegm_Ptr_BackgroundSubtractorGMG_delete(cv::Ptr<cv::bgs
         delete obj;
     });
 }
-
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_getMaxFeatures(cv::bgsegm::BackgroundSubtractorGMG *ptr, int *returnValue)
 {
@@ -261,24 +241,6 @@ CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_setMaxVal(cv::bgsegm::Back
 {
     return cvTry([&] {
         ptr->setMaxVal(value);
-    });
-}
-
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_apply(
-    cv::bgsegm::BackgroundSubtractorGMG *obj,
-    const interop::InputArrayProxy* image,
-    const interop::OutputArrayProxy* fgmask,
-    double learningRate)
-{
-    return cvTry([&] {
-        obj->apply(InProxy(*image), OutProxy(*fgmask), learningRate);
-    });
-}
-
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_getBackgroundImage(cv::bgsegm::BackgroundSubtractorGMG *obj, const interop::OutputArrayProxy* backgroundImage)
-{
-    return cvTry([&] {
-        obj->getBackgroundImage(OutProxy(*backgroundImage));
     });
 }
 
@@ -429,24 +391,27 @@ CVAPI(ExceptionStatus) bgsegm_Ptr_BackgroundSubtractorLSBP_delete(cv::Ptr<cv::bg
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorLSBPDesc_calcLocalSVDValues(
     const interop::OutputArrayProxy* localSVDValues, cv::Mat* frame)
 {
-    return cvTry([&] {
-        cv::bgsegm::BackgroundSubtractorLSBPDesc::calcLocalSVDValues(OutProxy(*localSVDValues), *frame);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_localSVDValues = targets(*localSVDValues);
+        cv::bgsegm::BackgroundSubtractorLSBPDesc::calcLocalSVDValues(bound_localSVDValues, *frame);
     });
 }
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorLSBPDesc_computeFromLocalSVDValues(
     const interop::OutputArrayProxy* desc, cv::Mat* localSVDValues, cv::Point2i* lsbpSamplePoints)
 {
-    return cvTry([&] {
-        cv::bgsegm::BackgroundSubtractorLSBPDesc::computeFromLocalSVDValues(OutProxy(*desc), *localSVDValues, lsbpSamplePoints);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_desc = targets(*desc);
+        cv::bgsegm::BackgroundSubtractorLSBPDesc::computeFromLocalSVDValues(bound_desc, *localSVDValues, lsbpSamplePoints);
     });
 }
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorLSBPDesc_compute(
     const interop::OutputArrayProxy* desc, cv::Mat* frame, cv::Point2i* lsbpSamplePoints)
 {
-    return cvTry([&] {
-        cv::bgsegm::BackgroundSubtractorLSBPDesc::compute(OutProxy(*desc), *frame, lsbpSamplePoints);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_desc = targets(*desc);
+        cv::bgsegm::BackgroundSubtractorLSBPDesc::compute(bound_desc, *frame, lsbpSamplePoints);
     });
 }
 
@@ -478,8 +443,10 @@ CVAPI(ExceptionStatus) bgsegm_SyntheticSequenceGenerator_getNextFrame(
     const interop::OutputArrayProxy* frame,
     const interop::OutputArrayProxy* gtMask)
 {
-    return cvTry([&] {
-        obj->getNextFrame(OutProxy(*frame), OutProxy(*gtMask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_frame = targets(*frame);
+        auto bound_gtMask = targets(*gtMask);
+        obj->getNextFrame(bound_frame, bound_gtMask);
     });
 }
 

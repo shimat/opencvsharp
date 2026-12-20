@@ -42,8 +42,9 @@ CVAPI(ExceptionStatus) core_SVD_backSubst(
     const interop::InputArrayProxy* rhs,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->backSubst(InProxy(*rhs), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->backSubst(InProxy(targets, *rhs), bound_dst);
     });
 }
 
@@ -55,8 +56,11 @@ CVAPI(ExceptionStatus) core_SVD_static_compute1(
     const interop::OutputArrayProxy* vt,
     int flags)
 {
-    return cvTry([&] {
-        cv::SVD::compute(InProxy(*src), OutProxy(*w), OutProxy(*u), OutProxy(*vt), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_w = targets(*w);
+        auto bound_u = targets(*u);
+        auto bound_vt = targets(*vt);
+        cv::SVD::compute(InProxy(targets, *src), bound_w, bound_u, bound_vt, flags);
     });
 }
 //! computes singular values of a matrix
@@ -65,8 +69,9 @@ CVAPI(ExceptionStatus) core_SVD_static_compute2(
     const interop::OutputArrayProxy* w,
     int flags)
 {
-    return cvTry([&] {
-        cv::SVD::compute(InProxy(*src), OutProxy(*w), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_w = targets(*w);
+        cv::SVD::compute(InProxy(targets, *src), bound_w, flags);
     });
 }
 //! performs back substitution
@@ -77,15 +82,17 @@ CVAPI(ExceptionStatus) core_SVD_static_backSubst(
     const interop::InputArrayProxy* rhs,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::SVD::backSubst(InProxy(*w), InProxy(*u), InProxy(*vt), InProxy(*rhs), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::SVD::backSubst(InProxy(targets, *w), InProxy(targets, *u), InProxy(targets, *vt), InProxy(targets, *rhs), bound_dst);
     });
 }
 //! finds dst = arg min_{|dst|=1} |m*dst|
 CVAPI(ExceptionStatus) core_SVD_static_solveZ(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::SVD::solveZ(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::SVD::solveZ(InProxy(targets, *src), bound_dst);
     });
 }
 

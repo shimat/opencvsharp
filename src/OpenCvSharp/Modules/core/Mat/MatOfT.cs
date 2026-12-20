@@ -10,18 +10,34 @@ namespace OpenCvSharp;
 /// can be enumerated.
 /// </summary>
 /// <typeparam name="TElem">Element Type</typeparam>
+/// <remarks>
+/// Compatibility depends on OpenCV depth and channel count. For example, Point, Size and Vec2i
+/// all represent CV_32SC2. OutputArray and InputOutputArray request a fixed type, not a fixed size.
+/// Create, AssignTo, ConvertTo and PushBack reject incompatible writes through a Mat
+/// reference, including the first rows appended to an empty typed matrix.
+/// OpenCV may convert values or reject the operation. If a call fails, earlier outputs may have
+/// been modified. Use temporary outputs when the original contents must survive a failure.
+/// </remarks>
 public class Mat<TElem> : Mat, IEnumerable<TElem>
     where TElem : unmanaged
 {
     #region Init & Disposal
 
-    private static MatType GetMatType()
-    {
-        var type = typeof(TElem);
-        if (TypeMap.TryGetValue(type, out var value))
-            return value;
-        throw new NotSupportedException($"Type parameter {type} is not supported by Mat<T>");
-    }
+    internal sealed override MatType? ExpectedType => GetMatType();
+
+    private Mat(IntPtr header, Mat source) : base(header, source) { }
+
+    internal sealed override Mat<TElem> CreateSlice(IntPtr header) => new(header, this);
+
+    internal sealed override int OutputProxyKind => ~GetMatType().Value;
+
+    // Cache the mapping per closed type. Throw on use so an unsupported T does not
+    // surface as a TypeInitializationException.
+    internal static readonly MatType? ElementType =
+        TypeMap.TryGetValue(typeof(TElem), out var type) ? type : null;
+
+    internal static MatType GetMatType() =>
+        ElementType ?? throw new NotSupportedException($"Type parameter {typeof(TElem)} is not supported by Mat<T>");
 
     /// <summary>
     /// Throws if this matrix's element type does not match <typeparamref name="TElem"/>.
@@ -69,13 +85,50 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     }
 
     /// <summary>
-    /// Initializes by Mat object. The Mat's element type must match <typeparamref name="TElem"/>.
+    /// Creates a shallow header sharing the data of a compatible matrix.
+    /// An empty source can be used to initialize an output of the requested type.
     /// </summary>
     /// <param name="mat">Managed Mat object</param>
     public Mat(Mat mat)
         : base(mat)
     {
-        ThrowIfTypeMismatch();
+        try
+        {
+            InitializeTypedHeader();
+        }
+        catch
+        {
+            // Release the header and its pin without dispatching to a partially constructed subclass.
+            // CvObject's finalizer would otherwise call the virtual Dispose(false) later.
+#pragma warning disable CA1816 // Construction failed, so the caller cannot dispose this instance.
+            GC.SuppressFinalize(this);
+#pragma warning restore CA1816
+            base.DisposeManaged();
+            throw;
+        }
+    }
+
+    private void InitializeTypedHeader()
+    {
+        var expected = GetMatType();
+        var actual = Type();
+        if (actual == expected)
+            return;
+        if (!Empty())
+            throw new OpenCvSharpException(
+                $"Mat element type {actual} does not match {typeof(TElem)} ({expected}).");
+
+        // Initialize only our copy. Preserve zero-length axes, even for a 1-D source.
+        var dims = Dims;
+        if (dims == 0)
+        {
+            Create(0, 0, expected);
+            return;
+        }
+        var sizes = new int[dims];
+        for (var d = 0; d < dims; d++)
+            sizes[d] = Size(d);
+        NativeMethods.HandleException(NativeMethods.core_Mat_create2(Handle, dims, sizes, expected));
     }
 
     /// <summary>
@@ -505,9 +558,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     {
         ThrowIfDisposed();
         var dims = Dims;
-        if (dims <= 0)
-            yield break;
-
         var indexer = new Indexer(this);
         if (dims == 2)
         {
@@ -524,6 +574,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
         }
 
         // General n-dimensional traversal in row-major order (last dimension varies fastest).
+        // A rank-zero scalar has one element at the empty index tuple.
         var sizes = new int[dims];
         for (var d = 0; d < dims; d++)
             sizes[d] = Size(d);
@@ -549,9 +600,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public TElem[] ToArray()
     {
-        if (Rows == 0 || Cols == 0)
-            return [];
-
         if (!GetArray(out TElem[] array))
             throw new OpenCvSharpException("Failed to copy pixel data into managed array");
 
@@ -564,9 +612,6 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <returns></returns>
     public TElem[,] ToRectangularArray()
     {
-        if (Rows == 0 || Cols == 0)
-            return new TElem[0, 0];
-
         if (!GetRectangularArray(out TElem[,] array))
             throw new OpenCvSharpException("Failed to copy pixel data into managed array");
 
@@ -596,7 +641,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// Creates a full copy of the matrix.
     /// </summary>
     /// <returns></returns>
-    public new Mat<TElem> Clone()
+    public override Mat<TElem> Clone()
     {
         ThrowIfDisposed();
 
@@ -610,44 +655,58 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     #endregion
     #region Reshape
 
-    /// <summary>
-    /// Changes the shape of channels of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="rows">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat<TElem> Reshape(int rows)
-    {
-        using var result = base.Reshape(0, rows);
-        return Wrap(result);
-    }
+    /// <inheritdoc/>
+    public override Mat<TElem> ReshapeRows(int rows) => (Mat<TElem>)base.ReshapeRows(rows);
 
-    /// <summary>
-    /// Changes the shape of a 2D matrix without copying the data.
-    /// </summary>
-    /// <param name="newDims">New number of rows. If the parameter is 0, the number of rows remains the same.</param>
-    /// <returns></returns>
-    public Mat<TElem> Reshape(int[] newDims)
-    {
-        using var result = base.Reshape(0, newDims);
-        return Wrap(result);
-    }
-
-    #endregion
-    #region T
-
-    /// <summary>
-    /// Transposes a matrix.
-    /// </summary>
-    /// <returns></returns>
-    public new Mat<TElem> T()
-    {
-        using var result = base.T().ToMat();
-        return Wrap(result);
-    }
+    /// <inheritdoc/>
+    public override Mat<TElem> Reshape(MatShape shape) => (Mat<TElem>)base.Reshape(shape);
 
     #endregion
 
     #region SubMat
+
+    /// <inheritdoc/>
+    public override Mat<TElem> Clone(Rect roi)
+    {
+        using var slice = new Mat<TElem>(this, roi);
+        return slice.Clone();
+    }
+
+    /// <inheritdoc/>
+    public override Mat<TElem> Row(int y)
+        => (Mat<TElem>)base.Row(y);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> Col(int x)
+        => (Mat<TElem>)base.Col(x);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> RowRange(int startRow, int endRow)
+        => (Mat<TElem>)base.RowRange(startRow, endRow);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> RowRange(Range range)
+        => (Mat<TElem>)base.RowRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> RowRange(System.Range range)
+        => (Mat<TElem>)base.RowRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> ColRange(int startCol, int endCol)
+        => (Mat<TElem>)base.ColRange(startCol, endCol);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> ColRange(Range range)
+        => (Mat<TElem>)base.ColRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> ColRange(System.Range range)
+        => (Mat<TElem>)base.ColRange(range);
+
+    /// <inheritdoc/>
+    public override Mat<TElem> SubMat(System.Range rowRange, System.Range colRange)
+        => (Mat<TElem>)base.SubMat(rowRange, colRange);
     /// <summary>
     /// Extracts a rectangular submatrix.
     /// </summary>
@@ -656,11 +715,8 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="colStart">Start column of the extracted submatrix. The upper boundary is not included.</param>
     /// <param name="colEnd">End column of the extracted submatrix. The upper boundary is not included.</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
-    {
-        using var result = base.SubMat(rowStart, rowEnd, colStart, colEnd);
-        return Wrap(result);
-    }
+    public override Mat<TElem> SubMat(int rowStart, int rowEnd, int colStart, int colEnd)
+        => (Mat<TElem>)base.SubMat(rowStart, rowEnd, colStart, colEnd);
 
     /// <summary>
     /// Extracts a rectangular submatrix.
@@ -670,7 +726,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// <param name="colRange">Start and end column of the extracted submatrix. 
     /// The upper boundary is not included. To select all the columns, use Range.All().</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(Range rowRange, Range colRange)
+    public override Mat<TElem> SubMat(Range rowRange, Range colRange)
     {
         return SubMat(rowRange.Start, rowRange.End, colRange.Start, colRange.End);
     }
@@ -680,7 +736,7 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// </summary>
     /// <param name="roi">Extracted submatrix specified as a rectangle.</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(Rect roi)
+    public override Mat<TElem> SubMat(Rect roi)
     {
         return SubMat(roi.Y, roi.Y + roi.Height, roi.X, roi.X + roi.Width);
     }
@@ -690,11 +746,8 @@ public class Mat<TElem> : Mat, IEnumerable<TElem>
     /// </summary>
     /// <param name="ranges">Array of selected ranges along each array dimension.</param>
     /// <returns></returns>
-    public new Mat<TElem> SubMat(Range[] ranges)
-    {
-        using var result = base.SubMat(ranges);
-        return Wrap(result);
-    }
+    public override Mat<TElem> SubMat(Range[] ranges)
+        => (Mat<TElem>)base.SubMat(ranges);
 
     #endregion
     #region Mat Indexers

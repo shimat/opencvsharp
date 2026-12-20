@@ -27,8 +27,9 @@ CVAPI(ExceptionStatus) ximgproc_FastLineDetector_detect_OutputArray(
     const interop::InputArrayProxy* image,
     const interop::OutputArrayProxy* lines)
 {
-    return cvTry([&] {
-        obj->detect(InProxy(*image), OutProxy(*lines));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_lines = targets(*lines);
+        obj->detect(InProxy(targets, *image), bound_lines);
     });
 }
 
@@ -48,8 +49,9 @@ CVAPI(ExceptionStatus) ximgproc_FastLineDetector_drawSegments_InputArray(
     const interop::InputArrayProxy* lines,
     int draw_arrow)
 {
-    return cvTry([&] {
-        obj->drawSegments(IoProxy(*image), InProxy(*lines), draw_arrow != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->drawSegments(bound_image, InProxy(targets, *lines), draw_arrow != 0);
     });
 }
 
@@ -59,8 +61,9 @@ CVAPI(ExceptionStatus) ximgproc_FastLineDetector_drawSegments_vector(
     std::vector<cv::Vec4f> *lines,
     int draw_arrow)
 {
-    return cvTry([&] {
-        obj->drawSegments(IoProxy(*image), *lines, draw_arrow != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->drawSegments(bound_image, *lines, draw_arrow != 0);
     });
 }
 

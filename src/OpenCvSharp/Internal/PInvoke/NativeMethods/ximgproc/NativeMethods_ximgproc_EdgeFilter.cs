@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // DTFilter
 
@@ -70,10 +70,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus ximgproc_AdaptiveManifoldFilter_filter(
         OpenCvSafeHandle obj, in InputArrayProxy src, in OutputArrayProxy dst, in InputArrayProxy joint);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus ximgproc_AdaptiveManifoldFilter_collectGarbage(
-        OpenCvSafeHandle obj);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ximgproc_AdaptiveManifoldFilter_getSigmaS(OpenCvSafeHandle obj, out double returnValue);
@@ -183,9 +179,5 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus ximgproc_l0Smooth(in InputArrayProxy src, in OutputArrayProxy dst, double lambda, double kappa);
-
-
-
-
 
 }

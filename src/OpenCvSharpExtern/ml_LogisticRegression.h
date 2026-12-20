@@ -93,8 +93,9 @@ CVAPI(ExceptionStatus) ml_LogisticRegression_predict(
     int flags,
     float *returnValue)
 { 
-    return cvTry([&] {
-        *returnValue = obj->predict(InProxy(*samples), OutProxy(*results), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_results = targets(*results);
+        *returnValue = obj->predict(InProxy(targets, *samples), bound_results, flags);
     });
 }
 

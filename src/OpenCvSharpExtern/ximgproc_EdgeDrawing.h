@@ -63,15 +63,17 @@ CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_detectEdges(cv::ximgproc::EdgeDrawin
 
 CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_getEdgeImage(cv::ximgproc::EdgeDrawing *obj, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->getEdgeImage(OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->getEdgeImage(bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_getGradientImage(cv::ximgproc::EdgeDrawing *obj, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->getGradientImage(OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->getGradientImage(bound_dst);
     });
 }
 
@@ -91,8 +93,9 @@ CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_getSegmentIndicesOfLines(cv::ximgpro
 
 CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_detectLines(cv::ximgproc::EdgeDrawing *obj, const interop::OutputArrayProxy* lines)
 {
-    return cvTry([&] {
-        obj->detectLines(OutProxy(*lines));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_lines = targets(*lines);
+        obj->detectLines(bound_lines);
     });
 }
 
@@ -105,8 +108,9 @@ CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_detectLines_vector(cv::ximgproc::Edg
 
 CVAPI(ExceptionStatus) ximgproc_EdgeDrawing_detectEllipses(cv::ximgproc::EdgeDrawing *obj, const interop::OutputArrayProxy* ellipses)
 {
-    return cvTry([&] {
-        obj->detectEllipses(OutProxy(*ellipses));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_ellipses = targets(*ellipses);
+        obj->detectEllipses(bound_ellipses);
     });
 }
 

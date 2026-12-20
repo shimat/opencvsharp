@@ -153,8 +153,10 @@ CVAPI(ExceptionStatus) ml_SVM_getDecisionFunction(
     const interop::OutputArrayProxy* svidx,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->getDecisionFunction(i, OutProxy(*alpha), OutProxy(*svidx));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_alpha = targets(*alpha);
+        auto bound_svidx = targets(*svidx);
+        *returnValue = obj->getDecisionFunction(i, bound_alpha, bound_svidx);
     });
 }
 

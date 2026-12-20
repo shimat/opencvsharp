@@ -16,8 +16,9 @@ CVAPI(ExceptionStatus) optflow_calcOpticalFlowSF1(
     int averagingBlockSize,
     int maxFlow)
 {
-    return cvTry([&] {
-        cv::optflow::calcOpticalFlowSF(InProxy(*from), InProxy(*to), OutProxy(*flow), layers, averagingBlockSize, maxFlow);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
+        cv::optflow::calcOpticalFlowSF(InProxy(targets, *from), InProxy(targets, *to), bound_flow, layers, averagingBlockSize, maxFlow);
     });
 }
 
@@ -39,8 +40,9 @@ CVAPI(ExceptionStatus) optflow_calcOpticalFlowSF2(
     double upscaleSigmaColor,
     double speedUpThr)
 {
-    return cvTry([&] {
-        cv::optflow::calcOpticalFlowSF(InProxy(*from), InProxy(*to), OutProxy(*flow), layers, averagingBlockSize, maxFlow,
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
+        cv::optflow::calcOpticalFlowSF(InProxy(targets, *from), InProxy(targets, *to), bound_flow, layers, averagingBlockSize, maxFlow,
             sigmaDist, sigmaColor, postprocessWindow, sigmaDistFix, sigmaColorFix,
             occThr, upscaleAveragingRadius, upscaleSigmaDist, upscaleSigmaColor, speedUpThr);
     });
@@ -57,9 +59,10 @@ CVAPI(ExceptionStatus) optflow_calcOpticalFlowSparseToDense(
     float fgs_lambda,
     float fgs_sigma)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
         cv::optflow::calcOpticalFlowSparseToDense(
-            InProxy(*from), InProxy(*to), OutProxy(*flow),
+            InProxy(targets, *from), InProxy(targets, *to), bound_flow,
             grid_step, k, sigma, use_post_proc != 0, fgs_lambda, fgs_sigma);
     });
 }
@@ -479,11 +482,12 @@ CVAPI(ExceptionStatus) optflow_calcOpticalFlowDenseRLOF(
     int usePostProc, float fgsLambda, float fgsSigma,
     int useVariationalRefinement)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_flow = targets(*flow);
         const cv::Ptr<cv::optflow::RLOFOpticalFlowParameter> param =
             rlofParam ? *rlofParam : cv::Ptr<cv::optflow::RLOFOpticalFlowParameter>();
         cv::optflow::calcOpticalFlowDenseRLOF(
-            InProxy(*I0), InProxy(*I1), IoProxy(*flow),
+            InProxy(targets, *I0), InProxy(targets, *I1), bound_flow,
             param, forwardBackwardThreshold, cpp(gridStep),
             static_cast<cv::optflow::InterpolationType>(interpType),
             epicK, epicSigma, epicLambda, ricSPSize, ricSLICType,
@@ -501,12 +505,15 @@ CVAPI(ExceptionStatus) optflow_calcOpticalFlowSparseRLOF(
     cv::Ptr<cv::optflow::RLOFOpticalFlowParameter> *rlofParam,
     float forwardBackwardThreshold)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_nextPts = targets(*nextPts);
+        auto bound_status = targets(*status);
+        auto bound_err = targets(*err);
         const cv::Ptr<cv::optflow::RLOFOpticalFlowParameter> param =
             rlofParam ? *rlofParam : cv::Ptr<cv::optflow::RLOFOpticalFlowParameter>();
         cv::optflow::calcOpticalFlowSparseRLOF(
-            InProxy(*prevImg), InProxy(*nextImg), InProxy(*prevPts), IoProxy(*nextPts),
-            OutProxy(*status), OutProxy(*err), param, forwardBackwardThreshold);
+            InProxy(targets, *prevImg), InProxy(targets, *nextImg), InProxy(targets, *prevPts), bound_nextPts,
+            bound_status, bound_err, param, forwardBackwardThreshold);
     });
 }
 

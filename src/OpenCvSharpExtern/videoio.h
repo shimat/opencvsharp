@@ -10,7 +10,6 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
-
 #pragma region IStreamReader
 
 // Bridges a managed IStreamReader implementation to cv::IStreamReader via two C-style callbacks.
@@ -218,7 +217,6 @@ CVAPI(ExceptionStatus) videoio_VideoCapture_new5(
     });
 }
 
-
 CVAPI(ExceptionStatus) videoio_VideoCapture_new6(
     ManagedStreamReader::ReadCallback readCallback,
     ManagedStreamReader::SeekCallback seekCallback,
@@ -236,14 +234,12 @@ CVAPI(ExceptionStatus) videoio_VideoCapture_new6(
     });
 }
 
-
 CVAPI(ExceptionStatus) videoio_VideoCapture_delete(cv::VideoCapture *obj)
 {
     return cvTry([&] {
         delete obj;
     });
 }
-
 
 CVAPI(ExceptionStatus) videoio_VideoCapture_open1(
     cv::VideoCapture *obj,
@@ -327,19 +323,9 @@ CVAPI(ExceptionStatus) videoio_VideoCapture_retrieve_OutputArray(
     int flag,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->retrieve(OutProxy(*image), flag) ? 1 : 0;
-    });
-}
-
-CVAPI(ExceptionStatus) videoio_VideoCapture_retrieve_Mat(
-    cv::VideoCapture *obj,
-    cv::Mat *image,
-    int flag,
-    int *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->retrieve(*image, flag) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        *returnValue = obj->retrieve(bound_image, flag) ? 1 : 0;
     });
 }
 
@@ -361,17 +347,9 @@ CVAPI(ExceptionStatus) videoio_VideoCapture_read_OutputArray(
     const interop::OutputArrayProxy* image,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->read(OutProxy(*image)) ? 1 : 0;
-    });
-}
-CVAPI(ExceptionStatus) videoio_VideoCapture_read_Mat(
-    cv::VideoCapture *obj,
-    cv::Mat *image,
-    int *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->read(*image) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        *returnValue = obj->read(bound_image) ? 1 : 0;
     });
 }
 
@@ -535,7 +513,7 @@ CVAPI(ExceptionStatus) videoio_VideoWriter_open2(
     });
 }
 
-CVAPI(ExceptionStatus) videoio_VideoWriter_open4(
+CVAPI(ExceptionStatus) videoio_VideoWriter_openWithParams(
     cv::VideoWriter *obj,
     const char* filename,
     int apiPreference,

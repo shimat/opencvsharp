@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // SeamFinder
 
@@ -55,7 +55,7 @@ static partial class NativeMethods
     private static partial ExceptionStatus stitching_DpSeamFinder_new_NotWindows(
         [MarshalAs(StringUnmanagedTypeNotWindows)] string costFunc, out IntPtr returnValue);
     public static ExceptionStatus stitching_DpSeamFinder_new(string costFunc, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? stitching_DpSeamFinder_new_Windows(costFunc, out returnValue)
             : stitching_DpSeamFinder_new_NotWindows(costFunc, out returnValue);
 
@@ -69,7 +69,7 @@ static partial class NativeMethods
     private static partial ExceptionStatus stitching_DpSeamFinder_setCostFunction_NotWindows(
         OpenCvSafeHandle obj, [MarshalAs(StringUnmanagedTypeNotWindows)] string val);
     public static ExceptionStatus stitching_DpSeamFinder_setCostFunction(OpenCvSafeHandle obj, string val)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? stitching_DpSeamFinder_setCostFunction_Windows(obj, val)
             : stitching_DpSeamFinder_setCostFunction_NotWindows(obj, val);
 
@@ -84,7 +84,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeNotWindows)] string costType, float terminalCost, float badRegionPenalty, out IntPtr returnValue);
     public static ExceptionStatus stitching_GraphCutSeamFinder_new(
         string costType, float terminalCost, float badRegionPenalty, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? stitching_GraphCutSeamFinder_new_Windows(costType, terminalCost, badRegionPenalty, out returnValue)
             : stitching_GraphCutSeamFinder_new_NotWindows(costType, terminalCost, badRegionPenalty, out returnValue);
 

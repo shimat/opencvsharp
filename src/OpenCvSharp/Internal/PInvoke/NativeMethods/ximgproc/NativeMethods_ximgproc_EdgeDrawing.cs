@@ -32,7 +32,7 @@ public struct CvEdgeDrawingParams
     public double MaxErrorThreshold;
 }
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ximgproc_Ptr_EdgeDrawing_delete(IntPtr obj);

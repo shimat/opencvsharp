@@ -16,6 +16,352 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void MatOfTAllowsEquivalentPixelTypes()
+    {
+        using var points = new Mat<Point>(1, 2);
+        points[0, 0] = new Point(3, 4);
+        using var vectors = new Mat<Vec2i>(points);
+        using var sizes = new Mat<Size>();
+        vectors.AssignTo(sizes);
+        sizes[0, 1] = new Size(7, 8);
+
+        Assert.Equal(new Point(7, 8), points[0, 1]);
+        Assert.Equal(new Vec2i(7, 8), vectors[0, 1]);
+        Assert.Equal(new[] { 3, 4, 7, 8 }, points.AsRawRows<int>()[0].ToArray());
+        using var copy = new Mat<Vec2i>();
+        sizes.CopyTo(copy);
+        Assert.Equal(vectors[0, 1], copy[0, 1]);
+        Assert.NotEqual(sizes.Data, copy.Data);
+    }
+
+    [Fact]
+    public void MatOfTRejectsIncompatibleWritesThroughBaseReference()
+    {
+        using var src = new Mat<byte>(2, 3, Scalar.All(7));
+        using var typed = new Mat<float>(1, 2, Scalar.All(42));
+        Mat dst = typed;
+        var address = dst.Data;
+
+        Assert.Throws<OpenCvSharpException>(() => dst.Create(2, 3, MatType.CV_8UC1));
+        Assert.Throws<OpenCvSharpException>(() => dst.Create(new Size(3, 2), MatType.CV_32SC1));
+        Assert.Throws<OpenCvSharpException>(() => dst.Create(MatType.CV_32FC2, 2, 3, 4));
+        Assert.Throws<OpenCvSharpException>(() => src.AssignTo(dst));
+        Assert.Throws<OpenCvSharpException>(() => src.ConvertTo(dst, MatType.CV_8UC1));
+        Assert.Throws<OpenCvSharpException>(() => src.ConvertTo(dst, -1));
+        Assert.Equal(MatType.CV_32FC1, dst.Type());
+        Assert.Equal(address, dst.Data);
+        Assert.Equal(new Size(2, 1), dst.Size());
+        Assert.Equal(42f, typed[0, 0]);
+        Assert.Equal(42f, typed[0, 1]);
+
+        src.ConvertTo(dst, MatType.CV_32F, 2);
+        Assert.Equal(14f, typed[1, 2]);
+    }
+
+    [Fact]
+    public void CopyToUsesFixedDepthForBothOverloads()
+    {
+        using var src = new Mat<byte>(2, 3, Scalar.All(7));
+        using var dst = new Mat<float>();
+        src.CopyTo((Mat)dst);
+        Assert.Equal(7f, dst[1, 2]);
+        dst[1, 2] = 0;
+        src.CopyTo((OutputArray)dst);
+        Assert.Equal(7f, dst[1, 2]);
+        using var color = new Mat<Vec3b>(2, 3);
+        Assert.Throws<OpenCVException>(() => color.CopyTo(dst));
+        Assert.Equal(MatType.CV_32FC1, dst.Type());
+    }
+
+    [Fact]
+    public void TypedOutputPreservesInPlaceIdentityThroughBaseReference()
+    {
+        using var pixels = new Mat<byte>(3, 5, Scalar.All(11));
+        Mat alias = pixels;
+        var data = pixels.Data;
+
+        Cv2.BitwiseNot(alias, pixels);
+        Assert.Equal(data, pixels.Data);
+        Assert.Equal((byte)244, pixels[1, 2]);
+
+        // Repeat rejects identical input and output headers, even if the output can resize.
+        Assert.Throws<OpenCVException>(() => Cv2.Repeat(pixels, 2, 2, alias));
+        Assert.Equal(new Size(5, 3), pixels.Size());
+
+        Cv2.Resize(alias, alias, new Size(8, 7));
+        Assert.Equal(new Size(8, 7), pixels.Size());
+        Assert.Equal((byte)244, pixels[6, 7]);
+    }
+
+    [Fact]
+    public void TypedOutputPreservesIdentityAcrossMultipleOutputParameters()
+    {
+        using var x = new Mat<float>(2, 2, Scalar.All(3));
+        using var y = new Mat<float>(2, 2, Scalar.All(4));
+        using var magnitude = new Mat<float>();
+        using var angle = new Mat<float>();
+
+        Assert.Throws<OpenCVException>(() => Cv2.CartToPolar(x, y, magnitude, magnitude));
+        Assert.True(magnitude.Empty());
+        Cv2.CartToPolar(x, y, magnitude, angle);
+        Assert.Equal(5f, magnitude[0, 0]);
+        Assert.Equal(x.Size(), angle.Size());
+    }
+
+    [Fact]
+    public void TypedOutputDistinguishesHeadersSharingTheSamePixels()
+    {
+        using var source = new Mat<byte>(3, 5, Scalar.All(7));
+        using var destination = source.SubMat(0, 3, 0, 5);
+        Assert.Equal(source.Data, destination.Data);
+
+        Cv2.Repeat(source, 2, 2, destination);
+
+        Assert.Equal(new Size(5, 3), source.Size());
+        Assert.Equal(new Size(10, 6), destination.Size());
+        Assert.Equal((byte)7, destination[5, 9]);
+    }
+
+    [Fact]
+    public void TypedOutputUsesNativeFixedTypeThroughBaseReference()
+    {
+        using var color = new Mat(2, 3, MatType.CV_8UC3, Scalar.All(7));
+        using var gray = new Mat<byte>();
+        Cv2.CvtColor(color, gray, ColorConversionCodes.BGR2GRAY);
+        Assert.Equal((byte)7, gray[1, 2]);
+
+        using var floats = new Mat<float>();
+        Mat alias = floats;
+        Assert.Throws<OpenCVException>(() => Cv2.CvtColor(color, alias, ColorConversionCodes.BGR2GRAY));
+        Assert.Equal(MatType.CV_32FC1, floats.Type());
+
+        // OpenCV copyTo converts to the fixed depth for a matching channel count.
+        Cv2.CopyTo(gray, alias);
+        Assert.Equal(MatType.CV_32FC1, floats.Type());
+        Assert.Equal(7f, floats[1, 2]);
+        Cv2.Accumulate(gray, alias, default);
+        Assert.Equal(14f, floats[1, 2]);
+    }
+
+    [Fact]
+    public void AsTypedSharesStridedPixelsAcrossEquivalentLayouts()
+    {
+        using var source = new Mat<Point>(2, 4, Scalar.All(0));
+        using var roi = source.ColRange(1, 3);
+        using var vectors = roi.AsTyped<Vec2i>();
+        Assert.NotEqual(roi.CvPtr, vectors.CvPtr);
+        Assert.Equal(roi.Data, vectors.Data);
+        Assert.Equal(roi.Step(), vectors.Step());
+        vectors[1, 0] = new Vec2i(3, 4);
+        Assert.Equal(new Point(3, 4), source[1, 1]);
+        source[0, 2] = new Point(5, 6);
+        Assert.Equal(new Vec2i(5, 6), vectors[0, 1]);
+    }
+
+    [Fact]
+    public void AsTypedRetainsOriginalStorageAcrossReallocationAndDisposal()
+    {
+        using var source = new Mat<byte>(2, 3, Scalar.All(7));
+        using var retained = source.AsTyped<byte>();
+        Assert.NotSame(source, retained);
+        source.Create(4, 5, MatType.CV_8UC1);
+        source.Dispose();
+        Assert.Equal(new Size(3, 2), retained.Size());
+        Assert.Equal((byte)7, retained[1, 2]);
+        Assert.Throws<ObjectDisposedException>(() => source.AsTyped<byte>());
+    }
+
+    private sealed class DerivedByteMat : Mat<byte>
+    {
+        private readonly bool initialized;
+        public static int IncompleteFinalizations { get; private set; }
+        public bool ManagedCleanupCalled { get; private set; }
+
+        public DerivedByteMat(Mat source) : base(source) => initialized = true;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing && !initialized)
+                IncompleteFinalizations++;
+            base.Dispose(disposing);
+        }
+
+        protected override void DisposeManaged()
+        {
+            if (!initialized)
+                throw new InvalidOperationException("Derived constructor has not run.");
+            ManagedCleanupCalled = true;
+            base.DisposeManaged();
+        }
+    }
+
+    [Fact]
+    public void TypedConstructorFailureSkipsDerivedCleanup()
+    {
+        using var source = Mat<float>.WrapPixelData(1, 1, new float[] { 42 });
+        Assert.Throws<OpenCvSharpException>(() => new DerivedByteMat(source));
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        Assert.Equal(0, DerivedByteMat.IncompleteFinalizations);
+        Assert.Equal(42f, source[0, 0]);
+
+        using var valid = new Mat<byte>(1, 1);
+        var derived = new DerivedByteMat(valid);
+        derived.Dispose();
+        Assert.True(derived.ManagedCleanupCalled);
+    }
+
+    [Fact]
+    public void AsTypedRejectsIncompatiblePixelsWithoutConversion()
+    {
+        using var source = new Mat(1, 1, MatType.CV_32SC2, new Scalar(3, 4));
+        Assert.Throws<OpenCvSharpException>(() => source.AsTyped<int>());
+        Assert.Throws<OpenCvSharpException>(() => source.AsTyped<Vec2f>());
+        Assert.Throws<NotSupportedException>(() => source.AsTyped<decimal>());
+        using (var size = source.AsTyped<Size>())
+            Assert.Equal(new Size(3, 4), size[0, 0]);
+        Assert.Equal(new Point(3, 4), source.At<Point>(0, 0));
+    }
+
+    [Fact]
+    public void TypedOutputFromDefaultEmptyMatHasExpectedDepth()
+    {
+        using var empty = new Mat();
+        using var dst = empty.AsTyped<float>();
+        using var src = new Mat(2, 3, MatType.CV_32FC3, Scalar.All(1));
+        Cv2.CvtColor(src, dst, ColorConversionCodes.BGR2GRAY);
+        Assert.Equal(MatType.CV_32FC1, dst.Type());
+        Assert.Equal(1f, dst[1, 2], 5);
+        Assert.True(empty.Empty());
+        Assert.Equal(0, empty.Dims);
+    }
+
+    [Fact]
+    public void TypedHeaderPreservesZeroLengthAxesWhenChangingEmptyType()
+    {
+        using var source = new Mat<byte>(new[] { 2, 0, 3 });
+        using var output = new Mat<float>(source);
+        Assert.Equal(MatType.CV_8UC1, source.Type());
+        Assert.Equal(MatType.CV_32FC1, output.Type());
+        Assert.Equal(3, output.Dims);
+        Assert.Equal((2, 0, 3), (output.Size(0), output.Size(1), output.Size(2)));
+        Assert.Empty(output);
+    }
+
+    [Fact]
+    public void MatOfTEnumeratesScalarOnce()
+    {
+        using var scalar = Mat<byte>.WrapPixelData([], new byte[] { 7 });
+        Assert.Equal(0, scalar.Dims);
+        Assert.Equal(1, scalar.Total());
+        Assert.Equal((byte)7, Assert.Single<byte>(scalar));
+        Assert.True(scalar.SetArray(new byte[] { 9 }));
+        Assert.Equal(new byte[] { 9 }, scalar.ToArray());
+        Assert.Throws<InvalidOperationException>(() => scalar.ToRectangularArray());
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1, 0)]
+    public void TypedCloneAcceptsEmptyRectangles(int width, int height)
+    {
+        using var source = new Mat<float>(2, 3);
+        using Mat<float> copy = source.Clone(new Rect(0, 0, width, height));
+        Assert.True(copy.Empty());
+        Assert.Equal(MatType.CV_32FC1, copy.Type());
+    }
+
+    [Fact]
+    public void TypedSlicesSharePixelsAndCloneOwnsItsCopy()
+    {
+        byte[] pixels = [1, 2, 3, 4, 5, 6];
+        using var mat = Mat<byte>.WrapPixelData(2, 3, pixels);
+        using Mat<byte> row = mat.Row(1);
+        using Mat<byte> col = mat.Col(1);
+        using Mat<byte> rows = mat.RowRange(1..);
+        using Mat<byte> cols = mat.ColRange(1, 3);
+        using Mat<byte> slice = mat.SubMat(.., 1..);
+        using Mat<byte> copy = mat.Clone(new Rect(1, 0, 2, 2));
+        using var alias = ((Mat)mat).Row(1);
+        Assert.IsType<Mat<byte>>(alias);
+        mat.Dispose();
+        row[0, 1] = 42;
+        Assert.Equal((byte)42, pixels[4]);
+        Assert.Equal((byte)42, col[1, 0]);
+        Assert.Equal((byte)42, rows[0, 1]);
+        Assert.Equal((byte)42, cols[1, 0]);
+        Assert.Equal(new byte[] { 2, 3, 42, 6 }, slice.ToArray());
+        Assert.Equal(new byte[] { 2, 3, 5, 6 }, copy.ToArray());
+    }
+
+    [Fact]
+    public void FlatArraysRespectTensorStrides()
+    {
+        var storage = new byte[12];
+        using var tensor = Mat<byte>.WrapPixelData([2, 2, 2], storage, steps: [6, 3]);
+        byte[] values = [1, 2, 3, 4, 5, 6, 7, 8];
+        Assert.Throws<ArgumentException>(() => tensor.SetArray(values[..7]));
+        Assert.True(tensor.SetArray(values));
+        Assert.Equal(new byte[] { 1, 2, 0, 3, 4, 0, 5, 6, 0, 7, 8, 0 }, storage);
+        Assert.Equal(values, tensor.ToArray());
+        Assert.Throws<InvalidOperationException>(() => tensor.ToRectangularArray());
+        Assert.Throws<InvalidOperationException>(() => tensor.SetRectangularArray(new byte[2, 4]));
+    }
+
+    [Fact]
+    public void ArrayConversionsRequireMatchingSignedness()
+    {
+        Check<byte, sbyte>(byte.MinValue, byte.MaxValue);
+        Check<sbyte, byte>(sbyte.MinValue, sbyte.MaxValue);
+        Check<ushort, short>(ushort.MinValue, ushort.MaxValue);
+        Check<short, ushort>(short.MinValue, short.MaxValue);
+
+        static void Check<T, TOther>(T min, T max)
+            where T : unmanaged
+            where TOther : unmanaged
+        {
+            using var mat = new Mat<T>(1, 2);
+            T[] values = [min, max];
+            Assert.True(mat.SetArray(values));
+            Assert.Throws<OpenCvSharpException>(() => mat.GetArray(out TOther[] _));
+            Assert.Throws<OpenCvSharpException>(() => mat.SetArray(new TOther[2]));
+            Assert.Equal(values, mat.ToArray());
+
+            Assert.True(mat.SetRectangularArray(new T[,] { { max, min } }));
+            Assert.Throws<OpenCvSharpException>(() => mat.GetRectangularArray(out TOther[,] _));
+            Assert.Throws<OpenCvSharpException>(() => mat.SetRectangularArray(new TOther[1, 2]));
+            var result = mat.ToRectangularArray();
+            Assert.Equal(max, result[0, 0]);
+            Assert.Equal(min, result[0, 1]);
+        }
+    }
+
+    [Fact]
+    public void ArrayConversionsUseElementTypesAndPreserveEmptyAxes()
+    {
+        using var vector = Mat<uint>.WrapPixelData([2], new uint[] { 1, uint.MaxValue });
+        Assert.Equal(new uint[] { 1, uint.MaxValue }, vector.ToArray());
+        Assert.Throws<InvalidOperationException>(() => vector.ToRectangularArray());
+        using var points = new Mat<Point>(1, 1);
+        Assert.True(points.SetArray(new[] { new Vec2i(3, 4) }));
+        Assert.True(points.GetArray(out Size[] sizes));
+        Assert.Equal(new Size(3, 4), Assert.Single(sizes));
+        using var empty = new Mat<byte>(2, 0);
+        Assert.Equal(2, empty.ToRectangularArray().GetLength(0));
+        using var tensor = new Mat<byte>(new[] { 2, 0, 3 });
+        Assert.Empty(tensor.ToArray());
+    }
+
+    [Fact]
+    public void MatOfTEnumerationSkipsEmptyMatrices()
+    {
+        using var empty = new Mat<byte>();
+        using var zeroAxis = new Mat<byte>(new[] { 2, 0, 3 });
+        Assert.Empty(empty);
+        Assert.Empty(zeroAxis);
+    }
+
+    [Fact]
     public void MatOfTElementIndexerAndEnumerable()
     {
         using var mat = new Mat<int>(2, 2);
@@ -407,6 +753,58 @@ public class MatTest : TestBase
 #endif
 
     [Fact]
+    public void TypedTransposeDistinguishesDeferredAndImmediateEvaluation()
+    {
+        using var source = new Mat<int>(2, 3, Scalar.All(0));
+        Mat alias = source;
+        source[1, 2] = 7;
+        MatExpr typedExpression = source.T();
+        MatExpr baseExpression = alias.T();
+        using Mat<int> snapshot = typedExpression.ToMat<int>();
+
+        source[1, 2] = 42;
+        using var typedResult = typedExpression.ToMat<int>();
+        using var baseResult = baseExpression.ToMat();
+        Assert.Equal(42, typedResult.At<int>(2, 1));
+        Assert.Equal(42, baseResult.At<int>(2, 1));
+        source.Dispose();
+        Assert.Equal(new Size(2, 3), snapshot.Size());
+        Assert.Equal(7, snapshot[2, 1]);
+    }
+
+    [Fact]
+    public void TypedExpressionValidatesResultWithoutConversion()
+    {
+        using var source = new Mat<float>(2, 3, Scalar.All(4));
+        var expr = source + Scalar.All(2);
+        Assert.Throws<OpenCvSharpException>(() => expr.ToMat<int>());
+        Assert.Throws<OpenCvSharpException>(() => expr.ToMat<Vec2f>());
+        using var result = expr.ToMat<float>();
+        Assert.Equal(6f, result[1, 2]);
+    }
+
+    [Fact]
+    public void TypedExpressionAcceptsEquivalentLayouts()
+    {
+        using var source = new Mat<Point>(2, 3, new Scalar(3, 4));
+        using var result = source.T().ToMat<Vec2i>();
+        Assert.Equal(new Vec2i(3, 4), result[2, 1]);
+    }
+
+    [Fact]
+    public void TransposeCopiesStridedMultichannelPixels()
+    {
+        using var source = new Mat(2, 4, MatType.CV_8UC3, Scalar.All(0));
+        using var roi = source.ColRange(1, 4);
+        var pixel = new Vec3b(3, 5, 7);
+        roi.Set(1, 0, pixel);
+        using var result = roi.T().ToMat<Vec3b>();
+        Assert.Equal(MatType.CV_8UC3, result.Type());
+        Assert.Equal(new Size(2, 3), result.Size());
+        Assert.Equal(pixel, result.At<Vec3b>(0, 1));
+    }
+
+    [Fact]
     public void T()
     {
         var data = new byte[] { 1, 10, 100 };
@@ -452,6 +850,126 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void InvalidRowOperationsLeaveTheHeaderUnchanged()
+    {
+        using var mat = new Mat<float>(2, 3, Scalar.All(42));
+        var data = mat.Data;
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.Reserve(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.ReserveBuffer(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.Resize(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.Resize(-1, Scalar.All(0)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.PopBack(-1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => mat.PopBack(3));
+        mat.PopBack(0);
+        Assert.Equal(data, mat.Data);
+        Assert.Equal(new Size(3, 2), mat.Size());
+        Assert.Equal(42f, mat[1, 2]);
+    }
+
+    [Fact]
+    public void ResizeToZeroRemovesRowsEvenWhenThereAreNoColumns()
+    {
+        using var mat = new Mat(5, 0, MatType.CV_8UC1);
+        using var filled = new Mat(5, 0, MatType.CV_8UC1);
+        Assert.True(mat.Empty());
+        mat.Reserve(0);
+        Assert.Equal(5, mat.Rows);
+        mat.Resize(0);
+        filled.Resize(0, Scalar.All(42));
+        Assert.Equal(0, mat.Rows);
+        Assert.Equal(0, filled.Rows);
+        Assert.Equal(0, mat.Cols);
+        Assert.Equal(0, filled.Cols);
+    }
+
+    [Fact]
+    public void ZeroRowOperationsPreserveEmptyHeaders()
+    {
+        using var empty = new Mat();
+        using var released = new Mat<float>(2, 3);
+        released.Release();
+        using var shaped = new Mat<float>(0, 3);
+        foreach (var mat in new Mat[] { empty, released, shaped })
+        {
+            var dims = mat.Dims;
+            var cols = mat.Cols;
+            mat.Reserve(0);
+            mat.Resize(0);
+            mat.Resize(0, Scalar.All(42));
+            Assert.True(mat.Empty());
+            Assert.Equal(dims, mat.Dims);
+            Assert.Equal(cols, mat.Cols);
+            Assert.Throws<ArgumentOutOfRangeException>(() => mat.Resize(-1));
+        }
+
+        empty.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => empty.Reserve(0));
+        Assert.Throws<ObjectDisposedException>(() => empty.Resize(0));
+    }
+
+    [Fact]
+    public void RowOperationsRejectTrueVectorsBeforeNativeReallocation()
+    {
+        using var vector = Mat<byte>.WrapPixelData([1], new byte[] { 11 });
+        using var column = new Mat<byte>(2, 1, Scalar.All(42));
+        Assert.Throws<InvalidOperationException>(() => vector.Reserve(0));
+        Assert.Throws<InvalidOperationException>(() => vector.Resize(0));
+        Assert.Throws<InvalidOperationException>(() => vector.Reserve(32));
+        Assert.Throws<InvalidOperationException>(() => vector.Resize(32, Scalar.All(9)));
+        Assert.Throws<InvalidOperationException>(() => vector.PopBack());
+        Assert.Throws<InvalidOperationException>(() => vector.PushBack(column));
+        Assert.Throws<InvalidOperationException>(() => column.PushBack(vector));
+        Assert.Equal(11, vector.At<byte>(0));
+        column.Resize(3, Scalar.All(9));
+        Assert.Equal(9, column.At<byte>(2));
+    }
+
+    [Fact]
+    public void RowOperationsPreserveInnerDimensions()
+    {
+        using var tensor = Mat<byte>.WrapPixelData([2, 2, 2], new byte[] { 1, 2, 3, 4, 5, 6, 7, 8 });
+        tensor.Resize(3, Scalar.All(10));
+        Assert.Equal(8, tensor.At<byte>(1, 1, 1));
+        Assert.Equal(10, tensor.At<byte>(2, 1, 1));
+        tensor.PopBack();
+        Assert.Equal(2, tensor.Size(0));
+        Assert.Equal(8L, tensor.Total());
+    }
+
+    [Fact]
+    public void RowGrowthRequiresAnInnerShape()
+    {
+        using var mat = new Mat<float>();
+        mat.Reserve(0);
+        Assert.Throws<InvalidOperationException>(() => mat.Reserve(1));
+        Assert.Throws<InvalidOperationException>(() => mat.Resize(1));
+        using var scalar = Mat.WrapPixelData([], MatType.CV_32FC1, new float[1]);
+        Assert.Throws<InvalidOperationException>(() => scalar.Resize(1));
+        Assert.Throws<InvalidOperationException>(() => mat.PushBack(scalar));
+    }
+
+    [Fact]
+    public void ReserveBufferRoundsUpToWholeTypedPixels()
+    {
+        using Mat mat = new Mat<Point>();
+        mat.ReserveBuffer(9);
+        Assert.Equal(MatType.CV_32SC2, mat.Type());
+        Assert.Equal(2L, mat.Total());
+        mat.At<Point>(0, 1) = new Point(3, 4);
+        mat.ReserveBuffer(0);
+        Assert.Equal(new Point(3, 4), mat.At<Point>(0, 1));
+    }
+
+    [Fact]
+    public void ResizeFromZeroRowsPreservesWidthAndFillsNewRows()
+    {
+        using var mat = new Mat<float>(0, 3);
+        mat.Resize(2, Scalar.All(42));
+        Assert.Equal(new Size(3, 2), mat.Size());
+        Assert.Equal(42f, mat[1, 2]);
+    }
+
+    [Fact]
     public void Reserve()
     {
         using var mat = new Mat(1, 1, MatType.CV_8UC1);
@@ -472,25 +990,92 @@ public class MatTest : TestBase
     {
         {
             using var src = new Mat(2, 2, MatType.CV_8UC1);
-            using var dst = src.Reshape(0, 4);
+            using var dst = src.ReshapeRows(4);
             Assert.Equal(new Size(1, 4), dst.Size());
             Assert.Equal(MatType.CV_8UC1, dst.Type());
         }
         {
             using var src = new Mat(2, 2, MatType.CV_8UC3);
-            using var dst = src.Reshape(1, 0);
+            using var dst = src.ReshapeChannels(1);
             Assert.Equal(new Size(6, 2), dst.Size());
             Assert.Equal(MatType.CV_8UC1, dst.Type());
         }
     }
 
     [Fact]
+    public void PushBackPreservesTypedDestinationThroughBaseReference()
+    {
+        using var floats = new Mat<float>();
+        Mat dst = floats;
+        using var integers = new Mat<int>(1, 1, Scalar.All(7));
+
+        Assert.Throws<OpenCvSharpException>(() => dst.PushBack(integers));
+        Assert.True(dst.Empty());
+        Assert.Equal(MatType.CV_32FC1, dst.Type());
+
+        using var row = new Mat<float>(1, 1, Scalar.All(1));
+        dst.PushBack(row);
+        Assert.Throws<OpenCvSharpException>(() => dst.PushBack(integers));
+        Assert.Equal(1f, floats[0, 0]);
+        dst.PopBack(1);
+        row[0, 0] = 3;
+        dst.PushBack(row);
+        Assert.Equal(3f, floats[0, 0]);
+    }
+
+    [Fact]
+    public void PushBackAcceptsEquivalentPixelTypes()
+    {
+        using var points = new Mat<Point>();
+        using var sizes = new Mat<Size>(1, 1, new Scalar(3, 4));
+        points.PushBack(sizes);
+        using var vectors = new Mat<Vec2i>(1, 1, new Scalar(5, 6));
+        points.PushBack(vectors);
+        Assert.Equal(new Point(3, 4), points[0, 0]);
+        Assert.Equal(new Point(5, 6), points[1, 0]);
+    }
+
+    [Fact]
+    public void TypedRoiKeepsItsTypeAfterParentRelease()
+    {
+        using var parent = new Mat<float>(3, 4, Scalar.All(42));
+        using var roi = parent.SubMat(new Rect(1, 1, 2, 2));
+        parent.Release();
+        Assert.True(parent.Empty());
+        Assert.False(parent.IsDisposed);
+        parent.PushBack(roi);
+        Assert.Equal(42f, parent[0, 0]);
+        Assert.Throws<OpenCvSharpException>(() => roi.Create(1, 1, MatType.CV_32SC1));
+        Assert.Equal(42f, roi[1, 1]);
+    }
+
+    [Fact]
+    public void ReleaseKeepsTheTypedHeaderReusableUntilDisposed()
+    {
+        using Mat mat = new Mat<float>(2, 3);
+        var header = mat.CvPtr;
+        mat.Release();
+        mat.Release();
+        Assert.Equal(header, mat.CvPtr);
+        Assert.True(mat.Empty());
+        Assert.Equal(IntPtr.Zero, mat.Data);
+        Assert.Equal(MatType.CV_32FC1, mat.Type());
+        Assert.Throws<OpenCvSharpException>(() => mat.Create(1, 1, MatType.CV_32SC1));
+        mat.Create(1, 1, MatType.CV_32FC1);
+        mat.At<float>(0, 0) = 7;
+        Assert.Equal(7f, mat.At<float>(0, 0));
+        mat.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => mat.Release());
+    }
+
+    [Fact]
     public void PushBack()
     {
         using var m = new Mat<double>();
-        m.PushBack(1.2);
-        m.PushBack(3.4);
-        m.PushBack(5.6);
+        using var first = Mat.FromArray(1.2, 3.4);
+        using var last = Mat.FromArray(5.6);
+        m.PushBack(first);
+        m.PushBack(last);
 
         Assert.Equal(1.2, m.Get<double>(0), 6);
         Assert.Equal(3.4, m.Get<double>(1), 6);
@@ -1294,10 +1879,53 @@ public class MatTest : TestBase
     }
 
     [Fact]
+    public void ToRawBytesPreservesBitsAndReturnsIndependentStorage()
+    {
+        using var empty = new Mat();
+        Assert.Empty(empty.ToRawBytes());
+        using var signed = new Mat<sbyte>(1, 2);
+        signed.SetArray(new sbyte[] { -1, -128 });
+        Assert.Equal(new byte[] { 255, 128 }, signed.ToRawBytes());
+
+        using var image = new Mat(1, 2, MatType.CV_16UC1);
+        image.SetArray(new ushort[] { 0x1234, 0x5678 });
+        var bytes = image.ToRawBytes();
+        image.SetTo(Scalar.All(0));
+        Assert.Equal(BitConverter.GetBytes((ushort)0x1234).Concat(BitConverter.GetBytes((ushort)0x5678)), bytes);
+    }
+
+    [Fact]
+    public void ToRawBytesPacksMultiChannelRoi()
+    {
+        using var image = new Mat(2, 2, MatType.CV_8UC3);
+        image.SetArray(new[] { new Vec3b(0, 0, 0), new Vec3b(1, 2, 3), new Vec3b(0, 0, 0), new Vec3b(4, 5, 6) });
+        using var roi = image.Col(1);
+        Assert.False(roi.IsContinuous());
+        Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, roi.ToRawBytes());
+    }
+
+    [Fact]
+    public void ImEncodePreservesLegacyImageConversions()
+    {
+        using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
+        ImageEncodingParam[] options = [new(ImwriteFlags.PngCompression, 1)];
+        var png = image.ImEncode(".png", options);
+        Assert.True(Cv2.ImEncode(".png", image, out var expected, options));
+        Assert.Equal(expected, png);
+#pragma warning disable CS0618 // Exercise the obsolete aliases.
+        Assert.Equal(png, image.ToBytes(".png", options));
+        using var array = Mat.FromImageData(png, ImreadModes.Unchanged);
+        using var span = Mat.FromImageData(png.AsSpan(), ImreadModes.Unchanged);
+#pragma warning restore CS0618
+        Assert.Equal(image.ToRawBytes(), array.ToRawBytes());
+        Assert.Equal(image.ToRawBytes(), span.ToRawBytes());
+    }
+
+    [Fact]
     public void EncodeWritesOnlyTheEncodedBytes()
     {
         using var image = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(42));
-        var expected = image.ToBytes();
+        var expected = image.ImEncode();
         using var stream = new System.IO.MemoryStream();
         Assert.True(Cv2.ImEncode(".png", image, stream));
         Assert.Equal(expected, stream.ToArray());
@@ -1422,7 +2050,7 @@ public class MatTest : TestBase
             Assert.Equal(6, mi_3d.Size(1));
             Assert.Equal(7, mi_3d.Size(2));
 
-            using var mi = mi_3d.Reshape(0, new int[] { mi_3d.Size(1), mi_3d.Size(2) });
+            using var mi = mi_3d.Reshape(new int[] { mi_3d.Size(1), mi_3d.Size(2) });
             Assert.Equal(2, mi.Dims);
             Assert.Equal(6, mi.Size(0));
             Assert.Equal(7, mi.Size(1));
@@ -1451,8 +2079,10 @@ public class MatTest : TestBase
 
         Parallel.For(0, rows, y =>
         {
-            var rowX = matX.AsRows<float>()[y];
-            var rowY = matY.AsRows<float>()[y];
+            using var localX = matX.AsView<float>();
+            using var localY = matY.AsView<float>();
+            var rowX = localX.AsRows()[y];
+            var rowY = localY.AsRows()[y];
             for (var x = 0; x < cols; x++)
             {
                 rowX[x] = 11f;
@@ -1460,8 +2090,10 @@ public class MatTest : TestBase
             }
         });
 
-        var resultX = matX.AsRows<float>();
-        var resultY = matY.AsRows<float>();
+        using var viewX = matX.AsView<float>();
+        using var viewY = matY.AsView<float>();
+        var resultX = viewX.AsRows();
+        var resultY = viewY.AsRows();
         for (var y = 0; y < rows; y++)
         {
             var rowX = resultX[y];
@@ -1484,7 +2116,8 @@ public class MatTest : TestBase
 
         static void AccessRow(Mat source, int row)
         {
-            _ = source.AsRows<byte>()[row];
+            using var view = source.AsView<byte>();
+            _ = view.AsRows()[row];
         }
     }
 }

@@ -33,13 +33,19 @@ CVAPI(ExceptionStatus) bioinspired_Retina_run(
 CVAPI(ExceptionStatus) bioinspired_Retina_getParvo(
     cv::bioinspired::Retina* obj, const interop::OutputArrayProxy* output)
 {
-    return cvTry([&] { obj->getParvo(OutProxy(*output)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        obj->getParvo(bound_output);
+    });
 }
 
 CVAPI(ExceptionStatus) bioinspired_Retina_getMagno(
     cv::bioinspired::Retina* obj, const interop::OutputArrayProxy* output)
 {
-    return cvTry([&] { obj->getMagno(OutProxy(*output)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        obj->getMagno(bound_output);
+    });
 }
 
 CVAPI(ExceptionStatus) bioinspired_Retina_clearBuffers(cv::bioinspired::Retina* obj)
@@ -92,7 +98,10 @@ CVAPI(ExceptionStatus) bioinspired_TransientAreasSegmentation_getPicture(
     cv::bioinspired::TransientAreasSegmentationModule* obj,
     const interop::OutputArrayProxy* output)
 {
-    return cvTry([&] { obj->getSegmentationPicture(OutProxy(*output)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_output = targets(*output);
+        obj->getSegmentationPicture(bound_output);
+    });
 }
 
 CVAPI(ExceptionStatus) bioinspired_TransientAreasSegmentation_clearBuffers(

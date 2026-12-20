@@ -1404,9 +1404,10 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
 
+        using var change = image.Source is Mat mat ? new Mat.StorageChange(mat) : default;
         NativeMethods.HandleException(
             NativeMethods.videoio_VideoCapture_retrieve_OutputArray(Handle, image.Proxy, flag, out var ret));
-
+        GC.KeepAlive(image.Source);
         return ret != 0;
     }
 
@@ -1421,14 +1422,7 @@ public class VideoCapture : CvObject
     /// <param name="streamIdx">non-zero streamIdx is only valid for multi-head camera live streams</param>
     /// <returns></returns>
     public bool Retrieve(OutputArray image, CameraChannels streamIdx)
-    {
-        ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_retrieve_OutputArray(Handle, image.Proxy, (int)streamIdx, out var ret));
-
-        return ret != 0;
-    }
+        => Retrieve(image, (int)streamIdx);
         
     /// <summary>
     /// Decodes and returns the grabbed video frame.
@@ -1444,13 +1438,7 @@ public class VideoCapture : CvObject
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(image);
-        image.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_retrieve_Mat(Handle, image.CvPtr, flag, out var ret));
-
-        GC.KeepAlive(image);
-        return ret != 0;
+        return Retrieve((OutputArray)image, flag);
     }
 
     /// <summary>
@@ -1464,17 +1452,7 @@ public class VideoCapture : CvObject
     /// <param name="streamIdx">non-zero streamIdx is only valid for multi-head camera live streams</param>
     /// <returns></returns>
     public bool Retrieve(Mat image, CameraChannels streamIdx)
-    {
-        ThrowIfDisposed();
-        ArgumentNullException.ThrowIfNull(image);
-        image.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_retrieve_Mat(Handle, image.CvPtr, (int)streamIdx, out var ret));
-
-        GC.KeepAlive(image);
-        return ret != 0;
-    }
+        => Retrieve(image, (int)streamIdx);
 
     /// <summary>
     /// Decodes and returns the grabbed video frame.
@@ -1503,13 +1481,18 @@ public class VideoCapture : CvObject
     /// frames in video file), the method returns false and the function returns empty image (with %cv::Mat, test it with Mat::empty()).
     /// </summary>
     /// <returns>`false` if no frames has been grabbed</returns>
+    /// <remarks>
+    /// A typed destination can reject the frame after it has been grabbed. Read does not rewind
+    /// the stream. Use a plain Mat if the frame format is unknown.
+    /// </remarks>
     public bool Read(OutputArray image)
     {
         ThrowIfDisposed();
 
+        using var change = image.Source is Mat mat ? new Mat.StorageChange(mat) : default;
         NativeMethods.HandleException(
             NativeMethods.videoio_VideoCapture_read_OutputArray(Handle, image.Proxy, out var ret));
-
+        GC.KeepAlive(image.Source);
         return ret != 0;
     }
         
@@ -1522,17 +1505,15 @@ public class VideoCapture : CvObject
     /// frames in video file), the method returns false and the function returns empty image (with %cv::Mat, test it with Mat::empty()).
     /// </summary>
     /// <returns>`false` if no frames has been grabbed</returns>
+    /// <remarks>
+    /// A typed destination can reject the frame after it has been grabbed. Read does not rewind
+    /// the stream. Use a plain Mat if the frame format is unknown.
+    /// </remarks>
     public bool Read(Mat image)
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(image);
-        image.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.videoio_VideoCapture_read_Mat(Handle, image.CvPtr, out var ret));
-
-        GC.KeepAlive(image);
-        return ret != 0;
+        return Read((OutputArray)image);
     }
 
     /// <summary>

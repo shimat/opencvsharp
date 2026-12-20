@@ -7,6 +7,64 @@ namespace OpenCvSharp.Tests.Core;
 public class UMatTest
 {
     [Fact]
+    public void CopyToUMatHonorsOptionalMaskAndReusesDestination()
+    {
+        using var source = new UMat(1, 2, MatType.CV_8UC1, Scalar.All(42));
+        using var target = new UMat(1, 2, MatType.CV_8UC1, Scalar.All(7));
+        using var mask = Mat.WrapPixelData(1, 2, MatType.CV_8UC1, new byte[] { 255, 0 });
+        source.CopyTo(target, mask);
+        using (var pixels = target.GetMat(AccessFlag.READ))
+        {
+            Assert.Equal(42, pixels.At<byte>(0, 0));
+            Assert.Equal(7, pixels.At<byte>(0, 1));
+        }
+
+        source.CopyTo(target);
+        using var result = target.GetMat(AccessFlag.READ);
+        Assert.Equal(42, result.At<byte>(0, 1));
+    }
+
+    [Fact]
+    public void RangeConstructorSharesTheSelectedPixels()
+    {
+        using var source = new UMat(4, 5, MatType.CV_8UC1, Scalar.All(0));
+        var rows = new Range(1, 3);
+        var cols = new Range(2, 5);
+        Assert.Throws<ArgumentException>(() => new UMat(source, rows, cols, UMatUsageFlags.HostMemory));
+        using var roi = new UMat(source, rows, cols);
+        Assert.Equal(new Size(3, 2), roi.Size());
+        using (var pixels = roi.GetMat(AccessFlag.WRITE))
+            pixels.At<byte>(0, 0) = 42;
+        using var parent = source.GetMat(AccessFlag.READ);
+        Assert.Equal(42, parent.At<byte>(1, 2));
+        Assert.Equal(0, parent.At<byte>(0, 0));
+    }
+
+    [Fact]
+    public void CreateAllocatesImagesAndTensors()
+    {
+        using var mat = new UMat();
+        mat.Create(2, 3, MatType.CV_8UC1);
+        Assert.Equal(new Size(3, 2), mat.Size());
+        mat.Create(MatType.CV_32FC1, 2, 3, 4);
+        Assert.Equal(3, mat.Dims);
+        Assert.Equal(24, mat.Total());
+        Assert.Equal(MatType.CV_32FC1, mat.Type());
+    }
+
+    [Fact]
+    public void ConstructTensorWithAndWithoutInitialValue()
+    {
+        int[] sizes = [2, 3, 4];
+        using var uninitialized = new UMat(sizes, MatType.CV_8UC1);
+        using var filled = new UMat(sizes, MatType.CV_8UC1, Scalar.All(7));
+        Assert.Equal(3, uninitialized.Dims);
+        Assert.Equal(24, uninitialized.Total());
+        using var mapped = filled.GetMat(AccessFlag.READ);
+        Assert.Equal((byte)7, mapped.At<byte>(1, 2, 3));
+    }
+
+    [Fact]
     public void NewAndDispose()
     {
         using var umat = new UMat();

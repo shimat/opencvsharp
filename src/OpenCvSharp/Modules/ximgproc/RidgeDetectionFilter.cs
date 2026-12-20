@@ -15,7 +15,7 @@ public class RidgeDetectionFilter : Algorithm
     /// Constructor
     /// </summary>
     private RidgeDetectionFilter(IntPtr smartPtr, IntPtr rawPtr)
-        : base(smartPtr, rawPtr, p => NativeMethods.HandleException(NativeMethods.ximgproc_Ptr_RFFeatureGetter_delete(p)))
+        : base(smartPtr, rawPtr, p => NativeMethods.HandleException(NativeMethods.ximgproc_Ptr_RidgeDetectionFilter_delete(p)))
     { }
     /// <summary>
     /// Create pointer to the Ridge detection filter.

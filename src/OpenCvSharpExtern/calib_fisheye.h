@@ -18,11 +18,11 @@
     const interop::OutputArrayProxy* jacobian)
 {
     return cvTry([&] {
-        cv::fisheye::projectPoints(InProxy(*objectPoints), OutProxy(*imagePoints), affine, InProxy(*K), InProxy(*D), alpha, OutProxy(*jacobian));
+        cv::fisheye::projectPoints(InProxy(*objectPoints), targets(*imagePoints), affine, InProxy(*K), InProxy(*D), alpha, targets(*jacobian));
     });
 }*/
 
-CVAPI(ExceptionStatus) calib_fisheye_projectPoints2(
+CVAPI(ExceptionStatus) calib_fisheye_projectPoints(
     const interop::InputArrayProxy* objectPoints,
     const interop::OutputArrayProxy* imagePoints,
     const interop::InputArrayProxy* rvec,
@@ -32,8 +32,10 @@ CVAPI(ExceptionStatus) calib_fisheye_projectPoints2(
     double alpha,
     const interop::OutputArrayProxy* jacobian)
 {
-    return cvTry([&] {
-        cv::fisheye::projectPoints(InProxy(*objectPoints), OutProxy(*imagePoints), InProxy(*rvec), InProxy(*tvec), InProxy(*K), InProxy(*D), alpha, OutProxy(*jacobian));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_imagePoints = targets(*imagePoints);
+        auto bound_jacobian = targets(*jacobian);
+        cv::fisheye::projectPoints(InProxy(targets, *objectPoints), bound_imagePoints, InProxy(targets, *rvec), InProxy(targets, *tvec), InProxy(targets, *K), InProxy(targets, *D), alpha, bound_jacobian);
     });
 }
 
@@ -44,12 +46,13 @@ CVAPI(ExceptionStatus) calib_fisheye_distortPoints(
     const interop::InputArrayProxy* D,
     double alpha)
 {
-    return cvTry([&] {
-        cv::fisheye::distortPoints(InProxy(*undistorted), OutProxy(*distorted), InProxy(*K), InProxy(*D), alpha);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_distorted = targets(*distorted);
+        cv::fisheye::distortPoints(InProxy(targets, *undistorted), bound_distorted, InProxy(targets, *K), InProxy(targets, *D), alpha);
     });
 }
 
-CVAPI(ExceptionStatus) calib_fisheye_distortPoints2(
+CVAPI(ExceptionStatus) calib_fisheye_distortPointsWithNewCameraMatrix(
     const interop::InputArrayProxy* undistorted,
     const interop::OutputArrayProxy* distorted,
     const interop::InputArrayProxy* Kundistorted,
@@ -57,8 +60,9 @@ CVAPI(ExceptionStatus) calib_fisheye_distortPoints2(
     const interop::InputArrayProxy* D,
     double alpha)
 {
-    return cvTry([&] {
-        cv::fisheye::distortPoints(InProxy(*undistorted), OutProxy(*distorted), InProxy(*Kundistorted), InProxy(*K), InProxy(*D), alpha);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_distorted = targets(*distorted);
+        cv::fisheye::distortPoints(InProxy(targets, *undistorted), bound_distorted, InProxy(targets, *Kundistorted), InProxy(targets, *K), InProxy(targets, *D), alpha);
     });
 }
 
@@ -70,8 +74,9 @@ CVAPI(ExceptionStatus) calib_fisheye_undistortPoints(
     const interop::InputArrayProxy* R,
     const interop::InputArrayProxy* P)
 {
-    return cvTry([&] {
-        cv::fisheye::undistortPoints(InProxy(*distorted), OutProxy(*undistorted), InProxy(*K), InProxy(*D), InProxy(*R), InProxy(*P));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_undistorted = targets(*undistorted);
+        cv::fisheye::undistortPoints(InProxy(targets, *distorted), bound_undistorted, InProxy(targets, *K), InProxy(targets, *D), InProxy(targets, *R), InProxy(targets, *P));
     });
 }
 
@@ -85,8 +90,10 @@ CVAPI(ExceptionStatus) calib_fisheye_initUndistortRectifyMap(
     const interop::OutputArrayProxy* map1,
     const interop::OutputArrayProxy* map2)
 {
-    return cvTry([&] {
-        cv::fisheye::initUndistortRectifyMap(InProxy(*K), InProxy(*D), InProxy(*R), InProxy(*P), cpp(size), m1type, OutProxy(*map1), OutProxy(*map2));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_map1 = targets(*map1);
+        auto bound_map2 = targets(*map2);
+        cv::fisheye::initUndistortRectifyMap(InProxy(targets, *K), InProxy(targets, *D), InProxy(targets, *R), InProxy(targets, *P), cpp(size), m1type, bound_map1, bound_map2);
     });
 }
 
@@ -98,8 +105,9 @@ CVAPI(ExceptionStatus) calib_fisheye_undistortImage(
     const interop::InputArrayProxy* Knew,
     interop::Size newSize)
 {
-    return cvTry([&] {
-        cv::fisheye::undistortImage(InProxy(*distorted), OutProxy(*undistorted), InProxy(*K), InProxy(*D), InProxy(*Knew), cpp(newSize));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_undistorted = targets(*undistorted);
+        cv::fisheye::undistortImage(InProxy(targets, *distorted), bound_undistorted, InProxy(targets, *K), InProxy(targets, *D), InProxy(targets, *Knew), cpp(newSize));
     });
 }
 
@@ -113,8 +121,9 @@ CVAPI(ExceptionStatus) calib_fisheye_estimateNewCameraMatrixForUndistortRectify(
     interop::Size newSize,
     double fov_scale)
 {
-    return cvTry([&] {
-        cv::fisheye::estimateNewCameraMatrixForUndistortRectify(InProxy(*K), InProxy(*D), cpp(image_size), InProxy(*R), OutProxy(*P), balance, cpp(newSize), fov_scale);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_P = targets(*P);
+        cv::fisheye::estimateNewCameraMatrixForUndistortRectify(InProxy(targets, *K), InProxy(targets, *D), cpp(image_size), InProxy(targets, *R), bound_P, balance, cpp(newSize), fov_scale);
     });
 }
 
@@ -130,7 +139,9 @@ CVAPI(ExceptionStatus) calib_fisheye_calibrate(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_K = targets(*K);
+        auto bound_D = targets(*D);
         // Work around an OpenCV 5 upstream regression: cv::fisheye::calibrate's internal
         // ComputeJacobians/EstimateUncertainties helpers (modules/calib/src/fisheye.cpp) subtract
         // a `cv::Mat(std::vector<Point2d>)` from the per-view points Mat without transposing it
@@ -156,7 +167,7 @@ CVAPI(ExceptionStatus) calib_fisheye_calibrate(
 
         *returnValue = cv::fisheye::calibrate(
             objectPointsRow, imagePointsRow, cpp(imageSize),
-            IoProxy(*K), IoProxy(*D), *rvecs, *tvecs, flags, cpp(criteria));
+            bound_K, bound_D, *rvecs, *tvecs, flags, cpp(criteria));
     });
 }
 
@@ -178,8 +189,13 @@ CVAPI(ExceptionStatus) calib_fisheye_stereoRectify(
     double balance,
     double fov_scale)
 {
-    return cvTry([&] {
-        cv::fisheye::stereoRectify(InProxy(*K1), InProxy(*D1), InProxy(*K2), InProxy(*D2), cpp(imageSize), InProxy(*R), InProxy(*tvec), OutProxy(*R1), OutProxy(*R2), OutProxy(*P1), OutProxy(*P2), OutProxy(*Q), flags, cpp(newImageSize), balance, fov_scale);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R1 = targets(*R1);
+        auto bound_R2 = targets(*R2);
+        auto bound_P1 = targets(*P1);
+        auto bound_P2 = targets(*P2);
+        auto bound_Q = targets(*Q);
+        cv::fisheye::stereoRectify(InProxy(targets, *K1), InProxy(targets, *D1), InProxy(targets, *K2), InProxy(targets, *D2), cpp(imageSize), InProxy(targets, *R), InProxy(targets, *tvec), bound_R1, bound_R2, bound_P1, bound_P2, bound_Q, flags, cpp(newImageSize), balance, fov_scale);
     });
 }
 
@@ -198,12 +214,18 @@ CVAPI(ExceptionStatus) calib_fisheye_stereoCalibrate(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_K1 = targets(*K1);
+        auto bound_D1 = targets(*D1);
+        auto bound_K2 = targets(*K2);
+        auto bound_D2 = targets(*D2);
+        auto bound_R = targets(*R);
+        auto bound_T = targets(*T);
         *returnValue = cv::fisheye::stereoCalibrate(
             *objectPoints, *imagePoints1, *imagePoints2,
-            IoProxy(*K1), IoProxy(*D1),
-            IoProxy(*K2), IoProxy(*D2),
-            cpp(imageSize), OutProxy(*R), OutProxy(*T), flags, cpp(criteria));
+            bound_K1, bound_D1,
+            bound_K2, bound_D2,
+            cpp(imageSize), bound_R, bound_T, flags, cpp(criteria));
     });
 }
 

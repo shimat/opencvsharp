@@ -63,16 +63,17 @@ CVAPI(ExceptionStatus) surface_matching_computeNormalsPC3d(
     interop::Vec3f viewpoint,
     int* returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pointCloudWithNormals = targets(*pointCloudWithNormals);
         cv::Mat result;
         const cv::Vec3f viewpointValue(viewpoint.val);
         *returnValue = cv::ppf_match_3d::computeNormalsPC3d(
-            static_cast<const cv::_InputArray&>(InProxy(*pointCloud)).getMat(),
+            static_cast<const cv::_InputArray&>(InProxy(targets, *pointCloud)).getMat(),
             result,
             numberOfNeighbors,
             flipViewpoint != 0,
             viewpointValue);
-        result.copyTo(OutProxy(*pointCloudWithNormals));
+        result.copyTo(bound_pointCloudWithNormals);
     });
 }
 

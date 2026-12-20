@@ -109,8 +109,9 @@ CVAPI(ExceptionStatus) calib_findChessboardCorners_InputArray(
     int flags,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::findChessboardCorners(InProxy(*image), cpp(patternSize), OutProxy(*corners), flags) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_corners = targets(*corners);
+        *returnValue = cv::findChessboardCorners(InProxy(targets, *image), cpp(patternSize), bound_corners, flags) ? 1 : 0;
     });
 }
 
@@ -138,15 +139,16 @@ CVAPI(ExceptionStatus) calib_findCirclesGrid_InputArray(
     cv::FeatureDetector* blobDetector,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_centers = targets(*centers);
         if (blobDetector == nullptr)
         {
-            *returnValue = cv::findCirclesGrid(InProxy(*image), cpp(patternSize), OutProxy(*centers), flags) ? 1 : 0;
+            *returnValue = cv::findCirclesGrid(InProxy(targets, *image), cpp(patternSize), bound_centers, flags) ? 1 : 0;
         }
         else
         {
             const cv::Ptr<cv::FeatureDetector> detectorPtr(blobDetector, BlobDetectorDeleter); // don't delete
-            *returnValue = cv::findCirclesGrid(InProxy(*image), cpp(patternSize), OutProxy(*centers), flags, detectorPtr) ? 1 : 0;
+            *returnValue = cv::findCirclesGrid(InProxy(targets, *image), cpp(patternSize), bound_centers, flags, detectorPtr) ? 1 : 0;
         }
     });
 }
@@ -181,14 +183,15 @@ CVAPI(ExceptionStatus) calib_findCirclesGrid_InputArray_Params(
     const calib_CirclesGridFinderParameters* parameters,
     int *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_centers = targets(*centers);
         cv::Ptr<cv::FeatureDetector> detectorPtr;
         if (blobDetector == nullptr)
             detectorPtr = cv::SimpleBlobDetector::create();
         else
             detectorPtr = cv::Ptr<cv::FeatureDetector>(blobDetector, BlobDetectorDeleter); // don't delete
         *returnValue = cv::findCirclesGrid(
-            InProxy(*image), cpp(patternSize), OutProxy(*centers), flags, detectorPtr, cpp(*parameters)) ? 1 : 0;
+            InProxy(targets, *image), cpp(patternSize), bound_centers, flags, detectorPtr, cpp(*parameters)) ? 1 : 0;
     });
 }
 
@@ -227,7 +230,9 @@ CVAPI(ExceptionStatus) calib_calibrateCamera_InputArray(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cameraMatrix = targets(*cameraMatrix);
+        auto bound_distCoeffs = targets(*distCoeffs);
         std::vector<cv::Mat> objectPointsVec(objectPointsSize);
         for (auto i = 0; i < objectPointsSize; i++)
             objectPointsVec[i] = *objectPoints[i];
@@ -236,7 +241,7 @@ CVAPI(ExceptionStatus) calib_calibrateCamera_InputArray(
             imagePointsVec[i] = *imagePoints[i];
 
         *returnValue = cv::calibrateCamera(objectPointsVec, imagePointsVec, cpp(imageSize),
-            IoProxy(*cameraMatrix), IoProxy(*distCoeffs), *rvecs, *tvecs, flags, cpp(criteria));
+            bound_cameraMatrix, bound_distCoeffs, *rvecs, *tvecs, flags, cpp(criteria));
     });
 }
 
@@ -256,7 +261,10 @@ CVAPI(ExceptionStatus) calib_calibrateCameraRO_InputArray(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cameraMatrix = targets(*cameraMatrix);
+        auto bound_distCoeffs = targets(*distCoeffs);
+        auto bound_newObjPoints = targets(*newObjPoints);
         std::vector<cv::Mat> objectPointsVec(objectPointsSize);
         for (auto i = 0; i < objectPointsSize; i++)
             objectPointsVec[i] = *objectPoints[i];
@@ -265,7 +273,7 @@ CVAPI(ExceptionStatus) calib_calibrateCameraRO_InputArray(
             imagePointsVec[i] = *imagePoints[i];
 
         *returnValue = cv::calibrateCameraRO(objectPointsVec, imagePointsVec, cpp(imageSize), iFixedPoint,
-            IoProxy(*cameraMatrix), IoProxy(*distCoeffs), *rvecs, *tvecs, OutProxy(*newObjPoints), flags, cpp(criteria));
+            bound_cameraMatrix, bound_distCoeffs, *rvecs, *tvecs, bound_newObjPoints, flags, cpp(criteria));
     });
 }
 
@@ -321,7 +329,15 @@ CVAPI(ExceptionStatus) calib_stereoCalibrate_InputArray(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cameraMatrix1 = targets(*cameraMatrix1);
+        auto bound_distCoeffs1 = targets(*distCoeffs1);
+        auto bound_cameraMatrix2 = targets(*cameraMatrix2);
+        auto bound_distCoeffs2 = targets(*distCoeffs2);
+        auto bound_R = targets(*R);
+        auto bound_T = targets(*T);
+        auto bound_E = targets(*E);
+        auto bound_F = targets(*F);
         std::vector<cv::Mat> objectPointsVec(opSize);
         std::vector<cv::Mat> imagePoints1Vec(ip1Size);
         std::vector<cv::Mat> imagePoints2Vec(ip2Size);
@@ -333,9 +349,9 @@ CVAPI(ExceptionStatus) calib_stereoCalibrate_InputArray(
             imagePoints2Vec[i] = *imagePoints2[i];
 
         *returnValue = cv::stereoCalibrate(objectPointsVec, imagePoints1Vec, imagePoints2Vec,
-            IoProxy(*cameraMatrix1), IoProxy(*distCoeffs1),
-            IoProxy(*cameraMatrix2), IoProxy(*distCoeffs2),
-            cpp(imageSize), OutProxy(*R), OutProxy(*T), OutProxy(*E), OutProxy(*F), flags, cpp(criteria));
+            bound_cameraMatrix1, bound_distCoeffs1,
+            bound_cameraMatrix2, bound_distCoeffs2,
+            cpp(imageSize), bound_R, bound_T, bound_E, bound_F, flags, cpp(criteria));
     });
 }
 
@@ -364,7 +380,11 @@ CVAPI(ExceptionStatus) calib_stereoCalibrate_array(
     interop::TermCriteria criteria,
     double *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R = targets(*R);
+        auto bound_T = targets(*T);
+        auto bound_E = targets(*E);
+        auto bound_F = targets(*F);
         std::vector<std::vector<cv::Point3f> > objectPointsVec(opSize1);
         std::vector<std::vector<cv::Point2f> > imagePoints1Vec(ip1Size1);
         std::vector<std::vector<cv::Point2f> > imagePoints2Vec(ip2Size1);
@@ -386,7 +406,7 @@ CVAPI(ExceptionStatus) calib_stereoCalibrate_array(
         *returnValue = cv::stereoCalibrate(objectPointsVec, imagePoints1Vec, imagePoints2Vec,
             cameraMatrix1M, distCoeffs1M,
             cameraMatrix2M, distCoeffs2M,
-            cpp(imageSize), OutProxy(*R), OutProxy(*T), OutProxy(*E), OutProxy(*F), flags, cpp(criteria));
+            cpp(imageSize), bound_R, bound_T, bound_E, bound_F, flags, cpp(criteria));
     });
 }
 
@@ -404,7 +424,9 @@ CVAPI(ExceptionStatus) calib_calibrateHandEye(
     const interop::OutputArrayProxy* t_cam2gripper,
     int32_t method)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R_cam2gripper = targets(*R_cam2gripper);
+        auto bound_t_cam2gripper = targets(*t_cam2gripper);
         std::vector<cv::Mat> R_gripper2base;
         std::vector<cv::Mat> t_gripper2base;
         std::vector<cv::Mat> R_target2cam;
@@ -416,7 +438,7 @@ CVAPI(ExceptionStatus) calib_calibrateHandEye(
         cv::calibrateHandEye(
             R_gripper2base, t_gripper2base, 
             R_target2cam, t_target2cam, 
-            OutProxy(*R_cam2gripper), OutProxy(*t_cam2gripper),
+            bound_R_cam2gripper, bound_t_cam2gripper,
             static_cast<cv::HandEyeCalibrationMethod>(method));
     });    
 }
@@ -445,7 +467,11 @@ CVAPI(ExceptionStatus) calib_calibrateRobotWorldHandEye_OutputArray(
     const interop::OutputArrayProxy* t_gripper2cam,
     int32_t method)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_R_base2world = targets(*R_base2world);
+        auto bound_t_base2world = targets(*t_base2world);
+        auto bound_R_gripper2cam = targets(*R_gripper2cam);
+        auto bound_t_gripper2cam = targets(*t_gripper2cam);
         std::vector<cv::Mat> R_gripper2base;
         std::vector<cv::Mat> t_gripper2base;
         std::vector<cv::Mat> R_target2cam;
@@ -457,8 +483,8 @@ CVAPI(ExceptionStatus) calib_calibrateRobotWorldHandEye_OutputArray(
         cv::calibrateRobotWorldHandEye(
             R_gripper2base, t_gripper2base,
             R_target2cam, t_target2cam,
-            OutProxy(*R_base2world), OutProxy(*t_base2world),
-            OutProxy(*R_gripper2cam), OutProxy(*t_gripper2cam),
+            bound_R_base2world, bound_t_base2world,
+            bound_R_gripper2cam, bound_t_gripper2cam,
             static_cast<cv::RobotWorldHandEyeCalibrationMethod>(method));
     });
 }

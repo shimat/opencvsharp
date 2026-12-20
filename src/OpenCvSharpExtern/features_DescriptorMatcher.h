@@ -162,15 +162,6 @@ CVAPI(ExceptionStatus) features_DescriptorMatcher_radiusMatch2(
     });
 }
 
-CVAPI(ExceptionStatus) features_DescriptorMatcher_create(
-    const char *descriptorMatcherType, cv::Ptr<cv::DescriptorMatcher> **returnValue)
-{
-    return cvTry([&] {
-        const cv::Ptr<cv::DescriptorMatcher> ret = cv::DescriptorMatcher::create(descriptorMatcherType);
-        *returnValue = new cv::Ptr<cv::DescriptorMatcher>(ret);
-    });
-}
-
 CVAPI(ExceptionStatus) features_DescriptorMatcher_create_MatcherType(
     int matcherType, cv::Ptr<cv::DescriptorMatcher> **returnValue)
 {
@@ -270,21 +261,6 @@ CVAPI(ExceptionStatus) features_FlannBasedMatcher_delete(cv::FlannBasedMatcher *
     });
 }
 
-CVAPI(ExceptionStatus) features_FlannBasedMatcher_add(
-    cv::FlannBasedMatcher *obj,
-    cv::Mat **descriptors,
-    int descriptorsSize)
-{
-    return cvTry([&] {
-        std::vector<cv::Mat> descriptorsVal(descriptorsSize);
-        for (int i = 0; i < descriptorsSize; i++)
-        {
-            descriptorsVal[i] = *(descriptors[i]);
-        }
-        obj->add(descriptorsVal);
-    });
-}
-
 CVAPI(ExceptionStatus) features_FlannBasedMatcher_clear(cv::FlannBasedMatcher *obj)
 {
     return cvTry([&] {
@@ -322,7 +298,6 @@ CVAPI(ExceptionStatus) features_Ptr_FlannBasedMatcher_delete(cv::Ptr<cv::FlannBa
 }
 
 #pragma endregion
-
 
 #ifdef HAVE_OPENCV_DNN
 

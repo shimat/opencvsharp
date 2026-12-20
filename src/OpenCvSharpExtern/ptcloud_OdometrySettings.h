@@ -30,8 +30,9 @@ CVAPI(ExceptionStatus) ptcloud_OdometrySettings_setCameraMatrix(cv::OdometrySett
 }
 CVAPI(ExceptionStatus) ptcloud_OdometrySettings_getCameraMatrix(cv::OdometrySettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getCameraMatrix(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getCameraMatrix(bound_val);
     });
 }
 
@@ -43,8 +44,9 @@ CVAPI(ExceptionStatus) ptcloud_OdometrySettings_setIterCounts(cv::OdometrySettin
 }
 CVAPI(ExceptionStatus) ptcloud_OdometrySettings_getIterCounts(cv::OdometrySettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getIterCounts(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getIterCounts(bound_val);
     });
 }
 
@@ -225,8 +227,9 @@ CVAPI(ExceptionStatus) ptcloud_OdometrySettings_setMinGradientMagnitudes(cv::Odo
 }
 CVAPI(ExceptionStatus) ptcloud_OdometrySettings_getMinGradientMagnitudes(cv::OdometrySettings *obj, const interop::OutputArrayProxy* val)
 {
-    return cvTry([&] {
-        obj->getMinGradientMagnitudes(OutProxy(*val));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_val = targets(*val);
+        obj->getMinGradientMagnitudes(bound_val);
     });
 }
 

@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     #region bm3d_image_denoising.hpp
 
@@ -51,14 +51,14 @@ static partial class NativeMethods
     #region dct_image_denoising.hpp
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus xphoto_dctDenoising(IntPtr src, IntPtr dst, double sigma, int psize);
+    internal static partial ExceptionStatus xphoto_dctDenoising_Output(IntPtr src, in OutputArrayProxy dst, double sigma, int psize);
 
     #endregion
 
     #region inpainting.hpp
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus xphoto_inpaint(IntPtr prt, IntPtr src, IntPtr dst, int algorithm);
+    internal static partial ExceptionStatus xphoto_inpaint_Output(IntPtr src, IntPtr mask, in OutputArrayProxy dst, int algorithm);
 
     #endregion
 

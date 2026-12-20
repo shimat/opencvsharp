@@ -109,7 +109,8 @@ public class TrackerKCF : Tracker
             if (extractor is null)
                 return;
 
-            using var imageMat = new Mat(image, ownsHandle: false);
+            using var imageMat = Mat.FromBorrowedHeader(image);
+            // The output header must remain writable by the extractor.
             using var featuresMat = new Mat(features, ownsHandle: false);
             var roiRect = Marshal.PtrToStructure<Rect>(roi);
             extractor(imageMat, roiRect, featuresMat);

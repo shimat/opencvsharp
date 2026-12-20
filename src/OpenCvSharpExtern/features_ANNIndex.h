@@ -55,8 +55,10 @@ CVAPI(ExceptionStatus) features_ANNIndex_knnSearch(
     int knn,
     int search_k)
 {
-    return cvTry([&] {
-        obj->knnSearch(InProxy(*query), OutProxy(*indices), OutProxy(*dists), knn, search_k);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_indices = targets(*indices);
+        auto bound_dists = targets(*dists);
+        obj->knnSearch(InProxy(targets, *query), bound_indices, bound_dists, knn, search_k);
     });
 }
 

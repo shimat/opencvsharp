@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 namespace OpenCvSharp.Internal;
 
 // ReSharper disable InconsistentNaming
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus dnn_Net_new(out IntPtr returnValue);
@@ -53,12 +53,12 @@ static partial class NativeMethods
     public static partial ExceptionStatus dnn_Net_forward1(OpenCvSafeHandle net, [MarshalAs(UnmanagedType.LPStr)] string? outputName, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus dnn_Net_forward2(
-        OpenCvSafeHandle net, IntPtr[] outputBlobs, int outputBlobsLength, [MarshalAs(UnmanagedType.LPStr)] string? outputName);
+    internal static partial ExceptionStatus dnn_Net_forward2_Outputs(
+        OpenCvSafeHandle net, OutputArrayProxy[] outputBlobs, int outputBlobsLength, [MarshalAs(UnmanagedType.LPStr)] string? outputName);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus dnn_Net_forward3(
-        OpenCvSafeHandle net, IntPtr[] outputBlobs, int outputBlobsLength, [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPStr)] string[] outBlobNames, int outBlobNamesLength);
+    internal static partial ExceptionStatus dnn_Net_forward3_Outputs(
+        OpenCvSafeHandle net, OutputArrayProxy[] outputBlobs, int outputBlobsLength, [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPStr)] string[] outBlobNames, int outBlobNamesLength);
         
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus dnn_Net_forwardAndRetrieve(

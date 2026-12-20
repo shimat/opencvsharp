@@ -111,29 +111,32 @@ CVAPI(ExceptionStatus) dnn_Net_forward1(cv::dnn::Net* net, const char *outputNam
     });
 }
 
-CVAPI(ExceptionStatus) dnn_Net_forward2(
-    cv::dnn::Net* net, cv::Mat **outputBlobs, int outputBlobsLength, const char *outputName)
+CVAPI(ExceptionStatus) dnn_Net_forward2_Outputs(
+    cv::dnn::Net* net, const interop::OutputArrayProxy* outputBlobs, int outputBlobsLength, const char *outputName)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputBlobs = targets.array(outputBlobs, outputBlobsLength);
         const auto outputNameStr = (outputName == nullptr) ? cv::String() : cv::String(outputName);
         std::vector<cv::Mat> outputBlobsVec;
-        toVec(outputBlobs, outputBlobsLength, outputBlobsVec);
+        toVec(bound_outputBlobs.data(), outputBlobsLength, outputBlobsVec);
 
         net->forward(outputBlobsVec, outputNameStr);
+        CV_Assert(outputBlobsVec.size() >= bound_outputBlobs.size());
 
         for (auto i = 0; i < outputBlobsLength; i++)
         {
-            *outputBlobs[i] = outputBlobsVec[i];
+            *bound_outputBlobs[i] = outputBlobsVec[i];
         }
     });
 }
 
-CVAPI(ExceptionStatus) dnn_Net_forward3(
-    cv::dnn::Net* net, cv::Mat **outputBlobs, int outputBlobsLength, const char **outBlobNames, int outBlobNamesLength)
+CVAPI(ExceptionStatus) dnn_Net_forward3_Outputs(
+    cv::dnn::Net* net, const interop::OutputArrayProxy* outputBlobs, int outputBlobsLength, const char **outBlobNames, int outBlobNamesLength)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputBlobs = targets.array(outputBlobs, outputBlobsLength);
         std::vector<cv::Mat> outputBlobsVec;
-        toVec(outputBlobs, outputBlobsLength, outputBlobsVec);
+        toVec(bound_outputBlobs.data(), outputBlobsLength, outputBlobsVec);
 
         std::vector<cv::String> outBlobNamesVec(outBlobNamesLength);
         for (auto i = 0; i < outBlobNamesLength; i++)
@@ -142,10 +145,11 @@ CVAPI(ExceptionStatus) dnn_Net_forward3(
         }
 
         net->forward(outputBlobsVec, outBlobNamesVec);
+        CV_Assert(outputBlobsVec.size() >= bound_outputBlobs.size());
 
         for (auto i = 0; i < outputBlobsLength; i++)
         {
-            *outputBlobs[i] = outputBlobsVec[i];
+            *bound_outputBlobs[i] = outputBlobsVec[i];
         }
     });
 }

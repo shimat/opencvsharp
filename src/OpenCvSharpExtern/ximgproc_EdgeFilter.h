@@ -30,8 +30,9 @@ CVAPI(ExceptionStatus) ximgproc_DTFilter_filter(
     const interop::OutputArrayProxy* dst,
     int dDepth)
 {
-    return cvTry([&] {
-        obj->filter(InProxy(*src), OutProxy(*dst), dDepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->filter(InProxy(targets, *src), bound_dst, dDepth);
     });
 }
 
@@ -58,8 +59,9 @@ CVAPI(ExceptionStatus) ximgproc_dtFilter(
     int mode,
     int numIters)
 {
-    return cvTry([&] {
-        cv::ximgproc::dtFilter(InProxy(*guide), InProxy(*src), OutProxy(*dst), sigmaSpatial, sigmaColor, mode, numIters);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::dtFilter(InProxy(targets, *guide), InProxy(targets, *src), bound_dst, sigmaSpatial, sigmaColor, mode, numIters);
     });
 }
 
@@ -86,8 +88,9 @@ CVAPI(ExceptionStatus) ximgproc_GuidedFilter_filter(
     const interop::OutputArrayProxy* dst,
     int dDepth)
 {
-    return cvTry([&] {
-        obj->filter(InProxy(*src), OutProxy(*dst), dDepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->filter(InProxy(targets, *src), bound_dst, dDepth);
     });
 }
 
@@ -111,8 +114,9 @@ CVAPI(ExceptionStatus) ximgproc_guidedFilter(
     double eps,
     int dDepth)
 {
-    return cvTry([&] {
-        cv::ximgproc::guidedFilter(InProxy(*guide), InProxy(*src), OutProxy(*dst), radius, eps, dDepth);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::guidedFilter(InProxy(targets, *guide), InProxy(targets, *src), bound_dst, radius, eps, dDepth);
     });
 }
 
@@ -139,15 +143,9 @@ CVAPI(ExceptionStatus) ximgproc_AdaptiveManifoldFilter_filter(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* joint)
 {
-    return cvTry([&] {
-        obj->filter(InProxy(*src), OutProxy(*dst), InProxy(*joint));
-    });
-}
-
-CVAPI(ExceptionStatus) ximgproc_AdaptiveManifoldFilter_collectGarbage(cv::ximgproc::AdaptiveManifoldFilter* obj)
-{
-    return cvTry([&] {
-        obj->collectGarbage();
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->filter(InProxy(targets, *src), bound_dst, InProxy(targets, *joint));
     });
 }
 
@@ -244,11 +242,11 @@ CVAPI(ExceptionStatus) ximgproc_amFilter(
     double sigma_r,
     int adjust_outliers)
 {
-    return cvTry([&] {
-        cv::ximgproc::amFilter(InProxy(*joint), InProxy(*src), OutProxy(*dst), sigma_s, sigma_r, adjust_outliers != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::amFilter(InProxy(targets, *joint), InProxy(targets, *src), bound_dst, sigma_s, sigma_r, adjust_outliers != 0);
     });
 }
-
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -261,8 +259,9 @@ CVAPI(ExceptionStatus) ximgproc_jointBilateralFilter(
     double sigmaSpace,
     int borderType)
 {
-    return cvTry([&] {
-        cv::ximgproc::jointBilateralFilter(InProxy(*joint), InProxy(*src), OutProxy(*dst), d, sigmaColor, sigmaSpace, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::jointBilateralFilter(InProxy(targets, *joint), InProxy(targets, *src), bound_dst, d, sigmaColor, sigmaSpace, borderType);
     });
 }
 
@@ -274,8 +273,9 @@ CVAPI(ExceptionStatus) ximgproc_bilateralTextureFilter(
     double sigmaAlpha,
     double sigmaAvg)
 {
-    return cvTry([&] {
-        cv::ximgproc::bilateralTextureFilter(InProxy(*src), OutProxy(*dst), fr, numIter, sigmaAlpha, sigmaAvg);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::bilateralTextureFilter(InProxy(targets, *src), bound_dst, fr, numIter, sigmaAlpha, sigmaAvg);
     });
 }
 
@@ -288,11 +288,11 @@ CVAPI(ExceptionStatus) ximgproc_rollingGuidanceFilter(
     int numOfIter,
     int borderType)
 {
-    return cvTry([&] {
-        cv::ximgproc::rollingGuidanceFilter(InProxy(*src), OutProxy(*dst), d, sigmaColor, sigmaSpace, numOfIter, borderType);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::rollingGuidanceFilter(InProxy(targets, *src), bound_dst, d, sigmaColor, sigmaSpace, numOfIter, borderType);
     });
 }
-
 
 //////////////////////////////////////////////////////////////////////////
 // FastBilateralSolverFilter 
@@ -317,8 +317,9 @@ CVAPI(ExceptionStatus) ximgproc_FastBilateralSolverFilter_filter(
     const interop::InputArrayProxy* confidence,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->filter(InProxy(*src), InProxy(*confidence) , OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->filter(InProxy(targets, *src), InProxy(targets, *confidence) , bound_dst);
     });
 }
 
@@ -350,12 +351,12 @@ CVAPI(ExceptionStatus) ximgproc_fastBilateralSolverFilter(
     int num_iter,
     double max_tol)
 {
-    return cvTry([&] {
-        cv::ximgproc::fastBilateralSolverFilter(InProxy(*guide), InProxy(*src), InProxy(*confidence), OutProxy(*dst),
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::fastBilateralSolverFilter(InProxy(targets, *guide), InProxy(targets, *src), InProxy(targets, *confidence), bound_dst,
             sigma_spatial, sigma_luma, sigma_chroma, lambda, num_iter, max_tol);
     });
 }
-
 
 //////////////////////////////////////////////////////////////////////////
 // FastGlobalSmootherFilter 
@@ -379,8 +380,9 @@ CVAPI(ExceptionStatus) ximgproc_FastGlobalSmootherFilter_filter(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->filter(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->filter(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -407,8 +409,9 @@ CVAPI(ExceptionStatus) ximgproc_fastGlobalSmootherFilter(
     double lambda_attenuation,
     int num_iter)
 {
-    return cvTry([&] {
-        cv::ximgproc::fastGlobalSmootherFilter(InProxy(*guide), InProxy(*src), OutProxy(*dst),
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::fastGlobalSmootherFilter(InProxy(targets, *guide), InProxy(targets, *src), bound_dst,
             lambda, sigma_color, lambda_attenuation, num_iter);
     });
 }
@@ -419,8 +422,9 @@ CVAPI(ExceptionStatus) ximgproc_l0Smooth(
     double lambda,
     double kappa)
 {
-    return cvTry([&] {
-        cv::ximgproc::l0Smooth(InProxy(*src), OutProxy(*dst), lambda, kappa);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::l0Smooth(InProxy(targets, *src), bound_dst, lambda, kappa);
     });
 }
 

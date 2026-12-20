@@ -8,10 +8,10 @@ using System.Runtime.InteropServices;
 namespace OpenCvSharp.Internal;
 
 // ReSharper disable InconsistentNaming
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus calib_fisheye_projectPoints2(
+    internal static partial ExceptionStatus calib_fisheye_projectPoints(
         in InputArrayProxy objectPoints, in OutputArrayProxy imagePoints, in InputArrayProxy rvec, in InputArrayProxy tvec,
         in InputArrayProxy K, in InputArrayProxy D, double alpha, in OutputArrayProxy jacobian);
 
@@ -20,7 +20,7 @@ static partial class NativeMethods
         in InputArrayProxy undistorted, in OutputArrayProxy distorted, in InputArrayProxy K, in InputArrayProxy D, double alpha);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus calib_fisheye_distortPoints2(
+    internal static partial ExceptionStatus calib_fisheye_distortPointsWithNewCameraMatrix(
         in InputArrayProxy undistorted, in OutputArrayProxy distorted, in InputArrayProxy Kundistorted, in InputArrayProxy K, in InputArrayProxy D, double alpha);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

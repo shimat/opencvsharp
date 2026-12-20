@@ -15,7 +15,13 @@ public class MatPinningTest
     [InlineData("diag")]
     [InlineData("reshape")]
     [InlineData("typed")]
+    [InlineData("asTyped")]
     [InlineData("identity")]
+    [InlineData("typedIdentity")]
+    [InlineData("expressionRow")]
+    [InlineData("expressionCol")]
+    [InlineData("expressionDiag")]
+    [InlineData("expressionRoi")]
     [InlineData("assigned")]
     public void ArrayLivesUntilLastHeaderIsDisposed(string survivor)
     {
@@ -34,6 +40,103 @@ public class MatPinningTest
         Assert.Equal(parent.Data, alias.Data);
         alias.AssignTo(parent);
         return parent.Row(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DoubleTransposeRetainsAliasedArrayUntilResultIsDisposed(bool typed)
+    {
+        using var result = TransposeWrappedArray(typed, twice: true, out var array);
+        Collect();
+        Assert.True(array.IsAlive);
+        VerifyWrite(result, array, 0);
+        result.Dispose();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(result);
+    }
+
+    [Fact]
+    public void SingleTransposeDoesNotRetainCopiedArray()
+    {
+        using var result = TransposeWrappedArray(typed: true, twice: false, out var array);
+        Collect();
+        Assert.False(array.IsAlive);
+        Assert.Equal((byte)6, result.At<byte>(2, 1));
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static Mat TransposeWrappedArray(bool typed, bool twice, out WeakReference array)
+    {
+        byte[] data = [1, 2, 3, 4, 5, 6];
+        array = new WeakReference(data);
+        using var source = Mat<byte>.WrapPixelData(2, 3, data);
+        var expression = source.T();
+        if (twice)
+            expression = expression.T();
+        return typed ? expression.ToMat<byte>() : expression.ToMat();
+    }
+
+    [Fact]
+    public void ReleaseDropsOnlyThisHeadersPin()
+    {
+        using var parent = CreateParent(out var array);
+        using var alias = parent.AsTyped<byte>();
+        parent.Release();
+        Collect();
+        VerifyWrite(alias, array, 0);
+        alias.Release();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(parent);
+        GC.KeepAlive(alias);
+    }
+
+    [Fact]
+    public void InPlaceRowChangesKeepTheArrayPinned()
+    {
+        using var parent = CreateParent(out var array);
+        parent.Reserve(4);
+        parent.PopBack();
+        parent.Resize(4, Scalar.All(0));
+        Collect();
+        VerifyWrite(parent, array, 0);
+    }
+
+    [Theory]
+    [InlineData("resize")]
+    [InlineData("push")]
+    [InlineData("create")]
+    [InlineData("buffer")]
+    public void ReplacingStorageDropsTheArrayPin(string operation)
+    {
+        using var parent = CreateParent(out var array);
+        switch (operation)
+        {
+            case "resize": parent.Resize(5); break;
+            case "push": parent.PushBack(parent); break;
+            case "create": parent.Create(8, 4, MatType.CV_8UC1); break;
+            case "buffer": parent.ReserveBuffer(64); break;
+        }
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(parent);
+    }
+
+    [Fact]
+    public void ReallocationReleasesOnlyTheReplacedHeadersPin()
+    {
+        using var parent = CreateParent(out var array);
+        using var child = parent.AsTyped<byte>();
+        parent.Reserve(16);
+        Assert.NotEqual(child.Data, parent.Data);
+        Collect();
+        VerifyWrite(child, array, 0);
+        child.Dispose();
+        Collect();
+        Assert.False(array.IsAlive);
+        GC.KeepAlive(parent);
     }
 
     [Fact]
@@ -83,7 +186,7 @@ public class MatPinningTest
                 "row" => original.Row(1),
                 "col" => original.Col(1),
                 "diag" => original.Diag(),
-                "reshape" => original.Reshape(1, 2),
+                "reshape" => original.ReshapeChannels(1, 2),
                 "assign" => new UMat(),
                 _ => throw new ArgumentOutOfRangeException(nameof(path)),
             };
@@ -234,9 +337,15 @@ public class MatPinningTest
                 "row" => parent.Row(0),
                 "col" => parent.Col(0),
                 "diag" => parent.Diag(),
-                "reshape" => parent.Reshape(1, 2),
+                "reshape" => parent.ReshapeChannels(1, 2),
                 "typed" => typed.SubMat(roi),
+                "asTyped" => parent.AsTyped<byte>(),
                 "identity" => parent.Plus().ToMat(),
+                "typedIdentity" => parent.Plus().ToMat<byte>(),
+                "expressionRow" => typed.T().T().Row(1).ToMat<byte>(),
+                "expressionCol" => typed.T().T().Col(1).ToMat<byte>(),
+                "expressionDiag" => typed.T().T().Diag().ToMat<byte>(),
+                "expressionRoi" => typed.T().T().SubMat(1, 3, 1, 3).ToMat<byte>(),
                 "assigned" => AssignIdentityBack(parent),
                 _ => throw new ArgumentOutOfRangeException(nameof(survivor)),
             };

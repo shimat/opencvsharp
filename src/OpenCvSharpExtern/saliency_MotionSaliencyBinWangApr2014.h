@@ -36,8 +36,9 @@ CVAPI(ExceptionStatus) saliency_MotionSaliencyBinWangApr2014_computeSaliency(
     const interop::OutputArrayProxy* saliencyMap,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = obj->computeSaliency(InProxy(*image), OutProxy(*saliencyMap)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_saliencyMap = targets(*saliencyMap);
+        *returnValue = obj->computeSaliency(InProxy(targets, *image), bound_saliencyMap) ? 1 : 0;
     });
 }
 

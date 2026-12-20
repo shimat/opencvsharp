@@ -4,15 +4,17 @@ namespace OpenCvSharp;
 
 /// <summary>
 /// Provides zero-allocation, zero-P/Invoke-per-element row access to a 2D <see cref="Mat"/>.
-/// Obtain via <see cref="Mat.AsRows{T}"/>. The data pointer, step, and dimensions are captured
-/// once at construction time, so all subsequent row indexing is pure pointer arithmetic.
+/// Obtain via <see cref="MatView{T}.AsRows"/> for checked pixels or <see cref="Mat.AsRawRows{T}"/>
+/// to reinterpret bytes. The accessor captures the pointer and stride once. Keep the owner alive
+/// and its storage unchanged while using the accessor and all returned spans.
 /// </summary>
-/// <typeparam name="T">Unmanaged element type matching the matrix element type (e.g. <see cref="Vec3b"/> for CV_8UC3).</typeparam>
+/// <typeparam name="T">Pixel or raw element type of each row.</typeparam>
 /// <remarks>
 /// <para>
 /// Typical usage for per-pixel iteration:
 /// <code>
-/// var rows = mat.AsRows&lt;Vec3b&gt;();
+/// using var view = mat.AsView&lt;Vec3b&gt;();
+/// var rows = view.AsRows();
 /// for (int r = 0; r &lt; rows.Count; r++)
 /// {
 ///     Span&lt;Vec3b&gt; row = rows[r];
@@ -30,12 +32,12 @@ namespace OpenCvSharp;
 /// <para>
 /// <b>Parallel usage:</b> <see cref="MatRowAccessor{T}"/> is safe to use concurrently from multiple threads
 /// as long as each thread writes to a distinct set of rows. Because <see cref="MatRowAccessor{T}"/> is a
-/// <c>ref struct</c> it cannot be captured by a lambda closure; instead, call <see cref="Mat.AsRows{T}"/>
-/// inside each iteration to obtain a per-thread local accessor:
+/// <c>ref struct</c> it cannot be captured by a lambda closure. Acquire the view inside each iteration:
 /// <code>
 /// Parallel.For(0, mat.Rows, y =&gt;
 /// {
-///     Span&lt;float&gt; row = mat.AsRows&lt;float&gt;()[y];
+///     using var local = mat.AsView&lt;float&gt;();
+///     Span&lt;float&gt; row = local.RowSpan(y);
 ///     for (int x = 0; x &lt; row.Length; x++)
 ///         row[x] = ComputeValue(y, x);
 /// });

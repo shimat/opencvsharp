@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // ReSharper disable InconsistentNaming
 
@@ -17,18 +17,18 @@ static partial class NativeMethods
         in InputOutputArrayProxy outImage, Scalar color, int flags);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus features_drawMatches(
+    internal static partial ExceptionStatus features_drawMatches_Output(
         IntPtr img1, KeyPoint[] keypoints1, int keypoints1Length,
         IntPtr img2, KeyPoint[] keypoints2, int keypoints2Length,
-        DMatch[] matches1to2, int matches1to2Length, IntPtr outImg,
+        DMatch[] matches1to2, int matches1to2Length, in OutputArrayProxy outImg,
         Scalar matchColor, Scalar singlePointColor,
         byte[]? matchesMask, int matchesMaskLength, int flags);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus features_drawMatchesKnn(
+    internal static partial ExceptionStatus features_drawMatchesKnn_Output(
         IntPtr img1, KeyPoint[] keypoints1, int keypoints1Length,
         IntPtr img2, KeyPoint[] keypoints2, int keypoints2Length,
         IntPtr[] matches1to2, int matches1to2Size1, int[] matches1to2Size2,
-        IntPtr outImg, Scalar matchColor, Scalar singlePointColor,
+        in OutputArrayProxy outImg, Scalar matchColor, Scalar singlePointColor,
         IntPtr[]? matchesMask, int matchesMaskSize1, int[]? matchesMaskSize2, int flags);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

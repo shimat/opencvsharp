@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // ReSharper disable InconsistentNaming
 
@@ -28,9 +28,9 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus features_Feature2D_compute1(OpenCvSafeHandle obj, in InputArrayProxy image, IntPtr keypoints, in OutputArrayProxy descriptors);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus features_Feature2D_compute2(
+    internal static partial ExceptionStatus features_Feature2D_compute2_Outputs(
         OpenCvSafeHandle detector, IntPtr[] images, int imageLength,
-        IntPtr keypoints, IntPtr[] descriptors, int descriptorsLength);
+        IntPtr keypoints, OutputArrayProxy[] descriptors, int descriptorsLength);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus features_Feature2D_detectAndCompute(
@@ -281,7 +281,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string modelPath, int maxKeypoints, float scoreThreshold, Size imageSize, int backendId, int targetId, out IntPtr returnValue);
 
     public static ExceptionStatus features_DISK_create(string modelPath, int maxKeypoints, float scoreThreshold, Size imageSize, int backendId, int targetId, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_DISK_create_Windows(modelPath, maxKeypoints, scoreThreshold, imageSize, backendId, targetId, out returnValue)
             : features_DISK_create_NotWindows(modelPath, maxKeypoints, scoreThreshold, imageSize, backendId, targetId, out returnValue);
 
@@ -318,7 +318,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string modelPath, Size inputSize, int normalizeDescriptors, int engine, int backend, int target, out IntPtr returnValue);
 
     public static ExceptionStatus features_ALIKED_create(string modelPath, Size inputSize, int normalizeDescriptors, int engine, int backend, int target, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_ALIKED_create_Windows(modelPath, inputSize, normalizeDescriptors, engine, backend, target, out returnValue)
             : features_ALIKED_create_NotWindows(modelPath, inputSize, normalizeDescriptors, engine, backend, target, out returnValue);
 

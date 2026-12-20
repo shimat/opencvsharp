@@ -11,7 +11,7 @@ using OpenCvSharp.Tracking.Legacy;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // legacy::Tracker (base init/update)
 
@@ -20,7 +20,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Tracker_update(IntPtr tracker, IntPtr image, ref Rect2d boundingBox, out int returnValue);
-
 
     // legacy::TrackerMIL
 
@@ -40,7 +39,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerMIL_get(IntPtr ptr, out IntPtr returnValue);
 
-
     // legacy::TrackerBoosting
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -54,7 +52,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerBoosting_get(IntPtr ptr, out IntPtr returnValue);
-
 
     // legacy::TrackerMedianFlow
 
@@ -70,18 +67,16 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerMedianFlow_get(IntPtr ptr, out IntPtr returnValue);
 
-
     // legacy::TrackerTLD (no Params overload - see TrackerTLD.cs)
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus tracking_legacy_TrackerTLD_create1(out IntPtr returnValue);
+    public static partial ExceptionStatus tracking_legacy_TrackerTLD_create(out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerTLD_delete(IntPtr ptr);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerTLD_get(IntPtr ptr, out IntPtr returnValue);
-
 
     // legacy::TrackerKCF
 
@@ -97,18 +92,16 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerKCF_get(IntPtr ptr, out IntPtr returnValue);
 
-
     // legacy::TrackerMOSSE (no Params struct exists for this tracker)
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus tracking_legacy_TrackerMOSSE_create1(out IntPtr returnValue);
+    public static partial ExceptionStatus tracking_legacy_TrackerMOSSE_create(out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerMOSSE_delete(IntPtr ptr);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_TrackerMOSSE_get(IntPtr ptr, out IntPtr returnValue);
-
 
     // legacy::TrackerCSRT
 
@@ -130,7 +123,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus tracking_legacy_TrackerCSRT_setInitialMask(IntPtr tracker, in InputArrayProxy mask);
 
-
     // legacy::upgradeTrackingAPI
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -141,7 +133,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_Ptr_UpgradedTracker_get(IntPtr ptr, out IntPtr returnValue);
-
 
     // legacy::MultiTracker
 
@@ -164,7 +155,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_MultiTracker_getObjects(IntPtr obj, IntPtr returnValue);
 
-
     // legacy::MultiTracker_Alt
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -185,7 +175,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus tracking_legacy_MultiTracker_Alt_boundingBoxes(OpenCvSafeHandle obj, IntPtr returnValue);
-
 
     // legacy::MultiTrackerTLD
 

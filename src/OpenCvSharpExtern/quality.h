@@ -24,8 +24,9 @@ CVAPI(ExceptionStatus) quality_QualityBase_compute(
 
 CVAPI(ExceptionStatus) quality_QualityBase_getQualityMap(cv::quality::QualityBase *obj, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->getQualityMap(OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->getQualityMap(bound_dst);
     });
 }
 
@@ -79,12 +80,9 @@ CVAPI(ExceptionStatus) quality_QualityPSNR_staticCompute(
     double maxPixelValue,
     interop::Scalar *returnValue)
 {
-    return cvTry([&] {
-        cv::Scalar ret;
-        if (qualityMap == nullptr)
-            ret = cv::quality::QualityPSNR::compute(InProxy(*ref), InProxy(*cmp), cv::noArray(), maxPixelValue);
-        else
-            ret = cv::quality::QualityPSNR::compute(InProxy(*ref), InProxy(*cmp), OutProxy(*qualityMap), maxPixelValue);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qualityMap = targets.optional(qualityMap);
+        const auto ret = cv::quality::QualityPSNR::compute(InProxy(targets, *ref), InProxy(targets, *cmp), bound_qualityMap, maxPixelValue);
         *returnValue = c(ret);
     });
 }
@@ -135,12 +133,9 @@ CVAPI(ExceptionStatus) quality_QualitySSIM_staticCompute(
     const interop::OutputArrayProxy* qualityMap,
     interop::Scalar *returnValue)
 {
-    return cvTry([&] {
-        cv::Scalar ret;
-        if (qualityMap == nullptr)
-            ret = cv::quality::QualitySSIM::compute(InProxy(*ref), InProxy(*cmp), cv::noArray());
-        else
-            ret = cv::quality::QualitySSIM::compute(InProxy(*ref), InProxy(*cmp), OutProxy(*qualityMap));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qualityMap = targets.optional(qualityMap);
+        const auto ret = cv::quality::QualitySSIM::compute(InProxy(targets, *ref), InProxy(targets, *cmp), bound_qualityMap);
         *returnValue = c(ret);
     });
 }
@@ -177,12 +172,9 @@ CVAPI(ExceptionStatus) quality_QualityGMSD_staticCompute(
     const interop::OutputArrayProxy* qualityMap,
     interop::Scalar *returnValue)
 {
-    return cvTry([&] {
-        cv::Scalar ret;
-        if (qualityMap == nullptr)
-            ret = cv::quality::QualityGMSD::compute(InProxy(*ref), InProxy(*cmp), cv::noArray());
-        else
-            ret = cv::quality::QualityGMSD::compute(InProxy(*ref), InProxy(*cmp), OutProxy(*qualityMap));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qualityMap = targets.optional(qualityMap);
+        const auto ret = cv::quality::QualityGMSD::compute(InProxy(targets, *ref), InProxy(targets, *cmp), bound_qualityMap);
         *returnValue = c(ret);
     });
 }
@@ -219,12 +211,9 @@ CVAPI(ExceptionStatus) quality_QualityMSE_staticCompute(
     const interop::OutputArrayProxy* qualityMap,
     interop::Scalar *returnValue)
 {
-    return cvTry([&] {
-        cv::Scalar ret;
-        if (qualityMap == nullptr)
-            ret = cv::quality::QualityMSE::compute(InProxy(*ref), InProxy(*cmp), cv::noArray());
-        else
-            ret = cv::quality::QualityMSE::compute(InProxy(*ref), InProxy(*cmp), OutProxy(*qualityMap));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qualityMap = targets.optional(qualityMap);
+        const auto ret = cv::quality::QualityMSE::compute(InProxy(targets, *ref), InProxy(targets, *cmp), bound_qualityMap);
         *returnValue = c(ret);
     });
 }
@@ -283,8 +272,9 @@ CVAPI(ExceptionStatus) quality_QualityBRISQUE_staticCompute(
 
 CVAPI(ExceptionStatus) quality_QualityBRISQUE_computeFeatures(const interop::InputArrayProxy* img, const interop::OutputArrayProxy* features)
 {
-    return cvTry([&] {
-        cv::quality::QualityBRISQUE::computeFeatures(InProxy(*img), OutProxy(*features));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_features = targets(*features);
+        cv::quality::QualityBRISQUE::computeFeatures(InProxy(targets, *img), bound_features);
     });
 }
 

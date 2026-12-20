@@ -64,7 +64,7 @@ internal sealed unsafe class FacemarkFaceDetectorBridge : IDisposable
             var threadId = Environment.CurrentManagedThreadId;
             if (faces == null)
             {
-                using var image = new Mat(imagePointer, ownsHandle: false);
+                using var image = Mat.FromBorrowedHeader(imagePointer);
                 var result = detector(image) ?? [];
                 pendingResults[threadId] = result;
                 return result.Length;

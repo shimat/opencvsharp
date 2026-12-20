@@ -17,7 +17,7 @@ public class FileNodeIterator : CvObject, IEquatable<FileNodeIterator>, IEnumera
     public FileNodeIterator()
     {
         NativeMethods.HandleException(
-            NativeMethods.core_FileNodeIterator_new1(out var p));
+            NativeMethods.core_FileNodeIterator_new(out var p));
         InitSafeHandle(p);
     }
 

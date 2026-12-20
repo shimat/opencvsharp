@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 #pragma warning disable 1591
@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // ReSharper disable InconsistentNaming
 
@@ -24,7 +24,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string fontPathOrName, out IntPtr returnValue);
 
     public static ExceptionStatus imgproc_FontFace_new2(string fontPathOrName, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? imgproc_FontFace_new2_Windows(fontPathOrName, out returnValue)
             : imgproc_FontFace_new2_NotWindows(fontPathOrName, out returnValue);
 
@@ -40,7 +40,7 @@ static partial class NativeMethods
         OpenCvSafeHandle obj, [MarshalAs(StringUnmanagedTypeWindows)] string fontPathOrName, out int returnValue);
 
     public static ExceptionStatus imgproc_FontFace_set(OpenCvSafeHandle obj, string fontPathOrName, out int returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? imgproc_FontFace_set_Windows(obj, fontPathOrName, out returnValue)
             : imgproc_FontFace_set_NotWindows(obj, fontPathOrName, out returnValue);
 
@@ -55,7 +55,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string fontPath, out int returnValue);
 
     internal static ExceptionStatus imgproc_FontFace_setBuiltinFont(string fontName, string fontPath, out int returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? imgproc_FontFace_setBuiltinFont_Windows(fontName, fontPath, out returnValue)
             : imgproc_FontFace_setBuiltinFont_NotWindows(fontName, fontPath, out returnValue);
 

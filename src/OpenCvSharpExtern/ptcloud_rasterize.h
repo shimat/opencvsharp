@@ -18,9 +18,13 @@ CVAPI(ExceptionStatus) ptcloud_triangleRasterize(
     const interop::InputOutputArrayProxy* depthBuf, const interop::InputArrayProxy* world2cam,
     double fovY, double zNear, double zFar, int shading, int culling, int glCompatible)
 {
-    return cvTry([&] { cv::triangleRasterize(InProxy(*vertices), InProxy(*indices), InProxy(*colors),
-        IoProxy(*colorBuf), IoProxy(*depthBuf), InProxy(*world2cam), fovY, zNear, zFar,
-        ptcloud_rasterSettings(shading, culling, glCompatible)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_colorBuf = targets(*colorBuf);
+        auto bound_depthBuf = targets(*depthBuf);
+        cv::triangleRasterize(InProxy(targets, *vertices), InProxy(targets, *indices), InProxy(targets, *colors),
+        bound_colorBuf, bound_depthBuf, InProxy(targets, *world2cam), fovY, zNear, zFar,
+        ptcloud_rasterSettings(shading, culling, glCompatible));
+    });
 }
 
 CVAPI(ExceptionStatus) ptcloud_triangleRasterizeDepth(
@@ -28,9 +32,12 @@ CVAPI(ExceptionStatus) ptcloud_triangleRasterizeDepth(
     const interop::InputOutputArrayProxy* depthBuf, const interop::InputArrayProxy* world2cam,
     double fovY, double zNear, double zFar, int shading, int culling, int glCompatible)
 {
-    return cvTry([&] { cv::triangleRasterizeDepth(InProxy(*vertices), InProxy(*indices),
-        IoProxy(*depthBuf), InProxy(*world2cam), fovY, zNear, zFar,
-        ptcloud_rasterSettings(shading, culling, glCompatible)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_depthBuf = targets(*depthBuf);
+        cv::triangleRasterizeDepth(InProxy(targets, *vertices), InProxy(targets, *indices),
+        bound_depthBuf, InProxy(targets, *world2cam), fovY, zNear, zFar,
+        ptcloud_rasterSettings(shading, culling, glCompatible));
+    });
 }
 
 CVAPI(ExceptionStatus) ptcloud_triangleRasterizeColor(
@@ -39,8 +46,11 @@ CVAPI(ExceptionStatus) ptcloud_triangleRasterizeColor(
     const interop::InputArrayProxy* world2cam, double fovY, double zNear, double zFar,
     int shading, int culling, int glCompatible)
 {
-    return cvTry([&] { cv::triangleRasterizeColor(InProxy(*vertices), InProxy(*indices),
-        InProxy(*colors), IoProxy(*colorBuf), InProxy(*world2cam), fovY, zNear, zFar,
-        ptcloud_rasterSettings(shading, culling, glCompatible)); });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_colorBuf = targets(*colorBuf);
+        cv::triangleRasterizeColor(InProxy(targets, *vertices), InProxy(targets, *indices),
+        InProxy(targets, *colors), bound_colorBuf, InProxy(targets, *world2cam), fovY, zNear, zFar,
+        ptcloud_rasterSettings(shading, culling, glCompatible));
+    });
 }
 #endif

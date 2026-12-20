@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // The Algorithm object handle is an OpenCvSafeHandle, so the marshaller keeps the managed object
     // alive for the call and callers drop GC.KeepAlive(this). Shared by all Algorithm-derived types.

@@ -151,8 +151,9 @@ CVAPI(ExceptionStatus) ptcloud_VisualOdometry_getState(const cv::Ptr<Odometry>* 
 
 CVAPI(ExceptionStatus) ptcloud_VisualOdometry_getLastPose(const cv::Ptr<Odometry>* odometry, const interop::OutputArrayProxy* pose)
 {
-    return cvTry([&] {
-        cv::Mat((*odometry)->getLastPose()).copyTo(OutProxy(*pose));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_pose = targets(*pose);
+        cv::Mat((*odometry)->getLastPose()).copyTo(bound_pose);
     });
 }
 

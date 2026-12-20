@@ -4,10 +4,9 @@
 
 #include "include_opencv.h"
 
-
 #pragma region vector<uchar>
 
-CVAPI(std::vector<std::vector<uchar> >*) vector_vector_uchar_new1()
+CVAPI(std::vector<std::vector<uchar> >*) vector_vector_uchar_new()
 {
     return new std::vector<std::vector<uchar> >;
 }
@@ -47,7 +46,7 @@ CVAPI(void) vector_vector_uchar_delete(std::vector<std::vector<uchar> >* vec)
 
 #pragma region vector<int>
 
-CVAPI(std::vector<std::vector<int> >*) vector_vector_int_new1()
+CVAPI(std::vector<std::vector<int> >*) vector_vector_int_new()
 {
     return new std::vector<std::vector<int> >;
 }
@@ -87,7 +86,7 @@ CVAPI(void) vector_vector_int_delete(std::vector<std::vector<int> >* vec)
 
 #pragma region vector<double>
 
-CVAPI(std::vector<std::vector<double> >*) vector_vector_double_new1()
+CVAPI(std::vector<std::vector<double> >*) vector_vector_double_new()
 {
     return new std::vector<std::vector<double> >;
 }
@@ -127,12 +126,12 @@ CVAPI(void) vector_vector_double_delete(std::vector<std::vector<double> >* vec)
 
 #pragma region vector<cv::KeyPoint>
 
-CVAPI(std::vector<std::vector<cv::KeyPoint> >*) vector_vector_KeyPoint_new1()
+CVAPI(std::vector<std::vector<cv::KeyPoint> >*) vector_vector_KeyPoint_new()
 {
     return new std::vector<std::vector<cv::KeyPoint> >;
 }
 
-CVAPI(std::vector<std::vector<cv::KeyPoint> >*) vector_vector_KeyPoint_new3(
+CVAPI(std::vector<std::vector<cv::KeyPoint> >*) vector_vector_KeyPoint_newFromArray(
     cv::KeyPoint** values, int size1, int* size2)
 {
     std::vector<std::vector<cv::KeyPoint> >* vec = new std::vector<std::vector<cv::KeyPoint> >(size1);
@@ -170,7 +169,7 @@ CVAPI(void) vector_vector_KeyPoint_delete(std::vector<std::vector<cv::KeyPoint> 
 
 #pragma region vector<cv::DMatch>
 
-CVAPI(std::vector<std::vector<cv::DMatch> >*) vector_vector_DMatch_new1()
+CVAPI(std::vector<std::vector<cv::DMatch> >*) vector_vector_DMatch_new()
 {
     return new std::vector<std::vector<cv::DMatch> >;
 }
@@ -201,11 +200,11 @@ CVAPI(void) vector_vector_DMatch_delete(std::vector<std::vector<cv::DMatch> >* v
 #pragma endregion
 
 #pragma region vector<cv::Point>
-CVAPI(std::vector<std::vector<cv::Point> >*) vector_vector_Point_new1()
+CVAPI(std::vector<std::vector<cv::Point> >*) vector_vector_Point_new()
 {
     return new std::vector<std::vector<cv::Point> >;
 }
-CVAPI(std::vector<std::vector<cv::Point> >*) vector_vector_Point_new2(size_t size)
+CVAPI(std::vector<std::vector<cv::Point> >*) vector_vector_Point_newWithSize(size_t size)
 {
     return new std::vector<std::vector<cv::Point> >(size);
 }
@@ -232,7 +231,7 @@ CVAPI(void) vector_vector_Point_delete(std::vector<std::vector<cv::Point> >* vec
 
 #pragma region vector<cv::Point2f>
 
-CVAPI(std::vector<std::vector<cv::Point2f> >*) vector_vector_Point2f_new1()
+CVAPI(std::vector<std::vector<cv::Point2f> >*) vector_vector_Point2f_new()
 {
     return new std::vector<std::vector<cv::Point2f> >;
 }
@@ -265,7 +264,7 @@ CVAPI(void) vector_vector_Point2f_delete(std::vector<std::vector<cv::Point2f> >*
 #ifndef NO_CONTRIB
 #pragma region vector<cv::line_descriptor::KeyLine>
 
-CVAPI(std::vector<std::vector<cv::line_descriptor::KeyLine> >*) vector_vector_KeyLine_new1()
+CVAPI(std::vector<std::vector<cv::line_descriptor::KeyLine> >*) vector_vector_KeyLine_new()
 {
     return new std::vector<std::vector<cv::line_descriptor::KeyLine> >;
 }

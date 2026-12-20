@@ -158,7 +158,8 @@ CVAPI(ExceptionStatus) aruco_drawDetectedMarkers(
 	int* idx, int idxCount,
 	interop::Scalar borderColor)
 {
-	return cvTry([&] {
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
 		std::vector< std::vector<cv::Point2f> > cornerVec(cornerSize1);
 		std::vector<int> idxVec;
 
@@ -167,8 +168,8 @@ CVAPI(ExceptionStatus) aruco_drawDetectedMarkers(
 		if (idx != nullptr)
 			idxVec = std::vector<int>(idx, idx + idxCount);
 
-		cv::aruco::drawDetectedMarkers(IoProxy(*image), cornerVec, idxVec, cpp(borderColor));
-	});
+		cv::aruco::drawDetectedMarkers(bound_image, cornerVec, idxVec, cpp(borderColor));
+    });
 }
 
 CVAPI(ExceptionStatus) aruco_getPredefinedDictionary(int name, cv::aruco::Dictionary** returnValue)
@@ -310,9 +311,10 @@ CVAPI(ExceptionStatus) aruco_Dictionary_generateImageMarker(
 	const interop::OutputArrayProxy* img,
 	int borderBits)
 {
-	return cvTry([&] {
-		obj->generateImageMarker(id, sidePixels, OutProxy(*img), borderBits);
-	});
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+		obj->generateImageMarker(id, sidePixels, bound_img, borderBits);
+    });
 }
 
 CVAPI(ExceptionStatus) aruco_Dictionary_getByteListFromBits(
@@ -369,7 +371,8 @@ CVAPI(ExceptionStatus) aruco_drawDetectedDiamonds(
 	std::vector<cv::Vec4i>* ids,
 	interop::Scalar borderColor)
 {
-	return cvTry([&] {
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
 		std::vector< std::vector<cv::Point2f> > cornerVec(cornerSize1);
 
 		for (int i = 0; i < cornerSize1; i++)
@@ -377,8 +380,8 @@ CVAPI(ExceptionStatus) aruco_drawDetectedDiamonds(
 
 		const cv::_InputArray idArray = (ids != nullptr) ? *ids : static_cast<cv::_InputArray>(cv::noArray());
 
-		cv::aruco::drawDetectedDiamonds(IoProxy(*image), cornerVec, idArray, cpp(borderColor));
-	});
+		cv::aruco::drawDetectedDiamonds(bound_image, cornerVec, idArray, cpp(borderColor));
+    });
 }
 
 CVAPI(ExceptionStatus) aruco_drawDetectedCornersCharuco(
@@ -387,11 +390,12 @@ CVAPI(ExceptionStatus) aruco_drawDetectedCornersCharuco(
 	std::vector<int>* ids,
 	interop::Scalar cornerColor)
 {
-	return cvTry([&] {
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
 		cv::_InputArray idArray = cv::noArray();
 		if (ids != nullptr) idArray = *ids;
-		cv::aruco::drawDetectedCornersCharuco(IoProxy(*image), *corners, idArray, cpp(cornerColor));
-	});
+		cv::aruco::drawDetectedCornersCharuco(bound_image, *corners, idArray, cpp(cornerColor));
+    });
 }
 
 // ==================== ArucoDetector ====================
@@ -648,9 +652,10 @@ CVAPI(ExceptionStatus) aruco_CharucoBoard_generateImage(
 	int marginSize,
 	int borderBits)
 {
-	return cvTry([&] {
-		ptr->generateImage(cpp(outSize), OutProxy(*img), marginSize, borderBits);
-	});
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+		ptr->generateImage(cpp(outSize), bound_img, marginSize, borderBits);
+    });
 }
 
 CVAPI(ExceptionStatus) aruco_CharucoBoard_checkCharucoCornersCollinear(
@@ -904,12 +909,14 @@ CVAPI(ExceptionStatus) aruco_Board_matchImagePoints(
 	const interop::OutputArrayProxy* objPoints,
 	const interop::OutputArrayProxy* imgPoints)
 {
-	return cvTry([&] {
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_objPoints = targets(*objPoints);
+        auto bound_imgPoints = targets(*imgPoints);
 		std::vector<std::vector<cv::Point2f>> cornersVec(detectedCornersSize1);
 		for (int i = 0; i < detectedCornersSize1; i++)
 			cornersVec[i] = std::vector<cv::Point2f>(detectedCorners[i], detectedCorners[i] + detectedCornersSize2[i]);
-		ptr->matchImagePoints(cornersVec, InProxy(*detectedIds), OutProxy(*objPoints), OutProxy(*imgPoints));
-	});
+		ptr->matchImagePoints(cornersVec, InProxy(targets, *detectedIds), bound_objPoints, bound_imgPoints);
+    });
 }
 
 // For cv::CharucoBoard, matchImagePoints() expects a flat vector<Point2f> of ChArUco corners
@@ -921,9 +928,11 @@ CVAPI(ExceptionStatus) aruco_Board_matchImagePoints_flat(
 	const interop::OutputArrayProxy* objPoints,
 	const interop::OutputArrayProxy* imgPoints)
 {
-	return cvTry([&] {
-		ptr->matchImagePoints(*detectedCorners, InProxy(*detectedIds), OutProxy(*objPoints), OutProxy(*imgPoints));
-	});
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_objPoints = targets(*objPoints);
+        auto bound_imgPoints = targets(*imgPoints);
+		ptr->matchImagePoints(*detectedCorners, InProxy(targets, *detectedIds), bound_objPoints, bound_imgPoints);
+    });
 }
 
 CVAPI(ExceptionStatus) aruco_Board_generateImage(
@@ -933,9 +942,10 @@ CVAPI(ExceptionStatus) aruco_Board_generateImage(
 	int marginSize,
 	int borderBits)
 {
-	return cvTry([&] {
-		ptr->generateImage(cpp(outSize), OutProxy(*img), marginSize, borderBits);
-	});
+	return cvTry([&](MatOutputs& targets) {
+        auto bound_img = targets(*img);
+		ptr->generateImage(cpp(outSize), bound_img, marginSize, borderBits);
+    });
 }
 
 // ==================== GridBoard ====================

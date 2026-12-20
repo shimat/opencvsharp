@@ -3,14 +3,14 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus stitching_detail_focalsFromHomography(
         IntPtr homography, out double f0, out double f1, out int f0Ok, out int f1Ok);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus stitching_detail_calibrateRotatingCamera(
-        IntPtr homographies, IntPtr cameraMatrix, out int returnValue);
+    internal static partial ExceptionStatus stitching_detail_calibrateRotatingCamera_Output(
+        IntPtr homographies, in OutputArrayProxy cameraMatrix, out int returnValue);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus stitching_detail_overlapRoi(
         Point tl1, Point tl2, Size sz1, Size sz2, out Rect roi, out int returnValue);

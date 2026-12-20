@@ -156,17 +156,6 @@ CVAPI(ExceptionStatus) ml_ANN_MLP_setRpropDWMax(cv::ml::ANN_MLP *obj, double val
     });
 }
 
-CVAPI(ExceptionStatus) ml_ANN_MLP_getWeights(
-    cv::ml::ANN_MLP *obj,
-    int layerIdx,
-    cv::Mat **returnValue)
-{
-    return cvTry([&] {
-        *returnValue = new cv::Mat(obj->getWeights(layerIdx));
-    });
-}
-
-
 CVAPI(ExceptionStatus) ml_ANN_MLP_create(cv::Ptr<cv::ml::ANN_MLP> **returnValue)
 {
     return cvTry([&] {

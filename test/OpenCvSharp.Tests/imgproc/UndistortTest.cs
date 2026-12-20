@@ -80,6 +80,6 @@ public class UndistortTest : TestBase
         Cv2.DrawFrameAxes(image, k, d, rvec, tvec, 0.1f);
 
         // Drawing the axes must have painted some non-zero (colored) pixels onto the black image.
-        Assert.True(Cv2.CountNonZero(image.Reshape(1)) > 0);
+        Assert.True(Cv2.CountNonZero(image.ReshapeChannels(1)) > 0);
     }
 }

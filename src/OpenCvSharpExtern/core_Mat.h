@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include "include_opencv.h"
 
 // ReSharper disable IdentifierTypo
@@ -128,12 +129,12 @@ CVAPI(ExceptionStatus) core_Mat_new12(cv::Mat *mat, cv::Mat **returnValue)
     });
 }
 
-/*CVAPI(ExceptionStatus) core_Mat_release(cv::Mat *self)
+CVAPI(ExceptionStatus) core_Mat_release(cv::Mat *self)
 {
     return cvTry([&] {
         self->release();
     });
-}*/
+}
 CVAPI(ExceptionStatus) core_Mat_delete(cv::Mat *self)
 {
     return cvTry([&] {
@@ -224,38 +225,6 @@ CVAPI(ExceptionStatus) core_Mat_clone(cv::Mat *self, cv::Mat **returnValue)
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_copyTo1(cv::Mat *self, const interop::OutputArrayProxy* m)
-{
-    return cvTry([&] {
-        self->copyTo(OutProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_copyTo2(
-    cv::Mat *self,
-    const interop::OutputArrayProxy* m,
-    const interop::InputArrayProxy* mask)
-{
-    return cvTry([&] {
-        self->copyTo(OutProxy(*m), InProxy(*mask));
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_copyTo_toMat1(cv::Mat *self, cv::Mat *m)
-{
-    return cvTry([&] {
-        self->copyTo(*m);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_copyTo_toMat2(
-    cv::Mat *self,
-    cv::Mat *m,
-    const interop::InputArrayProxy* mask)
-{
-    return cvTry([&] {
-        self->copyTo(*m, InProxy(*mask));
-    });
-}
-
 CVAPI(ExceptionStatus) core_Mat_convertTo(
     cv::Mat *self,
     const interop::OutputArrayProxy* m,
@@ -263,8 +232,9 @@ CVAPI(ExceptionStatus) core_Mat_convertTo(
     double alpha,
     double beta)
 {
-    return cvTry([&] {
-        self->convertTo(OutProxy(*m), rtype, alpha, beta);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_m = targets(*m);
+        self->convertTo(bound_m, rtype, alpha, beta);
     });
 }
 
@@ -388,21 +358,6 @@ CVAPI(ExceptionStatus) core_Mat_newFromMatShapeScalar(
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_reshapeMatShape(
-    cv::Mat *self,
-    int cn,
-    int ndims,
-    const int *sizes,
-    int layout,
-    int C,
-    cv::Mat **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = self->reshape(cn, buildMatShape(ndims, sizes, layout, C));
-        *returnValue = new cv::Mat(ret);
-    });
-}
-
 CVAPI(ExceptionStatus) core_Mat_zeros_MatShape(
     int ndims,
     const int *sizes,
@@ -428,25 +383,6 @@ CVAPI(ExceptionStatus) core_Mat_ones_MatShape(
     return cvTry([&] {
         const auto expr = cv::Mat::ones(buildMatShape(ndims, sizes, layout, C), type);
         *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_t(cv::Mat *self, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = self->t();
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_inv(
-    cv::Mat *self,
-    int method,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = self->inv(method);
-        *returnValue = new cv::MatExpr(ret);
     });
 }
 
@@ -763,6 +699,27 @@ CVAPI(ExceptionStatus) core_Mat_ptr1d(
         *returnValue = self->ptr(i0);
     });
 }
+
+// Return null on failure so the managed path can report the precise error.
+// SuppressGCTransition requires this to remain a short, non-blocking leaf function.
+CVAPI(uchar*) core_Mat_tryAt2d(
+    cv::Mat *self, int row, int col, int expectedType, int elementSize) noexcept
+{
+    if (!self || self->dims != 2 || !self->data || self->type() != expectedType ||
+        self->elemSize() != static_cast<size_t>(elementSize) ||
+        static_cast<unsigned>(row) >= static_cast<unsigned>(self->rows) ||
+        static_cast<unsigned>(col) >= static_cast<unsigned>(self->cols))
+        return nullptr;
+
+    // Match the checked native-sized offset arithmetic in Mat.AtPixel.
+    const size_t stride = self->step[0];
+    const auto x = static_cast<std::uint64_t>(col) * elementSize;
+    if (stride > PTRDIFF_MAX || x > PTRDIFF_MAX ||
+        (row != 0 && stride > (PTRDIFF_MAX - x) / row))
+        return nullptr;
+    return self->data + stride * row + static_cast<size_t>(x);
+}
+
 CVAPI(ExceptionStatus) core_Mat_ptr2d(
     cv::Mat *self,
     int i0,
@@ -798,6 +755,29 @@ CVAPI(ExceptionStatus) core_Mat_flags(cv::Mat *self, int *returnValue)
 {
     return cvTry([&] {
         *returnValue = self->flags;
+    });
+}
+
+struct MatViewLayout
+{
+    const uchar *data;
+    size_t step;
+    int rows, cols, type, elemSize, dims;
+};
+
+CVAPI(ExceptionStatus) core_Mat_viewLayout(const cv::Mat *self, MatViewLayout *layout)
+{
+    return cvTry([&] {
+        // A borrowed 2D header can be replaced by an output of any dimensionality.
+        // Never read a row stride or element size from a scalar or default header.
+        if (self->dims != 2)
+        {
+            *layout = {};
+            layout->dims = self->dims;
+            return;
+        }
+        *layout = {self->data, self->step[0], self->rows, self->cols, self->type(),
+                   static_cast<int>(self->elemSize()), self->dims};
     });
 }
 
@@ -883,13 +863,6 @@ CVAPI(ExceptionStatus) core_Mat_stepAt(
     });
 }
       
-CVAPI(ExceptionStatus) core_abs_Mat(cv::Mat *m, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = cv::abs(*m);
-        *returnValue = new cv::MatExpr(ret);
-    });
-}
 
 /*CVAPI(ExceptionStatus) core_Mat_assignment_FromMat(cv::Mat *self, cv::Mat *newMat)
 {
@@ -1001,267 +974,6 @@ CVAPI(ExceptionStatus) core_Mat_push_back_Mat(cv::Mat *self, cv::Mat *m)
         self->push_back(*m);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_push_back_char(cv::Mat *self, char v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_uchar(cv::Mat *self, uchar v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_short(cv::Mat *self, short v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_ushort(cv::Mat *self, ushort v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_int(cv::Mat *self, int v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_float(cv::Mat *self, float v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_double(cv::Mat *self, double v)
-{
-    return cvTry([&] {
-        self->push_back(v);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec2b(cv::Mat *self, interop::Vec2b v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec2b(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec3b(cv::Mat *self, interop::Vec3b v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec3b(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec4b(cv::Mat *self, interop::Vec4b v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec4b(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec6b(cv::Mat *self, interop::Vec6b v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec6b(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec2s(cv::Mat *self, interop::Vec2s v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec2s(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec3s(cv::Mat *self, interop::Vec3s v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec3s(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec4s(cv::Mat *self, interop::Vec4s v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec4s(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec6s(cv::Mat *self, interop::Vec6s v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec6s(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec2w(cv::Mat *self, interop::Vec2w v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec2w(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec3w(cv::Mat *self, interop::Vec3w v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec3w(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec4w(cv::Mat *self, interop::Vec4w v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec4w(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec6w(cv::Mat *self, interop::Vec6w v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec6w(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec2i(cv::Mat *self, interop::Vec2i v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec2i(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec3i(cv::Mat *self, interop::Vec3i v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec3i(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec4i(cv::Mat *self, interop::Vec4i v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec4i(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec6i(cv::Mat *self, interop::Vec6i v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec6i(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec2f(cv::Mat *self, interop::Vec2f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec2f(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec3f(cv::Mat *self, interop::Vec3f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec3f(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec4f(cv::Mat *self, interop::Vec4f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec4f(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec6f(cv::Mat *self, interop::Vec6f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec6f(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec2d(cv::Mat *self, interop::Vec2d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec2d(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec3d(cv::Mat *self, interop::Vec3d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec3d(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec4d(cv::Mat *self, interop::Vec4d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec4d(v.val));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Vec6d(cv::Mat *self, interop::Vec6d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Vec6d(v.val));
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_push_back_Point(cv::Mat *self, interop::Point v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Point(v.x, v.y));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Point2f(cv::Mat *self, interop::Point2f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Point2f(v.x, v.y));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Point2d(cv::Mat *self, interop::Point2d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Point2d(v.x, v.y));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Point3i(cv::Mat *self, interop::Point3i v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Point3i(v.x, v.y, v.z));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Point3f(cv::Mat *self, interop::Point3f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Point3f(v.x, v.y, v.z));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Point3d(cv::Mat *self, interop::Point3d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Point3d(v.x, v.y, v.z));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Size(cv::Mat *self, interop::Size v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Size(v.width, v.height));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Size2f(cv::Mat *self, interop::Size2f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Size2f(v.width, v.height));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Size2d(cv::Mat *self, interop::Size2d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Size2d(v.width, v.height));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Rect(cv::Mat *self, interop::Rect v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Rect(v.x, v.y, v.width, v.height));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Rect2f(cv::Mat *self, interop::Rect2f v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Rect2f(v.x, v.y, v.width, v.height));
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_push_back_Rect2d(cv::Mat *self, interop::Rect2d v)
-{
-    return cvTry([&] {
-        self->push_back(cv::Rect2d(v.x, v.y, v.width, v.height));
-    });
-}
-
 #pragma endregion
 
 #pragma region forEach
@@ -1488,145 +1200,6 @@ CVAPI(ExceptionStatus) core_Mat_forEach_Vec6d(cv::Mat *m, Mat_foreach_Vec6d proc
 
 #pragma region Operators
 
-CVAPI(ExceptionStatus) core_Mat_operatorUnaryMinus(cv::Mat *mat, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = -(*mat);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorAdd_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) + (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorAdd_MatScalar(
-    cv::Mat *a,
-    interop::Scalar s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) + cpp(s);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorAdd_ScalarMat(
-    interop::Scalar s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = cpp(s) + (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorMinus_Mat(cv::Mat *a, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = -(*a);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorSubtract_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) - (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorSubtract_MatScalar(
-    cv::Mat *a,
-    interop::Scalar s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) - cpp(s);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorSubtract_ScalarMat(
-    interop::Scalar s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = cpp(s) - (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorMultiply_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) * (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorMultiply_MatDouble(
-    cv::Mat *a,
-    double s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) * s;
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorMultiply_DoubleMat(
-    double s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = s * (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorDivide_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) / (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorDivide_MatDouble(
-    cv::Mat *a,
-    double s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) / s;
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorDivide_DoubleMat(
-    double s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = s / (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
 CVAPI(ExceptionStatus) core_Mat_operatorAnd_MatMat(
     cv::Mat *a,
     cv::Mat *b,
@@ -1728,7 +1301,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorNot(cv::Mat *a, cv::MatExpr **returnValu
     });
 }
 
-
 // Comparison Operators
 
 // <
@@ -1739,16 +1311,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorLT_MatMat(
 {
     return cvTry([&] {
         const auto expr = (*a) < (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorLT_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a < (*b); 
         *returnValue = new cv::MatExpr(expr);
     });
 }
@@ -1773,16 +1335,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorLE_MatMat(
         *returnValue = new cv::MatExpr(expr);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_operatorLE_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a <= (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_operatorLE_MatDouble(
     cv::Mat *a,
     double b,
@@ -1801,16 +1353,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorGT_MatMat(
 {
     return cvTry([&] {
         const auto expr = (*a) > (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorGT_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a > (*b); 
         *returnValue = new cv::MatExpr(expr);
     });
 }
@@ -1835,16 +1377,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorGE_MatMat(
         *returnValue = new cv::MatExpr(expr);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_operatorGE_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a >= (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_operatorGE_MatDouble(
     cv::Mat *a,
     double b,
@@ -1866,16 +1398,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorEQ_MatMat(
         *returnValue = new cv::MatExpr(expr);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_operatorEQ_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a == (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_operatorEQ_MatDouble(
     cv::Mat *a,
     double b,
@@ -1894,16 +1416,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorNE_MatMat(
 {
     return cvTry([&] {
         const auto expr = (*a) != (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorNE_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a != (*b); 
         *returnValue = new cv::MatExpr(expr);
     });
 }

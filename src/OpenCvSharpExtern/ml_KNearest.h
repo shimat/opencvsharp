@@ -71,9 +71,12 @@ CVAPI(ExceptionStatus) ml_KNearest_findNearest(
     const interop::OutputArrayProxy* dist,
     float *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_results = targets(*results);
+        auto bound_neighborResponses = targets(*neighborResponses);
+        auto bound_dist = targets(*dist);
         *returnValue = obj->findNearest(
-            InProxy(*samples), k, OutProxy(*results), OutProxy(*neighborResponses), OutProxy(*dist));
+            InProxy(targets, *samples), k, bound_results, bound_neighborResponses, bound_dist);
     });
 }
 

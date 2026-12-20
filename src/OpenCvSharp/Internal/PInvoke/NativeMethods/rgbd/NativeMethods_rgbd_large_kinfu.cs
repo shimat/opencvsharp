@@ -52,7 +52,7 @@ public struct CvLargeKinfuParams
     public float TruncateThreshold;
 }
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus rgbd_large_kinfu_VolumeParams_defaultParams(

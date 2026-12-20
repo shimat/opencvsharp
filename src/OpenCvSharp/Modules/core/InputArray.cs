@@ -5,8 +5,8 @@ namespace OpenCvSharp;
 // InputArray/OutputArray/InputOutputArray: handle-less, stack-only proxies that mirror OpenCV's
 // cv::_InputArray/_OutputArray/_InputOutputArray. Each carries just a native handle + a kind tag
 // (and an inline payload for scalar/vector operands). No native _InputArray is allocated on the
-// managed side; the extern boundary receives the proxy BY VALUE and rebuilds a
-// cv::_InputArray/_OutputArray on its own stack (see fromInputProxy/fromOutputProxy in my_types.h).
+// managed side. The extern boundary receives the proxy by reference and rebuilds the
+// cv::_InputArray/_OutputArray on the stack (see InProxy and MatOutputs in my_types.h).
 // This makes implicit-conversion temporaries (e.g. Cv2.Foo(mat, dst)) allocation-free and avoids the
 // non-deterministic finalizer cleanup a heap-allocated proxy class would need.
 //
@@ -401,7 +401,7 @@ public readonly ref struct OutputArray
     {
         ArgumentNullException.ThrowIfNull(mat);
         mat.ThrowIfDisposed();
-        return new OutputArray(mat, new OutputArrayProxy { Handle = mat.CvPtr, Kind = (int)ArrayProxyKind.Mat });
+        return new OutputArray(mat, mat.OutputProxy);
     }
 
     /// <summary>Wraps a <see cref="UMat"/> output (no allocation).</summary>
@@ -439,7 +439,7 @@ public readonly ref struct InputOutputArray
     {
         ArgumentNullException.ThrowIfNull(mat);
         mat.ThrowIfDisposed();
-        return new InputOutputArray(mat, new InputOutputArrayProxy { Handle = mat.CvPtr, Kind = (int)ArrayProxyKind.Mat });
+        return new InputOutputArray(mat, new InputOutputArrayProxy { Handle = mat.CvPtr, Kind = mat.OutputProxyKind });
     }
 
     /// <summary>Wraps a <see cref="UMat"/> in/out target (no allocation).</summary>

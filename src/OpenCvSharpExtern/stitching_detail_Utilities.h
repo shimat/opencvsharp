@@ -15,11 +15,14 @@ CVAPI(ExceptionStatus) stitching_detail_focalsFromHomography(cv::Mat* homography
     });
 }
 
-CVAPI(ExceptionStatus) stitching_detail_calibrateRotatingCamera(
-    std::vector<cv::Mat>* homographies, cv::Mat* cameraMatrix, int* returnValue)
+CVAPI(ExceptionStatus) stitching_detail_calibrateRotatingCamera_Output(
+    std::vector<cv::Mat>* homographies, const interop::OutputArrayProxy* cameraMatrix, int* returnValue)
 {
-    return cvTry([&] { *returnValue = cv::detail::calibrateRotatingCamera(
-        *homographies, *cameraMatrix) ? 1 : 0; });
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_cameraMatrix = targets(*cameraMatrix);
+        *returnValue = cv::detail::calibrateRotatingCamera(
+            *homographies, bound_cameraMatrix.getMatRef()) ? 1 : 0;
+    });
 }
 
 CVAPI(ExceptionStatus) stitching_detail_overlapRoi(interop::Point tl1, interop::Point tl2,

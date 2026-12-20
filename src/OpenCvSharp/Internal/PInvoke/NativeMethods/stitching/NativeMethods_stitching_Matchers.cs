@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using OpenCvSharp.Detail;
 
@@ -8,7 +8,7 @@ using OpenCvSharp.Detail;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus stitching_computeImageFeatures1(
@@ -24,7 +24,6 @@ static partial class NativeMethods
         in InputArrayProxy image,
         WImageFeatures* features,
         in InputArrayProxy mask);
-
 
     // FeaturesMatcher
 
@@ -42,7 +41,7 @@ static partial class NativeMethods
         out double outConfidence);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus stitching_FeaturesMatcher_apply2(
+    public static partial ExceptionStatus stitching_FeaturesMatcher_applyBatch(
         OpenCvSafeHandle obj,
         WImageFeatures[] features, int featuresSize,
         OpenCvSafeHandle mask,
@@ -62,7 +61,6 @@ static partial class NativeMethods
     public static partial ExceptionStatus stitching_FeaturesMatcher_collectGarbage(
         OpenCvSafeHandle obj);
 
-
     // BestOf2NearestMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -76,7 +74,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus stitching_BestOf2NearestMatcher_collectGarbage(OpenCvSafeHandle obj);
 
-
     // AffineBestOf2NearestMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -88,7 +85,6 @@ static partial class NativeMethods
     public static partial ExceptionStatus stitching_AffineBestOf2NearestMatcher_delete(
         IntPtr obj);
 
-
     // BestOf2NearestRangeMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -99,7 +95,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus stitching_BestOf2NearestRangeMatcher_delete(
         IntPtr obj);
-
 
     // LightGlueFeaturesMatcher
 

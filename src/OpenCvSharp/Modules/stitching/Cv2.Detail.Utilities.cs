@@ -26,8 +26,8 @@ public static partial class Cv2
             ArgumentNullException.ThrowIfNull(homographies);
             ArgumentNullException.ThrowIfNull(cameraMatrix);
             using var input = new VectorOfMat(homographies);
-            NativeMethods.HandleException(NativeMethods.stitching_detail_calibrateRotatingCamera(
-                input.CvPtr, cameraMatrix.CvPtr, out var result));
+            NativeMethods.HandleException(NativeMethods.stitching_detail_calibrateRotatingCamera_Output(
+                input.CvPtr, cameraMatrix.OutputProxy, out var result));
             GC.KeepAlive(cameraMatrix);
             return result != 0;
         }

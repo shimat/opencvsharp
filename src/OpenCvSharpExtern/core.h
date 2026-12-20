@@ -1,6 +1,7 @@
 #pragma once
 
 #include "include_opencv.h"
+#include <cstdint>
 
 // ReSharper disable IdentifierTypo
 // ReSharper disable CppInconsistentNaming
@@ -8,6 +9,13 @@
 
 #pragma region core.hpp
 
+// Permanent bootstrap signature for every profile. Bump major and reset minor for
+// incompatible changes, or bump minor when adding backward-compatible functionality.
+CVAPI(void) core_getBindingAbiVersion(int32_t* major, int32_t* minor)
+{
+    *major = 3;
+    *minor = 0;
+}
 
 CVAPI(interop::RotatedRect) core_RotatedRect_byThreeVertexPoints(
     interop::Point2f p1, interop::Point2f p2, interop::Point2f p3)
@@ -30,8 +38,9 @@ CVAPI(ExceptionStatus) core_copyMakeBorder(
     int borderType,
     interop::Scalar value)
 {
-    return cvTry([&] {
-        cv::copyMakeBorder(InProxy(*src), OutProxy(*dst), top, bottom, left, right, borderType, cpp(value));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::copyMakeBorder(InProxy(targets, *src), bound_dst, top, bottom, left, right, borderType, cpp(value));
     });
 }
 
@@ -42,20 +51,22 @@ CVAPI(ExceptionStatus) core_add(
     const interop::InputArrayProxy* mask,
     int dtype)
 {
-    return cvTry([&] {
-        cv::add(InProxy(*src1), InProxy(*src2), OutProxy(*dst), InProxy(*mask), dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::add(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask), dtype);
     });
 }
 
-CVAPI(ExceptionStatus) core_subtract_InputArray2(
+CVAPI(ExceptionStatus) core_subtract_InputArray(
     const interop::InputArrayProxy* src1,
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* mask,
     int dtype)
 {
-    return cvTry([&] {
-        cv::subtract(InProxy(*src1), InProxy(*src2), OutProxy(*dst), InProxy(*mask), dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::subtract(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask), dtype);
     });
 }
 CVAPI(ExceptionStatus) core_subtract_InputArrayScalar(
@@ -65,8 +76,9 @@ CVAPI(ExceptionStatus) core_subtract_InputArrayScalar(
     const interop::InputArrayProxy* mask,
     int dtype)
 {
-    return cvTry([&] {
-        cv::subtract(InProxy(*src1), cpp(src2), OutProxy(*dst), InProxy(*mask), dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::subtract(InProxy(targets, *src1), cpp(src2), bound_dst, InProxy(targets, *mask), dtype);
     });
 }
 CVAPI(ExceptionStatus) core_subtract_ScalarInputArray(
@@ -76,8 +88,9 @@ CVAPI(ExceptionStatus) core_subtract_ScalarInputArray(
     const interop::InputArrayProxy* mask,
     int dtype)
 {
-    return cvTry([&] {
-        cv::subtract(cpp(src1), InProxy(*src2), OutProxy(*dst), InProxy(*mask), dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::subtract(cpp(src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask), dtype);
     });
 }
 
@@ -88,8 +101,9 @@ CVAPI(ExceptionStatus) core_multiply(
     double scale,
     int dtype)
 {
-    return cvTry([&] {
-        cv::multiply(InProxy(*src1), InProxy(*src2), OutProxy(*dst), scale, dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::multiply(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, scale, dtype);
     });
 }
 CVAPI(ExceptionStatus) core_divide1(
@@ -98,8 +112,9 @@ CVAPI(ExceptionStatus) core_divide1(
     const interop::OutputArrayProxy* dst,
     int dtype)
 {
-    return cvTry([&] {
-        cv::divide(scale, InProxy(*src2), OutProxy(*dst), dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::divide(scale, InProxy(targets, *src2), bound_dst, dtype);
     });
 }
 CVAPI(ExceptionStatus) core_divide2(
@@ -109,8 +124,9 @@ CVAPI(ExceptionStatus) core_divide2(
     double scale,
     int dtype)
 {
-    return cvTry([&] {
-        cv::divide(InProxy(*src1), InProxy(*src2), OutProxy(*dst), scale, dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::divide(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, scale, dtype);
     });
 }
 
@@ -120,8 +136,9 @@ CVAPI(ExceptionStatus) core_scaleAdd(
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::scaleAdd(InProxy(*src1), alpha, InProxy(*src2), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::scaleAdd(InProxy(targets, *src1), alpha, InProxy(targets, *src2), bound_dst);
     });
 }
 CVAPI(ExceptionStatus) core_addWeighted(
@@ -133,8 +150,9 @@ CVAPI(ExceptionStatus) core_addWeighted(
     const interop::OutputArrayProxy* dst,
     int dtype)
 {
-    return cvTry([&] {
-        cv::addWeighted(InProxy(*src1), alpha, InProxy(*src2), beta, gamma, OutProxy(*dst), dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::addWeighted(InProxy(targets, *src1), alpha, InProxy(targets, *src2), beta, gamma, bound_dst, dtype);
     });
 }
 
@@ -144,8 +162,9 @@ CVAPI(ExceptionStatus) core_convertScaleAbs(
     double alpha,
     double beta)
 {
-    return cvTry([&] {
-        cv::convertScaleAbs(InProxy(*src), OutProxy(*dst), alpha, beta);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::convertScaleAbs(InProxy(targets, *src), bound_dst, alpha, beta);
     });
 }
 
@@ -154,8 +173,9 @@ CVAPI(ExceptionStatus) core_LUT(
     const interop::InputArrayProxy* lut,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::LUT(InProxy(*src), InProxy(*lut), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::LUT(InProxy(targets, *src), InProxy(targets, *lut), bound_dst);
     });
 }
 
@@ -182,8 +202,9 @@ CVAPI(ExceptionStatus) core_countNonZero(const interop::InputArrayProxy* src, in
 
 CVAPI(ExceptionStatus) core_findNonZero(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* idx)
 {
-    return cvTry([&] {
-        cv::findNonZero(InProxy(*src), OutProxy(*idx));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_idx = targets(*idx);
+        cv::findNonZero(InProxy(targets, *src), bound_idx);
     });
 }
 
@@ -203,8 +224,10 @@ CVAPI(ExceptionStatus) core_meanStdDev_OutputArray(
     const interop::OutputArrayProxy* stddev,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::meanStdDev(InProxy(*src), OutProxy(*mean), OutProxy(*stddev), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mean = targets(*mean);
+        auto bound_stddev = targets(*stddev);
+        cv::meanStdDev(InProxy(targets, *src), bound_mean, bound_stddev, InProxy(targets, *mask));
     });
 }
 CVAPI(ExceptionStatus) core_meanStdDev_Scalar(
@@ -266,9 +289,11 @@ CVAPI(ExceptionStatus) core_batchDistance(
     int update,
     int crosscheck)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dist = targets(*dist);
+        auto bound_nidx = targets(*nidx);
         cv::batchDistance(
-            InProxy(*src1), InProxy(*src2), OutProxy(*dist), dtype, OutProxy(*nidx), normType, K, InProxy(*mask), update, crosscheck != 0);
+            InProxy(targets, *src1), InProxy(targets, *src2), bound_dist, dtype, bound_nidx, normType, K, InProxy(targets, *mask), update, crosscheck != 0);
     });
 }
 
@@ -281,8 +306,9 @@ CVAPI(ExceptionStatus) core_normalize(
     int dtype,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::normalize(InProxy(*src), IoProxy(*dst), alpha, beta, normType, dtype, InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::normalize(InProxy(targets, *src), bound_dst, alpha, beta, normType, dtype, InProxy(targets, *mask));
     });
 }
 
@@ -292,8 +318,9 @@ CVAPI(ExceptionStatus) core_reduceArgMax(
     int axis,
     bool lastIndex)
 {
-    return cvTry([&] {
-        cv::reduceArgMax(InProxy(*src), OutProxy(*dst), axis, lastIndex);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::reduceArgMax(InProxy(targets, *src), bound_dst, axis, lastIndex);
     });
 }
 
@@ -303,8 +330,9 @@ CVAPI(ExceptionStatus) core_reduceArgMin(
     int axis,
     bool lastIndex)
 {
-    return cvTry([&] {
-        cv::reduceArgMin(InProxy(*src), OutProxy(*dst), axis, lastIndex);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::reduceArgMin(InProxy(targets, *src), bound_dst, axis, lastIndex);
     });
 }
 
@@ -356,19 +384,21 @@ CVAPI(ExceptionStatus) core_reduce(
     int rtype,
     int dtype)
 {
-    return cvTry([&] {
-        cv::reduce(InProxy(*src), OutProxy(*dst), dim, rtype, dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::reduce(InProxy(targets, *src), bound_dst, dim, rtype, dtype);
     });
 }
 
-CVAPI(ExceptionStatus) core_merge(cv::Mat** mv, uint32_t count, cv::Mat* dst)
+CVAPI(ExceptionStatus) core_merge_Output(cv::Mat** mv, uint32_t count, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         std::vector<cv::Mat> vec(static_cast<size_t>(count));
         for (uint32_t i = 0; i < count; i++)
-            vec[i] = *mv[i];
+            vec[i] = targets.input(*mv[i]);
 
-        cv::merge(vec, *dst);
+        cv::merge(vec, bound_dst.getMatRef());
     });
 }
 
@@ -395,44 +425,50 @@ CVAPI(ExceptionStatus) core_mixChannels(cv::Mat** src, uint32_t nsrcs, cv::Mat**
 
 CVAPI(ExceptionStatus) core_extractChannel(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int coi)
 {
-    return cvTry([&] {
-        cv::extractChannel(InProxy(*src), OutProxy(*dst), coi);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::extractChannel(InProxy(targets, *src), bound_dst, coi);
     });
 }
 
 CVAPI(ExceptionStatus) core_insertChannel(const interop::InputArrayProxy* src, const interop::InputOutputArrayProxy* dst, int coi)
 {
-    return cvTry([&] {
-        cv::insertChannel(InProxy(*src), IoProxy(*dst), coi);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::insertChannel(InProxy(targets, *src), bound_dst, coi);
     });
 }
 
 CVAPI(ExceptionStatus) core_flip(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flipCode)
 {
-    return cvTry([&] {
-        cv::flip(InProxy(*src), OutProxy(*dst), flipCode);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::flip(InProxy(targets, *src), bound_dst, flipCode);
     });
 }
 
 CVAPI(ExceptionStatus) core_flipND(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int axis)
 {
-    return cvTry([&] {
-        cv::flipND(InProxy(*src), OutProxy(*dst), axis);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::flipND(InProxy(targets, *src), bound_dst, axis);
     });
 }
 
 CVAPI(ExceptionStatus) core_broadcast(
     const interop::InputArrayProxy* src, const interop::InputArrayProxy* shape, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::broadcast(InProxy(*src), InProxy(*shape), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::broadcast(InProxy(targets, *src), InProxy(targets, *shape), bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_rotate(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int rotateCode)
 {
-    return cvTry([&] {
-        cv::rotate(InProxy(*src), OutProxy(*dst), rotateCode);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::rotate(InProxy(targets, *src), bound_dst, rotateCode);
     });
 }
 
@@ -442,8 +478,9 @@ CVAPI(ExceptionStatus) core_repeat1(
     int nx,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::repeat(InProxy(*src), ny, nx, OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::repeat(InProxy(targets, *src), ny, nx, bound_dst);
     });
 }
 CVAPI(ExceptionStatus) core_repeat2(cv::Mat* src, int ny, int nx, cv::Mat** returnValue)
@@ -456,33 +493,37 @@ CVAPI(ExceptionStatus) core_repeat2(cv::Mat* src, int ny, int nx, cv::Mat** retu
 
 CVAPI(ExceptionStatus) core_hconcat1(cv::Mat** src, uint32_t nsrc, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         std::vector<cv::Mat> srcVec(static_cast<size_t>(nsrc));
         for (uint32_t i = 0; i < nsrc; i++)
             srcVec[i] = *(src[i]);
-        cv::hconcat(&srcVec[0], nsrc, OutProxy(*dst));
+        cv::hconcat(&srcVec[0], nsrc, bound_dst);
     });
 }
 CVAPI(ExceptionStatus) core_hconcat2(const interop::InputArrayProxy* src1, const interop::InputArrayProxy* src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::hconcat(InProxy(*src1), InProxy(*src2), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::hconcat(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_vconcat1(cv::Mat** src, uint32_t nsrc, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         std::vector<cv::Mat> srcVec(static_cast<size_t>(nsrc));
         for (uint32_t i = 0; i < nsrc; i++)
             srcVec[i] = *(src[i]);
-        cv::vconcat(&srcVec[0], nsrc, OutProxy(*dst));
+        cv::vconcat(&srcVec[0], nsrc, bound_dst);
     });
 }
 CVAPI(ExceptionStatus) core_vconcat2(const interop::InputArrayProxy* src1, const interop::InputArrayProxy* src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::vconcat(InProxy(*src1), InProxy(*src2), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::vconcat(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst);
     });
 }
 
@@ -492,8 +533,9 @@ CVAPI(ExceptionStatus) core_bitwise_and(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::bitwise_and(InProxy(*src1), InProxy(*src2), OutProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::bitwise_and(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask));
     });
 }
 CVAPI(ExceptionStatus) core_bitwise_or(
@@ -502,8 +544,9 @@ CVAPI(ExceptionStatus) core_bitwise_or(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::bitwise_or(InProxy(*src1), InProxy(*src2), OutProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::bitwise_or(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask));
     });
 }
 CVAPI(ExceptionStatus) core_bitwise_xor(
@@ -512,8 +555,9 @@ CVAPI(ExceptionStatus) core_bitwise_xor(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::bitwise_xor(InProxy(*src1), InProxy(*src2), OutProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::bitwise_xor(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, InProxy(targets, *mask));
     });
 }
 CVAPI(ExceptionStatus) core_bitwise_not(
@@ -521,8 +565,9 @@ CVAPI(ExceptionStatus) core_bitwise_not(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::bitwise_not(InProxy(*src), OutProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::bitwise_not(InProxy(targets, *src), bound_dst, InProxy(targets, *mask));
     });
 }
 
@@ -531,8 +576,9 @@ CVAPI(ExceptionStatus) core_absdiff(
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::absdiff(InProxy(*src1), InProxy(*src2), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::absdiff(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst);
     });
 }
 
@@ -541,8 +587,9 @@ CVAPI(ExceptionStatus) core_copyTo(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::copyTo(InProxy(*src), OutProxy(*dst), InProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::copyTo(InProxy(targets, *src), bound_dst, InProxy(targets, *mask));
     });
 }
 
@@ -552,8 +599,9 @@ CVAPI(ExceptionStatus) core_inRange_InputArray(
     const interop::InputArrayProxy* upperb,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::inRange(InProxy(*src), InProxy(*lowerb), InProxy(*upperb), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::inRange(InProxy(targets, *src), InProxy(targets, *lowerb), InProxy(targets, *upperb), bound_dst);
     });
 }
 CVAPI(ExceptionStatus) core_inRange_Scalar(
@@ -562,8 +610,9 @@ CVAPI(ExceptionStatus) core_inRange_Scalar(
     interop::Scalar upperb,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::inRange(InProxy(*src), cpp(lowerb), cpp(upperb), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::inRange(InProxy(targets, *src), cpp(lowerb), cpp(upperb), bound_dst);
     });
 }
 
@@ -573,94 +622,105 @@ CVAPI(ExceptionStatus) core_compare(
     const interop::OutputArrayProxy* dst,
     int cmpop)
 {
-    return cvTry([&] {
-        cv::compare(InProxy(*src1), InProxy(*src2), OutProxy(*dst), cmpop);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::compare(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, cmpop);
     });
 }
 
-CVAPI(ExceptionStatus) core_min1(
+CVAPI(ExceptionStatus) core_min_InputArray(
     const interop::InputArrayProxy* src1,
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         // Named lvalues (not InProxy temporaries): cv::min/max also have a [[nodiscard]] MatExpr(Mat,Mat)
         // overload, and passing InProxy temporaries makes overload resolution pick it (it builds a MatExpr
         // over dangling temporaries -> heap corruption, plus C4834). Binding to named cv::_InputArray
         // lvalues forces the void min(InputArray,InputArray,OutputArray) overload.
-        cv::Scalar s1, s2;
-        const cv::_InputArray a = fromInputProxy(*src1, s1);
-        const cv::_InputArray b = fromInputProxy(*src2, s2);
-        cv::_OutputArray d = fromOutputProxy(*dst);
-        cv::min(a, b, d);
+        InProxy first(targets, *src1);
+        InProxy second(targets, *src2);
+        const cv::_InputArray a = first;
+        const cv::_InputArray b = second;
+        cv::min(a, b, bound_dst);
     });
 }
-CVAPI(ExceptionStatus) core_min_MatMat(cv::Mat* src1, cv::Mat* src2, cv::Mat* dst)
+CVAPI(ExceptionStatus) core_min_MatMat_Output(cv::Mat* src1, cv::Mat* src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::min(*src1, *src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::min(targets.input(*src1), targets.input(*src2), bound_dst.getMatRef());
     });
 }
-CVAPI(ExceptionStatus) core_min_MatDouble(cv::Mat* src1, double src2, cv::Mat* dst)
+CVAPI(ExceptionStatus) core_min_MatDouble_Output(cv::Mat* src1, double src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::min(*src1, src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::min(targets.input(*src1), src2, bound_dst.getMatRef());
     });
 }
 
-CVAPI(ExceptionStatus) core_max1(
+CVAPI(ExceptionStatus) core_max_InputArray(
     const interop::InputArrayProxy* src1,
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        // See core_min1: named lvalues force the void max(InputArray,InputArray,OutputArray) overload
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        // See core_min_InputArray: named lvalues force the void max(InputArray,InputArray,OutputArray) overload
         // instead of the [[nodiscard]] MatExpr max(Mat,Mat).
-        cv::Scalar s1, s2;
-        const cv::_InputArray a = fromInputProxy(*src1, s1);
-        const cv::_InputArray b = fromInputProxy(*src2, s2);
-        cv::_OutputArray d = fromOutputProxy(*dst);
-        cv::max(a, b, d);
+        InProxy first(targets, *src1);
+        InProxy second(targets, *src2);
+        const cv::_InputArray a = first;
+        const cv::_InputArray b = second;
+        cv::max(a, b, bound_dst);
     });
 }
-CVAPI(ExceptionStatus) core_max_MatMat(cv::Mat *src1, const cv::Mat *src2, cv::Mat *dst)
+CVAPI(ExceptionStatus) core_max_MatMat_Output(cv::Mat *src1, const cv::Mat *src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::max(*src1, *src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::max(targets.input(*src1), targets.input(*src2), bound_dst.getMatRef());
     });
 }
-CVAPI(ExceptionStatus) core_max_MatDouble(cv::Mat *src1, double src2, cv::Mat *dst)
+CVAPI(ExceptionStatus) core_max_MatDouble_Output(cv::Mat *src1, double src2, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::max(*src1, src2, *dst);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::max(targets.input(*src1), src2, bound_dst.getMatRef());
     });
 }
 
 CVAPI(ExceptionStatus) core_sqrt(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::sqrt(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::sqrt(InProxy(targets, *src), bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_pow_Mat(const interop::InputArrayProxy* src, double power, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::pow(InProxy(*src), power, OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::pow(InProxy(targets, *src), power, bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_exp_Mat(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::exp(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::exp(InProxy(targets, *src), bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_log_Mat(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::log(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::log(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -671,8 +731,10 @@ CVAPI(ExceptionStatus) core_polarToCart(
     const interop::OutputArrayProxy* y,
     int angleInDegrees)
 {
-    return cvTry([&] {
-        cv::polarToCart(InProxy(*magnitude), InProxy(*angle), OutProxy(*x), OutProxy(*y), angleInDegrees != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_x = targets(*x);
+        auto bound_y = targets(*y);
+        cv::polarToCart(InProxy(targets, *magnitude), InProxy(targets, *angle), bound_x, bound_y, angleInDegrees != 0);
     });
 }
 
@@ -683,8 +745,10 @@ CVAPI(ExceptionStatus) core_cartToPolar(
     const interop::OutputArrayProxy* angle,
     int angleInDegrees)
 {
-    return cvTry([&] {
-        cv::cartToPolar(InProxy(*x), InProxy(*y), OutProxy(*magnitude), OutProxy(*angle), angleInDegrees != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_magnitude = targets(*magnitude);
+        auto bound_angle = targets(*angle);
+        cv::cartToPolar(InProxy(targets, *x), InProxy(targets, *y), bound_magnitude, bound_angle, angleInDegrees != 0);
     });
 }
 
@@ -694,8 +758,9 @@ CVAPI(ExceptionStatus) core_phase(
     const interop::OutputArrayProxy* angle,
     int angleInDegrees)
 {
-    return cvTry([&] {
-        cv::phase(InProxy(*x), InProxy(*y), OutProxy(*angle), angleInDegrees != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_angle = targets(*angle);
+        cv::phase(InProxy(targets, *x), InProxy(targets, *y), bound_angle, angleInDegrees != 0);
     });
 }
 
@@ -704,8 +769,9 @@ CVAPI(ExceptionStatus) core_magnitude_Mat(
     const interop::InputArrayProxy* y,
     const interop::OutputArrayProxy* magnitude)
 {
-    return cvTry([&] {
-        cv::magnitude(InProxy(*x), InProxy(*y), OutProxy(*magnitude));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_magnitude = targets(*magnitude);
+        cv::magnitude(InProxy(targets, *x), InProxy(targets, *y), bound_magnitude);
     });
 }
 
@@ -726,15 +792,17 @@ CVAPI(ExceptionStatus) core_checkRange(
 
 CVAPI(ExceptionStatus) core_patchNaNs(const interop::InputOutputArrayProxy* a, double val)
 {
-    return cvTry([&] {
-        cv::patchNaNs(IoProxy(*a), val);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_a = targets(*a);
+        cv::patchNaNs(bound_a, val);
     });
 }
 
 CVAPI(ExceptionStatus) core_finiteMask(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* mask)
 {
-    return cvTry([&] {
-        cv::finiteMask(InProxy(*src), OutProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        cv::finiteMask(InProxy(targets, *src), bound_mask);
     });
 }
 
@@ -747,8 +815,9 @@ CVAPI(ExceptionStatus) core_gemm(
     const interop::OutputArrayProxy* dst,
     int flags)
 {
-    return cvTry([&] {
-        cv::gemm(InProxy(*src1), InProxy(*src2), alpha, InProxy(*src3), gamma, OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::gemm(InProxy(targets, *src1), InProxy(targets, *src2), alpha, InProxy(targets, *src3), gamma, bound_dst, flags);
     });
 }
 
@@ -760,20 +829,17 @@ CVAPI(ExceptionStatus) core_mulTransposed(
     double scale,
     int dtype)
 {
-    return cvTry([&] {
-        cv::mulTransposed(InProxy(*src), OutProxy(*dst), aTa != 0, InProxy(*delta), scale, dtype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::mulTransposed(InProxy(targets, *src), bound_dst, aTa != 0, InProxy(targets, *delta), scale, dtype);
     });
 }
 
-// MIGRATION (issue #1976, strategy 3): array arguments arrive as interop::{Input,Output,InputOutput}
-// ArrayProxy passed BY VALUE (the type names keep the signature self-documenting about in/out).
-// The InProxy/OutProxy/IoProxy views (my_types.h) rebuild cv::_InputArray/_OutputArray on this stack
-// frame. The same signature serves both the ref-struct path (optimized kinds, zero managed alloc) and
-// the still-class path (Raw kinds that wrap an existing cv::_InputArray*).
 CVAPI(ExceptionStatus) core_transpose(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::transpose(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::transpose(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -787,8 +853,9 @@ static std::vector<int> makeIntVector(const int* values, int count)
 CVAPI(ExceptionStatus) core_transposeND(
     const interop::InputArrayProxy* src, const int* order, int orderLength, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::transpose(InProxy(*src), makeIntVector(order, orderLength), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::transpose(InProxy(targets, *src), makeIntVector(order, orderLength), bound_dst);
     });
 }
 
@@ -803,8 +870,9 @@ static std::vector<cv::Mat> makeMatVector(const cv::Mat* const* src, int count)
 CVAPI(ExceptionStatus) core_concat(
     const cv::Mat* const* src, int count, int axis, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::concat(makeMatVector(src, count), axis, OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::concat(makeMatVector(src, count), axis, bound_dst);
     });
 }
 
@@ -828,49 +896,55 @@ CVAPI(ExceptionStatus) core_slice(
     const interop::InputArrayProxy* src, const int* starts, int startCount, const int* ends, int endCount,
     const int* steps, int stepCount, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::slice(InProxy(*src), makeIntVector(starts, startCount), makeIntVector(ends, endCount),
-            makeIntVector(steps, stepCount), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::slice(InProxy(targets, *src), makeIntVector(starts, startCount), makeIntVector(ends, endCount),
+            makeIntVector(steps, stepCount), bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_repeatND(
     const interop::InputArrayProxy* src, const int* repeats, int count, const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::repeat(InProxy(*src), makeIntVector(repeats, count), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::repeat(InProxy(targets, *src), makeIntVector(repeats, count), bound_dst);
     });
 }
 
 CVAPI(ExceptionStatus) core_squeeze(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, const int* axes, int count)
 {
-    return cvTry([&] {
-        cv::squeeze(InProxy(*src), OutProxy(*dst), makeIntVector(axes, count));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::squeeze(InProxy(targets, *src), bound_dst, makeIntVector(axes, count));
     });
 }
 
 CVAPI(ExceptionStatus) core_unsqueeze(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, const int* axes, int count)
 {
-    return cvTry([&] {
-        cv::unsqueeze(InProxy(*src), OutProxy(*dst), makeIntVector(axes, count));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::unsqueeze(InProxy(targets, *src), bound_dst, makeIntVector(axes, count));
     });
 }
 
 CVAPI(ExceptionStatus) core_flatten(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int startAxis, int endAxis)
 {
-    return cvTry([&] {
-        cv::flatten(InProxy(*src), OutProxy(*dst), startAxis, endAxis);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::flatten(InProxy(targets, *src), bound_dst, startAxis, endAxis);
     });
 }
 
 CVAPI(ExceptionStatus) core_reshape(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, const int* shape, int count, int allowZero)
 {
-    return cvTry([&] {
-        cv::reshape(InProxy(*src), OutProxy(*dst), makeIntVector(shape, count), allowZero != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::reshape(InProxy(targets, *src), bound_dst, makeIntVector(shape, count), allowZero != 0);
     });
 }
 
@@ -878,8 +952,9 @@ CVAPI(ExceptionStatus) core_reduceND(
     const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst,
     int rtype, const int* axes, int count, int keepDims, int dtype)
 {
-    return cvTry([&] {
-        cv::reduce(InProxy(*src), OutProxy(*dst), cv::ReduceParams(rtype, makeIntVector(axes, count), keepDims != 0, dtype));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::reduce(InProxy(targets, *src), bound_dst, cv::ReduceParams(rtype, makeIntVector(axes, count), keepDims != 0, dtype));
     });
 }
 
@@ -888,8 +963,9 @@ CVAPI(ExceptionStatus) core_transform(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* m)
 {
-    return cvTry([&] {
-        cv::transform(InProxy(*src), OutProxy(*dst), InProxy(*m));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::transform(InProxy(targets, *src), bound_dst, InProxy(targets, *m));
     });
 }
 
@@ -898,60 +974,25 @@ CVAPI(ExceptionStatus) core_perspectiveTransform(
     const interop::OutputArrayProxy* dst,
     const interop::InputArrayProxy* m)
 {
-    return cvTry([&] {
-        cv::perspectiveTransform(InProxy(*src), OutProxy(*dst), InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Mat(cv::Mat *src, cv::Mat *dst, cv::Mat *m)
-{
-    return cvTry([&] {
-        cv::perspectiveTransform(*src, *dst, *m);
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point2f(cv::Point2f *src, int srcLength, cv::Point2f *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point2f> srcVector(src, src + srcLength);
-        std::vector<cv::Point2f> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point2d(cv::Point2d *src, int srcLength, cv::Point2d *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point2d> srcVector(src, src + srcLength);
-        std::vector<cv::Point2d> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point3f(cv::Point3f *src, int srcLength, cv::Point3f *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point3f> srcVector(src, src + srcLength);
-        std::vector<cv::Point3f> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point3d(cv::Point3d *src, int srcLength, cv::Point3d *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point3d> srcVector(src, src + srcLength);
-        std::vector<cv::Point3d> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::perspectiveTransform(InProxy(targets, *src), bound_dst, InProxy(targets, *m));
     });
 }
 
 CVAPI(ExceptionStatus) core_completeSymm(const interop::InputOutputArrayProxy* mtx, int lowerToUpper)
 {
-    return cvTry([&] {
-        cv::completeSymm(IoProxy(*mtx), lowerToUpper != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mtx = targets(*mtx);
+        cv::completeSymm(bound_mtx, lowerToUpper != 0);
     });
 }
 
 CVAPI(ExceptionStatus) core_setIdentity(const interop::InputOutputArrayProxy* mtx, interop::Scalar s)
 {
-    return cvTry([&] {
-        cv::setIdentity(IoProxy(*mtx), cpp(s));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mtx = targets(*mtx);
+        cv::setIdentity(bound_mtx, cpp(s));
     });
 }
 
@@ -975,8 +1016,9 @@ CVAPI(ExceptionStatus) core_invert(
     int flags,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::invert(InProxy(*src), OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        *returnValue = cv::invert(InProxy(targets, *src), bound_dst, flags);
     });
 }
 
@@ -987,8 +1029,9 @@ CVAPI(ExceptionStatus) core_solve(
     int flags,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::solve(InProxy(*src1), InProxy(*src2), OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        *returnValue = cv::solve(InProxy(targets, *src1), InProxy(targets, *src2), bound_dst, flags);
     });
 }
 
@@ -998,8 +1041,9 @@ CVAPI(ExceptionStatus) core_solveLP(
     const interop::OutputArrayProxy* z,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::solveLP(InProxy(*Func), InProxy(*Constr), OutProxy(*z));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_z = targets(*z);
+        *returnValue = cv::solveLP(InProxy(targets, *Func), InProxy(targets, *Constr), bound_z);
     });
 }
 
@@ -1016,22 +1060,25 @@ CVAPI(ExceptionStatus) core_linearAssignment(
 
 CVAPI(ExceptionStatus) core_sort(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flags)
 {
-    return cvTry([&] {
-        cv::sort(InProxy(*src), OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::sort(InProxy(targets, *src), bound_dst, flags);
     });
 }
 
 CVAPI(ExceptionStatus) core_sortIdx(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flags)
 {
-    return cvTry([&] {
-        cv::sortIdx(InProxy(*src), OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::sortIdx(InProxy(targets, *src), bound_dst, flags);
     });
 }
 
 CVAPI(ExceptionStatus) core_solveCubic(const interop::InputArrayProxy* coeffs, const interop::OutputArrayProxy* roots, int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue =  cv::solveCubic(InProxy(*coeffs), OutProxy(*roots));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_roots = targets(*roots);
+        *returnValue =  cv::solveCubic(InProxy(targets, *coeffs), bound_roots);
     });
 }
 
@@ -1041,8 +1088,9 @@ CVAPI(ExceptionStatus) core_solvePoly(
     int maxIters,
     double *returnValue)
 {
-    return cvTry([&] {
-        *returnValue =  cv::solvePoly(InProxy(*coeffs), OutProxy(*roots), maxIters);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_roots = targets(*roots);
+        *returnValue =  cv::solvePoly(InProxy(targets, *coeffs), bound_roots, maxIters);
     });
 }
 
@@ -1052,8 +1100,10 @@ CVAPI(ExceptionStatus) core_eigen(
     const interop::OutputArrayProxy* eigenvectors,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::eigen(InProxy(*src), OutProxy(*eigenvalues), OutProxy(*eigenvectors)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_eigenvalues = targets(*eigenvalues);
+        auto bound_eigenvectors = targets(*eigenvectors);
+        *returnValue = cv::eigen(InProxy(targets, *src), bound_eigenvalues, bound_eigenvectors) ? 1 : 0;
     });
 }
 
@@ -1062,20 +1112,24 @@ CVAPI(ExceptionStatus) core_eigenNonSymmetric(
     const interop::OutputArrayProxy* eigenvalues,
     const interop::OutputArrayProxy* eigenvectors)
 {
-    return cvTry([&] {
-        cv::eigenNonSymmetric(InProxy(*src), OutProxy(*eigenvalues), OutProxy(*eigenvectors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_eigenvalues = targets(*eigenvalues);
+        auto bound_eigenvectors = targets(*eigenvectors);
+        cv::eigenNonSymmetric(InProxy(targets, *src), bound_eigenvalues, bound_eigenvectors);
     });
 }
 
-CVAPI(ExceptionStatus) core_calcCovarMatrix_Mat(cv::Mat **samples, int nsamples, cv::Mat *covar, 
-                                     cv::Mat *mean, int flags, int ctype)
+CVAPI(ExceptionStatus) core_calcCovarMatrix_Mat_Output(cv::Mat **samples, int nsamples, const interop::OutputArrayProxy* covar,
+                                     const interop::OutputArrayProxy* mean, int flags, int ctype)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_covar = targets(*covar);
+        auto bound_mean = targets(*mean);
         std::vector<cv::Mat> samplesVec(nsamples);
-        for (int i = 0; i < nsamples; i++)    
-            samplesVec[i] = *samples[i];
-    
-        cv::calcCovarMatrix(&samplesVec[0], nsamples, *covar, *mean, flags, ctype);
+        for (int i = 0; i < nsamples; i++)
+            samplesVec[i] = targets.input(*samples[i]);
+
+        cv::calcCovarMatrix(&samplesVec[0], nsamples, bound_covar.getMatRef(), bound_mean.getMatRef(), flags, ctype);
     });
 }
 CVAPI(ExceptionStatus) core_calcCovarMatrix_InputArray(
@@ -1085,8 +1139,10 @@ CVAPI(ExceptionStatus) core_calcCovarMatrix_InputArray(
     int flags,
     int ctype)
 {
-    return cvTry([&] {
-        cv::calcCovarMatrix(InProxy(*samples), OutProxy(*covar), IoProxy(*mean), flags, ctype);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_covar = targets(*covar);
+        auto bound_mean = targets(*mean);
+        cv::calcCovarMatrix(InProxy(targets, *samples), bound_covar, bound_mean, flags, ctype);
     });
 }
 
@@ -1096,19 +1152,24 @@ CVAPI(ExceptionStatus) core_PCACompute(
     const interop::OutputArrayProxy* eigenvectors,
     int maxComponents)
 {
-    return cvTry([&] {
-        cv::PCACompute(InProxy(*data), IoProxy(*mean), OutProxy(*eigenvectors), maxComponents);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mean = targets(*mean);
+        auto bound_eigenvectors = targets(*eigenvectors);
+        cv::PCACompute(InProxy(targets, *data), bound_mean, bound_eigenvectors, maxComponents);
     });
 }
-CVAPI(ExceptionStatus) core_PCACompute2(
+CVAPI(ExceptionStatus) core_PCAComputeWithEigenvalues(
     const interop::InputArrayProxy* data,
     const interop::InputOutputArrayProxy* mean,
     const interop::OutputArrayProxy* eigenvectors,
     const interop::OutputArrayProxy* eigenvalues,
     int maxComponents)
 {
-    return cvTry([&] {
-        cv::PCACompute(InProxy(*data), IoProxy(*mean), OutProxy(*eigenvectors), OutProxy(*eigenvalues), maxComponents);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mean = targets(*mean);
+        auto bound_eigenvectors = targets(*eigenvectors);
+        auto bound_eigenvalues = targets(*eigenvalues);
+        cv::PCACompute(InProxy(targets, *data), bound_mean, bound_eigenvectors, bound_eigenvalues, maxComponents);
     });
 }
 
@@ -1118,19 +1179,24 @@ CVAPI(ExceptionStatus) core_PCAComputeVar(
     const interop::OutputArrayProxy* eigenvectors,
     double retainedVariance)
 {
-    return cvTry([&] {
-        cv::PCACompute(InProxy(*data), IoProxy(*mean), OutProxy(*eigenvectors), retainedVariance);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mean = targets(*mean);
+        auto bound_eigenvectors = targets(*eigenvectors);
+        cv::PCACompute(InProxy(targets, *data), bound_mean, bound_eigenvectors, retainedVariance);
     });
 }
-CVAPI(ExceptionStatus) core_PCAComputeVar2(
+CVAPI(ExceptionStatus) core_PCAComputeVarWithEigenvalues(
     const interop::InputArrayProxy* data,
     const interop::InputOutputArrayProxy* mean,
     const interop::OutputArrayProxy* eigenvectors,
     const interop::OutputArrayProxy* eigenvalues,
     double retainedVariance)
 {
-    return cvTry([&] {
-        cv::PCACompute(InProxy(*data), IoProxy(*mean), OutProxy(*eigenvectors), OutProxy(*eigenvalues), retainedVariance);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mean = targets(*mean);
+        auto bound_eigenvectors = targets(*eigenvectors);
+        auto bound_eigenvalues = targets(*eigenvalues);
+        cv::PCACompute(InProxy(targets, *data), bound_mean, bound_eigenvectors, bound_eigenvalues, retainedVariance);
     });
 }
 
@@ -1140,8 +1206,9 @@ CVAPI(ExceptionStatus) core_PCAProject(
     const interop::InputArrayProxy* eigenvectors,
     const interop::OutputArrayProxy* result)
 {
-    return cvTry([&] {
-        cv::PCAProject(InProxy(*data), InProxy(*mean), InProxy(*eigenvectors), OutProxy(*result));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        cv::PCAProject(InProxy(targets, *data), InProxy(targets, *mean), InProxy(targets, *eigenvectors), bound_result);
     });
 }
 CVAPI(ExceptionStatus) core_PCABackProject(
@@ -1150,8 +1217,9 @@ CVAPI(ExceptionStatus) core_PCABackProject(
     const interop::InputArrayProxy* eigenvectors,
     const interop::OutputArrayProxy* result)
 {
-    return cvTry([&] {
-        cv::PCABackProject(InProxy(*data), InProxy(*mean), InProxy(*eigenvectors), OutProxy(*result));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_result = targets(*result);
+        cv::PCABackProject(InProxy(targets, *data), InProxy(targets, *mean), InProxy(targets, *eigenvectors), bound_result);
     });
 }
 
@@ -1162,8 +1230,11 @@ CVAPI(ExceptionStatus) core_SVDecomp(
     const interop::OutputArrayProxy* vt,
     int flags)
 {
-    return cvTry([&] {
-        cv::SVDecomp(InProxy(*src), OutProxy(*w), OutProxy(*u), OutProxy(*vt), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_w = targets(*w);
+        auto bound_u = targets(*u);
+        auto bound_vt = targets(*vt);
+        cv::SVDecomp(InProxy(targets, *src), bound_w, bound_u, bound_vt, flags);
     });
 }
 
@@ -1174,8 +1245,9 @@ CVAPI(ExceptionStatus) core_SVBackSubst(
     const interop::InputArrayProxy* rhs,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        cv::SVBackSubst(InProxy(*w), InProxy(*u), InProxy(*vt), InProxy(*rhs), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::SVBackSubst(InProxy(targets, *w), InProxy(targets, *u), InProxy(targets, *vt), InProxy(targets, *rhs), bound_dst);
     });
 }
 
@@ -1192,29 +1264,33 @@ CVAPI(ExceptionStatus) core_Mahalanobis(
 
 CVAPI(ExceptionStatus) core_dft(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flags, int nonzeroRows)
 {
-    return cvTry([&] {
-        cv::dft(InProxy(*src), OutProxy(*dst), flags, nonzeroRows);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::dft(InProxy(targets, *src), bound_dst, flags, nonzeroRows);
     });
 }
 
 CVAPI(ExceptionStatus) core_idft(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flags, int nonzeroRows)
 {
-    return cvTry([&] {
-        cv::idft(InProxy(*src), OutProxy(*dst), flags, nonzeroRows);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::idft(InProxy(targets, *src), bound_dst, flags, nonzeroRows);
     });
 }
 
 CVAPI(ExceptionStatus) core_dct(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flags)
 {
-    return cvTry([&] {
-        cv::dct(InProxy(*src), OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::dct(InProxy(targets, *src), bound_dst, flags);
     });
 }
 
 CVAPI(ExceptionStatus) core_idct(const interop::InputArrayProxy* src, const interop::OutputArrayProxy* dst, int flags)
 {
-    return cvTry([&] {
-        cv::idct(InProxy(*src), OutProxy(*dst), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::idct(InProxy(targets, *src), bound_dst, flags);
     });
 }
 
@@ -1225,8 +1301,9 @@ CVAPI(ExceptionStatus) core_mulSpectrums(
     int flags,
     int conjB)
 {
-    return cvTry([&] {
-        cv::mulSpectrums(InProxy(*a), InProxy(*b), OutProxy(*c), flags, conjB != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_c = targets(*c);
+        cv::mulSpectrums(InProxy(targets, *a), InProxy(targets, *b), bound_c, flags, conjB != 0);
     });
 }
 
@@ -1237,8 +1314,9 @@ CVAPI(ExceptionStatus) core_divSpectrums(
     int flags,
     int conjB)
 {
-    return cvTry([&] {
-        cv::divSpectrums(InProxy(*a), InProxy(*b), OutProxy(*c), flags, conjB != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_c = targets(*c);
+        cv::divSpectrums(InProxy(targets, *a), InProxy(targets, *b), bound_c, flags, conjB != 0);
     });
 }
 
@@ -1266,37 +1344,42 @@ CVAPI(ExceptionStatus) core_theRNG_set(uint64 value)
 
 CVAPI(ExceptionStatus) core_randu_InputArray(const interop::InputOutputArrayProxy* dst, const interop::InputArrayProxy* low, const interop::InputArrayProxy* high)
 {
-    return cvTry([&] {
-        cv::randu(IoProxy(*dst), InProxy(*low), InProxy(*high));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::randu(bound_dst, InProxy(targets, *low), InProxy(targets, *high));
     });
 }
 CVAPI(ExceptionStatus) core_randu_Scalar(const interop::InputOutputArrayProxy* dst, interop::Scalar low, interop::Scalar high)
 {
-    return cvTry([&] {
-        cv::randu(IoProxy(*dst), cpp(low), cpp(high));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::randu(bound_dst, cpp(low), cpp(high));
     });
 }
 
 CVAPI(ExceptionStatus) core_randn_InputArray(const interop::InputOutputArrayProxy* dst, const interop::InputArrayProxy* mean, const interop::InputArrayProxy* stddev)
 {
-    return cvTry([&] {
-        cv::randn(IoProxy(*dst), InProxy(*mean), InProxy(*stddev));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::randn(bound_dst, InProxy(targets, *mean), InProxy(targets, *stddev));
     });
 }
 CVAPI(ExceptionStatus) core_randn_Scalar(const interop::InputOutputArrayProxy* dst, interop::Scalar mean, interop::Scalar stddev)
 {
-    return cvTry([&] {
-        cv::randn(IoProxy(*dst), cpp(mean), cpp(stddev));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::randn(bound_dst, cpp(mean), cpp(stddev));
     });
 }
 
 CVAPI(ExceptionStatus) core_randShuffle(const interop::InputOutputArrayProxy* dst, double iterFactor, uint64 *rng)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         cv::RNG rng0;
         if (rng != nullptr)
             rng0.state = *rng;
-        cv::randShuffle(IoProxy(*dst), iterFactor, &rng0);
+        cv::randShuffle(bound_dst, iterFactor, &rng0);
         if (rng != nullptr)
             *rng = rng0.state;
     });
@@ -1312,8 +1395,10 @@ CVAPI(ExceptionStatus) core_kmeans(
     const interop::OutputArrayProxy* centers,
     double* returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::kmeans(InProxy(*data), k, IoProxy(*bestLabels), cpp(criteria), attempts, flags, OutProxy(*centers));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_bestLabels = targets(*bestLabels);
+        auto bound_centers = targets(*centers);
+        *returnValue = cv::kmeans(InProxy(targets, *data), k, bound_bestLabels, cpp(criteria), attempts, flags, bound_centers);
     });
 }
 
@@ -1552,9 +1637,10 @@ CVAPI(ExceptionStatus) core_RNG_fill(
     const interop::InputArrayProxy* b,
     int saturateRange)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mat = targets(*mat);
         cv::RNG rng(*state);
-        rng.fill(IoProxy(*mat), distType, InProxy(*a), InProxy(*b), saturateRange != 0);
+        rng.fill(bound_mat, distType, InProxy(targets, *a), InProxy(targets, *b), saturateRange != 0);
         *state = rng.state;
     });
 }

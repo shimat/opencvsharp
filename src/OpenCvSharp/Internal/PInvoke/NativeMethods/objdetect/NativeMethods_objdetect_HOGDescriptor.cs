@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus objdetect_HOGDescriptor_new1(out IntPtr returnValue);
@@ -69,8 +69,8 @@ static partial class NativeMethods
         double hitThreshold, Size winStride, Size padding, double scale, int groupThreshold);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus objdetect_HOGDescriptor_computeGradient(
-        OpenCvSafeHandle self, IntPtr img, IntPtr grad, IntPtr angleOfs, Size paddingTL, Size paddingBR);
+    internal static partial ExceptionStatus objdetect_HOGDescriptor_computeGradient_Output(
+        OpenCvSafeHandle self, IntPtr img, in OutputArrayProxy grad, in OutputArrayProxy angleOfs, Size paddingTL, Size paddingBR);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus objdetect_HOGDescriptor_detectROI(

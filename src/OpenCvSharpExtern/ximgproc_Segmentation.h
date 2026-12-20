@@ -40,8 +40,9 @@ CVAPI(ExceptionStatus) ximgproc_segmentation_GraphSegmentation_processImage(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->processImage(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->processImage(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -83,7 +84,6 @@ CVAPI(ExceptionStatus) ximgproc_segmentation_GraphSegmentation_getMinSize(cv::xi
         *returnValue = obj->getMinSize();
     });
 }
-
 
 // SelectiveSearchSegmentationStrategy
 
@@ -195,25 +195,7 @@ CVAPI(ExceptionStatus) ximgproc_segmentation_Ptr_SelectiveSearchSegmentationStra
     });
 }
 
-
 // SelectiveSearchSegmentationStrategyMultiple
-
-CVAPI(ExceptionStatus) ximgproc_segmentation_SelectiveSearchSegmentationStrategyMultiple_addStrategy(
-    cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategyMultiple *obj,
-    cv::Ptr<cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy> *g,
-    float weight)
-{
-    return cvTry([&] {
-        obj->addStrategy(*g, weight);
-    });
-}
-
-CVAPI(ExceptionStatus) ximgproc_segmentation_SelectiveSearchSegmentationStrategyMultiple_clearStrategies(cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategyMultiple *obj)
-{
-    return cvTry([&] {
-        obj->clearStrategies();
-    });
-}
 
 CVAPI(ExceptionStatus) ximgproc_segmentation_createSelectiveSearchSegmentationStrategyMultiple0(cv::Ptr<cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategyMultiple> **returnValue)
 {

@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ml_ANN_MLP_setTrainMethod(OpenCvSafeHandle obj, int method, double param1, double param2);
@@ -63,9 +63,6 @@ static partial class NativeMethods
     public static partial ExceptionStatus ml_ANN_MLP_getRpropDWMax(OpenCvSafeHandle obj, out double returnValue);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ml_ANN_MLP_setRpropDWMax(OpenCvSafeHandle obj, double val);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus ml_ANN_MLP_getWeights(OpenCvSafeHandle obj, int layerIdx, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ml_ANN_MLP_create(out IntPtr returnValue);

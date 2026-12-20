@@ -58,8 +58,9 @@ CVAPI(ExceptionStatus) ml_RTrees_getVarImportance(cv::ml::RTrees *obj, cv::Mat *
 CVAPI(ExceptionStatus) ml_RTrees_getVotes(
     cv::ml::RTrees *obj, const interop::InputArrayProxy *samples, const interop::OutputArrayProxy *results, int flags)
 {
-    return cvTry([&] {
-        obj->getVotes(InProxy(*samples), OutProxy(*results), flags);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_results = targets(*results);
+        obj->getVotes(InProxy(targets, *samples), bound_results, flags);
     });
 }
 

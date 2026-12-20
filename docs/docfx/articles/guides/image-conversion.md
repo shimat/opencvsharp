@@ -17,15 +17,19 @@ if (!Cv2.ImEncode(".png", image, out byte[] pngBytes))
 await File.WriteAllBytesAsync("copy.png", pngBytes);
 ```
 
-`Mat.ToBytes` is a convenience wrapper around `Cv2.ImEncode`:
+`Mat.ImEncode` returns the encoded bytes directly and defaults to PNG.
 
 ```csharp
-byte[] jpegBytes = image.ToBytes(
+byte[] jpegBytes = image.ImEncode(
     ".jpg",
     [new ImageEncodingParam(ImwriteFlags.JpegQuality, 90)]);
 ```
 
 Encoding allocates a new managed byte array containing a complete compressed image file.
+
+## Copy raw matrix bytes
+
+Use `byte[] pixels = image.ToRawBytes();` to copy the elements in row-major order. The copy preserves channel order and native byte order and skips gaps between rows of an ROI. For a 640 by 480 BGR image with 8-bit channels, the result contains exactly 921600 bytes. Keep the shape and matrix type separately if you plan to reconstruct the matrix.
 
 ## Decode an image buffer to a Mat
 
@@ -41,7 +45,7 @@ if (image.Empty())
 }
 ```
 
-`Mat.FromImageData` and `Mat.ImDecode` are convenience alternatives that call the same OpenCV decoder.
+`Mat.ImDecode` calls the same OpenCV decoder.
 
 Do not use `ImDecode` for a raw pixel buffer. Raw pixels require dimensions, channel layout, depth, and row stride. Use `Mat.CopyFromPixelData` for an independent image or `Mat.WrapPixelData` for shared storage.
 

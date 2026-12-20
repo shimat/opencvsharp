@@ -10,6 +10,24 @@ namespace OpenCvSharp.Tests.ObjDetect;
 public class QRCodeDetectorTest : TestBase
 {
     [Fact]
+    public void EncodeRejectsReplacingTypedOutputThroughBaseReference()
+    {
+        using var encoder = QRCodeEncoder.Create();
+        using var destination = new Mat<short>(1, 2, Scalar.All(42));
+        Mat alias = destination;
+        var data = destination.Data;
+
+        Assert.Throws<OpenCVException>(() => encoder.Encode("hello", alias));
+        Assert.Equal(MatType.CV_16SC1, destination.Type());
+        Assert.Equal(new Size(2, 1), destination.Size());
+        Assert.Equal(data, destination.Data);
+
+        using var valid = new Mat<byte>();
+        encoder.Encode("hello", valid);
+        Assert.False(valid.Empty());
+    }
+
+    [Fact]
     public void ExplicitlyDetectAndDecode()
     {
         using var obj = new QRCodeDetector();

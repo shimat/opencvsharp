@@ -145,7 +145,7 @@ public static class BitmapSourceConverter
             src.CopyPixels(pixels, stride, 0);
             int mask = (1 << bpp) - 1;
             int scale = WriteableBitmapConverter.IsPackedIndex(src.Format) ? 1 : 255 / mask;
-            var rows = dst.AsRows<byte>();
+            var rows = dst.AsRawRows<byte>();
             for (int y = 0; y < h; y++)
             {
                 var row = rows[y];
@@ -163,7 +163,7 @@ public static class BitmapSourceConverter
                 throw new ArgumentException("Rgb128Float requires CV_32FC3.", nameof(dst));
             // WPF reserves a fourth float per RGB pixel. Mat stores three BGR values.
             var pixels = new float[checked(w * 4)];
-            var rows = dst.AsRows<float>();
+            var rows = dst.AsRawRows<float>();
             for (int y = 0; y < h; y++)
             {
                 src.CopyPixels(new Int32Rect(0, y, w, 1), pixels, checked(w * 16), 0);

@@ -62,8 +62,9 @@ CVAPI(ExceptionStatus) objdetect_QRCodeEncoder_encode(
     const char* encodedInfo,
     const interop::OutputArrayProxy* qrcode)
 {
-    return cvTry([&] {
-        obj->encode(cv::String(encodedInfo), OutProxy(*qrcode));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_qrcode = targets(*qrcode);
+        obj->encode(cv::String(encodedInfo), bound_qrcode);
     });
 }
 

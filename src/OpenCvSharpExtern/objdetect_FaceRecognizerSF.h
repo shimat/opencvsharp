@@ -59,8 +59,9 @@ CVAPI(ExceptionStatus) objdetect_FaceRecognizerSF_alignCrop(
     const interop::InputArrayProxy* faceBox,
     const interop::OutputArrayProxy* alignedImg)
 {
-    return cvTry([&] {
-        obj->alignCrop(InProxy(*srcImg), InProxy(*faceBox), OutProxy(*alignedImg));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_alignedImg = targets(*alignedImg);
+        obj->alignCrop(InProxy(targets, *srcImg), InProxy(targets, *faceBox), bound_alignedImg);
     });
 }
 
@@ -69,8 +70,9 @@ CVAPI(ExceptionStatus) objdetect_FaceRecognizerSF_feature(
     const interop::InputArrayProxy* alignedImg,
     const interop::OutputArrayProxy* faceFeature)
 {
-    return cvTry([&] {
-        obj->feature(InProxy(*alignedImg), OutProxy(*faceFeature));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_faceFeature = targets(*faceFeature);
+        obj->feature(InProxy(targets, *alignedImg), bound_faceFeature);
     });
 }
 

@@ -15,7 +15,7 @@ namespace OpenCvSharp.Analyzers;
 /// <remarks>
 /// These methods allocate a native submatrix object. Unlike <c>new Mat()</c> (which CA2000 flags),
 /// these look like simple accessors and are easy to overlook. The recommended alternative for
-/// iteration is <c>AsRows&lt;T&gt;()</c> which avoids allocation entirely.
+/// iteration is <c>AsView&lt;T&gt;()</c> which avoids allocation entirely.
 /// </remarks>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
@@ -26,7 +26,7 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Mat submatrix not disposed",
         messageFormat: "Mat.{0}() returns a Mat submatrix that must be disposed. " +
-                       "Dispose the view with 'using' or use AsRows<T>() for direct 2-D pixel access.",
+                       "Dispose the view with 'using' or use AsView<T>() for direct 2-D pixel access.",
         category: "Reliability",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
@@ -60,16 +60,20 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
             return;
 
         var symbol = context.SemanticModel.GetSymbolInfo(invocation).Symbol as IMethodSymbol;
+        while (symbol?.OverriddenMethod is { } overridden)
+            symbol = overridden;
         if (symbol?.ContainingType?.ToDisplayString() != "OpenCvSharp.Mat")
             return;
 
-        if (!IsDisposed(invocation))
+        if (!IsDisposed(invocation, context))
             context.ReportDiagnostic(Diagnostic.Create(Rule, invocation.GetLocation(), methodName));
     }
 
-    private static bool IsDisposed(InvocationExpressionSyntax invocation)
+    private static bool IsDisposed(InvocationExpressionSyntax invocation, SyntaxNodeAnalysisContext context)
     {
         var parent = invocation.Parent;
+        while (parent is CastExpressionSyntax or ParenthesizedExpressionSyntax)
+            parent = parent.Parent;
 
         // using var row = mat.Row(i);
         if (parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Parent: VariableDeclarationSyntax { Parent: LocalDeclarationStatementSyntax localDecl } } }
@@ -84,12 +88,9 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
         if (parent is UsingStatementSyntax)
             return true;
 
-        // mat.Row(i).At<T>(col) — OCVS001 already flags this exact pattern; skip here
-        // to avoid a double warning. Only At<T> is exempted; other chains like .Clone()
-        // still leak the submatrix and should be reported.
-        if (parent is MemberAccessExpressionSyntax chainedMa
-            && chainedMa.Parent is InvocationExpressionSyntax
-            && chainedMa.Name.Identifier.Text == "At")
+        // Other views and other At overloads still need an ownership diagnostic.
+        if (parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax chained } &&
+            RowAtAnalyzer.IsDirectRowAtCall(chained, context.SemanticModel))
             return true;
 
         // Passed as argument — caller is responsible
@@ -97,7 +98,12 @@ public sealed class RowColNotDisposedAnalyzer : DiagnosticAnalyzer
             return true;
 
         // Return statement — caller is responsible
-        if (parent is ReturnStatementSyntax)
+        if (parent is ReturnStatementSyntax ||
+            parent is ArrowExpressionClauseSyntax &&
+            context.SemanticModel.GetEnclosingSymbol(invocation.SpanStart, context.CancellationToken)
+                is IMethodSymbol { ReturnsVoid: false } method &&
+            // An async Task or ValueTask method discards the expression's value.
+            (!method.IsAsync || method.ReturnType is INamedTypeSymbol { Arity: 1 }))
             return true;
 
         return false;

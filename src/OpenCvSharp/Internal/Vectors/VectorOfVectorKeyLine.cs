@@ -13,7 +13,7 @@ namespace OpenCvSharp.Internal.Vectors
         /// </summary>
         public VectorOfVectorKeyLine()
         {
-            var p = NativeMethods.vector_vector_KeyLine_new1();
+            var p = NativeMethods.vector_vector_KeyLine_new();
             SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
         }
         

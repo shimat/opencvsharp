@@ -38,8 +38,9 @@ CVAPI(ExceptionStatus) ximgproc_ContourFitting_estimateTransformation(
     double* dist,
     int fdContour)
 {
-    return cvTry([&] {
-        obj->estimateTransformation(InProxy(*src), InProxy(*dst), OutProxy(*alphaPhiST), *dist, fdContour != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_alphaPhiST = targets(*alphaPhiST);
+        obj->estimateTransformation(InProxy(targets, *src), InProxy(targets, *dst), bound_alphaPhiST, *dist, fdContour != 0);
     });
 }
 
@@ -79,8 +80,9 @@ CVAPI(ExceptionStatus) ximgproc_fourierDescriptor(
     int nbElt,
     int nbFD)
 {
-    return cvTry([&] {
-        cv::ximgproc::fourierDescriptor(InProxy(*src), OutProxy(*dst), nbElt, nbFD);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::fourierDescriptor(InProxy(targets, *src), bound_dst, nbElt, nbFD);
     });
 }
 
@@ -90,8 +92,9 @@ CVAPI(ExceptionStatus) ximgproc_transformFD(
     const interop::OutputArrayProxy* dst,
     int fdContour)
 {
-    return cvTry([&] {
-        cv::ximgproc::transformFD(InProxy(*src), InProxy(*t), OutProxy(*dst), fdContour != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::ximgproc::transformFD(InProxy(targets, *src), InProxy(targets, *t), bound_dst, fdContour != 0);
     });
 }
 
@@ -100,7 +103,8 @@ CVAPI(ExceptionStatus) ximgproc_contourSampling(
     const interop::OutputArrayProxy* out,
     int nbElt)
 {
-    return cvTry([&] {
-        cv::ximgproc::contourSampling(InProxy(*src), OutProxy(*out), nbElt);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_out = targets(*out);
+        cv::ximgproc::contourSampling(InProxy(targets, *src), bound_out, nbElt);
     });
 }

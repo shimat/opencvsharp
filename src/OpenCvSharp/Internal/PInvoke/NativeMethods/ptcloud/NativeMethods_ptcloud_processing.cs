@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus ptcloud_removeStatisticalOutliers(
@@ -68,7 +68,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string filename, in OutputArrayProxy splats, IntPtr properties);
 
     internal static ExceptionStatus ptcloud_loadGaussianSplats(string filename, in OutputArrayProxy splats, IntPtr properties)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? ptcloud_loadGaussianSplats_Windows(filename, splats, properties)
             : ptcloud_loadGaussianSplats_NotWindows(filename, splats, properties);
 }

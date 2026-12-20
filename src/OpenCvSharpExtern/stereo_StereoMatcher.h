@@ -16,8 +16,9 @@ CVAPI(ExceptionStatus) stereo_StereoMatcher_compute(
     const interop::InputArrayProxy* right,
     const interop::OutputArrayProxy* disparity)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*left), InProxy(*right), OutProxy(*disparity));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_disparity = targets(*disparity);
+        obj->compute(InProxy(targets, *left), InProxy(targets, *right), bound_disparity);
     });
 }
 

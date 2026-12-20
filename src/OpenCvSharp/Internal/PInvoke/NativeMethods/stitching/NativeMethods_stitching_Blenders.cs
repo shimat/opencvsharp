@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // Blender
 
@@ -50,11 +50,11 @@ static partial class NativeMethods
     public static partial ExceptionStatus stitching_FeatherBlender_setSharpness(OpenCvSafeHandle obj, float val);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus stitching_FeatherBlender_createWeightMaps(
+    internal static partial ExceptionStatus stitching_FeatherBlender_createWeightMaps_Outputs(
         OpenCvSafeHandle obj,
         IntPtr[] masks, int masksLength,
         Point[] corners, int cornersLength,
-        IntPtr[] weightMaps, int weightMapsLength,
+        OutputArrayProxy[] weightMaps, int weightMapsLength,
         out Rect returnValue);
 
 

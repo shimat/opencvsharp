@@ -15,8 +15,9 @@ CVAPI(ExceptionStatus) photo_Tonemap_process(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->process(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->process(InProxy(targets, *src), bound_dst);
     });
 }
 

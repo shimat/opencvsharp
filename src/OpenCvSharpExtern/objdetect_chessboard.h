@@ -29,9 +29,10 @@ CVAPI(ExceptionStatus) objdetect_estimateChessboardSharpness(
     const interop::OutputArrayProxy* sharpness,
     interop::Scalar *returnValue)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_sharpness = targets(*sharpness);
         const auto ret = cv::estimateChessboardSharpness(
-            InProxy(*image), cpp(patternSize), InProxy(*corners), riseDistance, vertical != 0, OutProxy(*sharpness));
+            InProxy(targets, *image), cpp(patternSize), InProxy(targets, *corners), riseDistance, vertical != 0, bound_sharpness);
         *returnValue = c(ret);
     });
 }
@@ -44,8 +45,9 @@ CVAPI(ExceptionStatus) objdetect_findChessboardCornersSB_OutputArray(
     int flags,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::findChessboardCornersSB(InProxy(*image), cpp(patternSize), OutProxy(*corners), flags) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_corners = targets(*corners);
+        *returnValue = cv::findChessboardCornersSB(InProxy(targets, *image), cpp(patternSize), bound_corners, flags) ? 1 : 0;
     });
 }
 
@@ -68,8 +70,9 @@ CVAPI(ExceptionStatus) objdetect_find4QuadCornerSubpix_InputArray(
     interop::Size regionSize,
     int *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = cv::find4QuadCornerSubpix(InProxy(*img), IoProxy(*corners), cpp(regionSize)) ? 1 : 0;
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_corners = targets(*corners);
+        *returnValue = cv::find4QuadCornerSubpix(InProxy(targets, *img), bound_corners, cpp(regionSize)) ? 1 : 0;
     });
 }
 
@@ -91,8 +94,9 @@ CVAPI(ExceptionStatus) objdetect_drawChessboardCorners_InputArray(
     const interop::InputArrayProxy* corners,
     int patternWasFound)
 {
-    return cvTry([&] {
-        cv::drawChessboardCorners(IoProxy(*image), cpp(patternSize), InProxy(*corners), patternWasFound != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        cv::drawChessboardCorners(bound_image, cpp(patternSize), InProxy(targets, *corners), patternWasFound != 0);
     });
 }
 
@@ -103,9 +107,10 @@ CVAPI(ExceptionStatus) objdetect_drawChessboardCorners_array(
     int cornersLength,
     int patternWasFound)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
         const std::vector<cv::Point2f> cornersVec(corners, corners + cornersLength);
-        cv::drawChessboardCorners(IoProxy(*image), cpp(patternSize), cornersVec, patternWasFound != 0);
+        cv::drawChessboardCorners(bound_image, cpp(patternSize), cornersVec, patternWasFound != 0);
     });
 }
 

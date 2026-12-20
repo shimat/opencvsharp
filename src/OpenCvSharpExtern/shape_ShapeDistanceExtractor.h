@@ -155,8 +155,10 @@ CVAPI(ExceptionStatus) shape_ShapeContextDistanceExtractor_getImages(
     const interop::OutputArrayProxy* image1,
     const interop::OutputArrayProxy* image2)
 {
-    return cvTry([&] {
-        obj->getImages(OutProxy(*image1), OutProxy(*image2));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image1 = targets(*image1);
+        auto bound_image2 = targets(*image2);
+        obj->getImages(bound_image1, bound_image2);
     });
 }
 

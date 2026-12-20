@@ -20,12 +20,12 @@ public sealed class RowColInLoopBodyAnalyzer : DiagnosticAnalyzer
         id: DiagnosticId,
         title: "Mat.Row() / Mat.Col() called inside a loop",
         messageFormat: "Mat.{0}() calls native code via P/Invoke and allocates a Mat header per call. " +
-                       "For 2-D pixel access, consider AsRows<T>() before the loop.",
+                       "For 2-D pixel access, acquire a view with AsView<T>() and call view.AsRows() before the loop.",
         category: "Performance",
         defaultSeverity: DiagnosticSeverity.Info,
         isEnabledByDefault: true,
         description: "Row and Col share pixels but create a managed wrapper and a native header. " +
-                     "For a stable 2-D buffer, use rows[y][x] on an AsRows<T>() accessor. " +
+                     "For a stable 2-D buffer, use rows[y][x] after calling view.AsRows() once. " +
                      "If the operation requires a Mat, dispose each view with using.",
         helpLinkUri: "https://github.com/shimat/opencvsharp/issues/1775");
 

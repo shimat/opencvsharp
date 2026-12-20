@@ -31,18 +31,19 @@ CVAPI(ExceptionStatus) ximgproc_Ptr_RFFeatureGetter_get(cv::Ptr<cv::ximgproc::RF
     });
 }
 
-CVAPI(ExceptionStatus) ximgproc_RFFeatureGetter_getFeatures(
+CVAPI(ExceptionStatus) ximgproc_RFFeatureGetter_getFeatures_Output(
     cv::ximgproc::RFFeatureGetter *obj,
     cv::Mat *src,
-    cv::Mat *features,
+    const interop::OutputArrayProxy* features,
     const int gnrmRad,
     const int gsmthRad,
     const int shrink,
     const int outNum,
     const int gradNum)
 {
-    return cvTry([&] {
-        obj->getFeatures(*src, *features, gnrmRad, gsmthRad, shrink, outNum, gradNum);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_features = targets(*features);
+        obj->getFeatures(targets.input(*src), bound_features.getMatRef(), gnrmRad, gsmthRad, shrink, outNum, gradNum);
     });
 }
 
@@ -81,8 +82,9 @@ CVAPI(ExceptionStatus) ximgproc_StructuredEdgeDetection_detectEdges(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->detectEdges(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->detectEdges(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -91,8 +93,9 @@ CVAPI(ExceptionStatus) ximgproc_StructuredEdgeDetection_computeOrientation(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        obj->computeOrientation(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->computeOrientation(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -106,8 +109,9 @@ CVAPI(ExceptionStatus) ximgproc_StructuredEdgeDetection_edgesNms(
     float m,
     int isParallel)
 {
-    return cvTry([&] {
-        obj->edgesNms(InProxy(*edge_image), InProxy(*orientation_image), OutProxy(*dst), r, s, m, isParallel != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->edgesNms(InProxy(targets, *edge_image), InProxy(targets, *orientation_image), bound_dst, r, s, m, isParallel != 0);
     });
 }
 

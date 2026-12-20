@@ -295,8 +295,9 @@ CVAPI(ExceptionStatus) dnn_SegmentationModel_segment(
     const interop::InputArrayProxy* frame,
     const interop::OutputArrayProxy* mask)
 {
-    return cvTry([&] {
-        model->segment(InProxy(*frame), OutProxy(*mask));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_mask = targets(*mask);
+        model->segment(InProxy(targets, *frame), bound_mask);
     });
 }
 

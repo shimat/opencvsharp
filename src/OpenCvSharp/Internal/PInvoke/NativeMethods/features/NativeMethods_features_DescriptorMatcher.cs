@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace OpenCvSharp.Internal;
 
-static partial class NativeMethods
+partial class NativeMethods
 {
     // DescriptorMatcher
 
@@ -62,10 +62,6 @@ static partial class NativeMethods
         float maxDistance, IntPtr[] masks, int masksSize, int compactResult);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus features_DescriptorMatcher_create(
-        [MarshalAs(UnmanagedType.LPStr)] string descriptorMatcherType, out IntPtr returnValue);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus features_DescriptorMatcher_create_MatcherType(
         int matcherType, out IntPtr returnValue);
 
@@ -74,7 +70,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus features_Ptr_DescriptorMatcher_delete(IntPtr ptr);
-
 
     // BFMatcher
 
@@ -93,7 +88,6 @@ static partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus features_Ptr_BFMatcher_delete(IntPtr ptr);
 
-
     // FlannBasedMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -102,10 +96,6 @@ static partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus features_FlannBasedMatcher_delete(IntPtr obj);
-
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus features_FlannBasedMatcher_add(
-        OpenCvSafeHandle obj, IntPtr[] descriptors, int descriptorsSize);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus features_FlannBasedMatcher_clear(OpenCvSafeHandle obj);
@@ -133,7 +123,7 @@ static partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string modelPath, float scoreThreshold, int backend, int target, int type, out IntPtr returnValue);
 
     public static ExceptionStatus features_LightGlueMatcher_create(string modelPath, float scoreThreshold, int backend, int target, int type, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_LightGlueMatcher_create_Windows(modelPath, scoreThreshold, backend, target, type, out returnValue)
             : features_LightGlueMatcher_create_NotWindows(modelPath, scoreThreshold, backend, target, type, out returnValue);
 

@@ -16,7 +16,7 @@
   </PropertyGroup>
   
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <AnalysisMode>AllEnabledByDefault</AnalysisMode>
+    <AnalysisMode>recommended</AnalysisMode>
     <NoWarn></NoWarn>
   </PropertyGroup>
 

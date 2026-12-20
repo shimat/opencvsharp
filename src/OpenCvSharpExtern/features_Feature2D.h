@@ -64,29 +64,31 @@ CVAPI(ExceptionStatus) features_Feature2D_compute1(
     std::vector<cv::KeyPoint> *keypoints,
     const interop::OutputArrayProxy* descriptors)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*image), *keypoints, OutProxy(*descriptors));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        obj->compute(InProxy(targets, *image), *keypoints, bound_descriptors);
     });
 }
 
-CVAPI(ExceptionStatus) features_Feature2D_compute2(
+CVAPI(ExceptionStatus) features_Feature2D_compute2_Outputs(
     cv::Feature2D *detector,
     cv::Mat **images,
     int imageLength,
     std::vector<std::vector<cv::KeyPoint> > *keypoints,
-    cv::Mat **descriptors,
+    const interop::OutputArrayProxy* descriptors,
     int descriptorsLength)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets.array(descriptors, descriptorsLength);
         std::vector<cv::Mat> imageVec;
         std::vector<cv::Mat> descriptorsVec;
 
         imageVec.reserve(imageLength);
         for (auto i = 0; i < imageLength; i++)
-            imageVec.push_back(*images[i]);
+            imageVec.push_back(targets.input(*images[i]));
         descriptorsVec.reserve(descriptorsLength);
         for (auto i = 0; i < descriptorsLength; i++)
-            descriptorsVec.push_back(*descriptors[i]);
+            descriptorsVec.push_back(*bound_descriptors[i]);
 
         detector->compute(imageVec, *keypoints, descriptorsVec);
 
@@ -94,7 +96,7 @@ CVAPI(ExceptionStatus) features_Feature2D_compute2(
         // so the results must be copied back into the caller-owned Mat objects explicitly.
         const auto n = std::min(static_cast<size_t>(descriptorsLength), descriptorsVec.size());
         for (size_t i = 0; i < n; i++)
-            *descriptors[i] = descriptorsVec[i];
+            *bound_descriptors[i] = descriptorsVec[i];
     });
 }
 
@@ -106,8 +108,9 @@ CVAPI(ExceptionStatus) features_Feature2D_detectAndCompute(
     const interop::OutputArrayProxy* descriptors,
     int useProvidedKeypoints)
 {
-    return cvTry([&] {
-        detector->detectAndCompute(InProxy(*image), InProxy(*mask), *keypoints, OutProxy(*descriptors), useProvidedKeypoints != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_descriptors = targets(*descriptors);
+        detector->detectAndCompute(InProxy(targets, *image), InProxy(targets, *mask), *keypoints, bound_descriptors, useProvidedKeypoints != 0);
     });
 }
 

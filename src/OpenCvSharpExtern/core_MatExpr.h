@@ -6,13 +6,7 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
-CVAPI(ExceptionStatus) core_MatExpr_new1(cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        *returnValue = new cv::MatExpr;
-    });
-}
-CVAPI(ExceptionStatus) core_MatExpr_new2(cv::Mat *mat, cv::MatExpr **returnValue)
+CVAPI(ExceptionStatus) core_MatExpr_fromMat(cv::Mat *mat, cv::MatExpr **returnValue)
 {
     return cvTry([&] {
         *returnValue = new cv::MatExpr(*mat);

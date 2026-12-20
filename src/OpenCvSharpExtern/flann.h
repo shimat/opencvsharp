@@ -28,7 +28,7 @@ CVAPI(ExceptionStatus) flann_Index_delete(cv::flann::Index* obj)
     });
 }
 
-CVAPI(ExceptionStatus) flann_Index_new0(cv::flann::Index **returnValue)
+CVAPI(ExceptionStatus) flann_Index_newEmpty(cv::flann::Index **returnValue)
 {
     return cvTry([&] {
         *returnValue = new cv::flann::Index();
@@ -96,16 +96,18 @@ CVAPI(ExceptionStatus) flann_Index_knnSearch1(
         memcpy(dists, &dists_vec[0], sizeof(float) * knn);
     });
 }
-CVAPI(ExceptionStatus) flann_Index_knnSearch2(
+CVAPI(ExceptionStatus) flann_Index_knnSearch2_Output(
     cv::flann::Index* obj,
     cv::Mat* queries,
-    cv::Mat* indices,
-    cv::Mat* dists,
+    const interop::OutputArrayProxy* indices,
+    const interop::OutputArrayProxy* dists,
     int knn,
     cv::flann::SearchParams* params)
 {
-    return cvTry([&] {
-        obj->knnSearch(*queries, *indices, *dists, knn, *params);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_indices = targets(*indices);
+        auto bound_dists = targets(*dists);
+        obj->knnSearch(targets.input(*queries), bound_indices.getMatRef(), bound_dists.getMatRef(), knn, *params);
     });
 }
 CVAPI(ExceptionStatus) flann_Index_knnSearch3(
@@ -146,17 +148,19 @@ CVAPI(ExceptionStatus) flann_Index_radiusSearch1(
         memcpy(dists, &dists_vec[0], sizeof(float) * dists_length);
     });
 }
-CVAPI(ExceptionStatus) flann_Index_radiusSearch2(
+CVAPI(ExceptionStatus) flann_Index_radiusSearch2_Output(
     cv::flann::Index* obj,
     cv::Mat* queries,
-    cv::Mat* indices,
-    cv::Mat* dists,
+    const interop::OutputArrayProxy* indices,
+    const interop::OutputArrayProxy* dists,
     double radius,
     int maxResults,
     cv::flann::SearchParams* params)
 {
-    return cvTry([&] {
-        obj->radiusSearch(*queries, *indices, *dists, radius, maxResults, *params);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_indices = targets(*indices);
+        auto bound_dists = targets(*dists);
+        obj->radiusSearch(targets.input(*queries), bound_indices.getMatRef(), bound_dists.getMatRef(), radius, maxResults, *params);
     });
 }
 CVAPI(ExceptionStatus) flann_Index_radiusSearch3(

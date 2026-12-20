@@ -14,8 +14,9 @@ CVAPI(ExceptionStatus) img_hash_ImgHashBase_compute(
     const interop::InputArrayProxy* inputArr,
     const interop::OutputArrayProxy* outputArr)
 {
-    return cvTry([&] {
-        obj->compute(InProxy(*inputArr), OutProxy(*outputArr));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        obj->compute(InProxy(targets, *inputArr), bound_outputArr);
     });
 }
 
@@ -37,8 +38,9 @@ CVAPI(ExceptionStatus) img_hash_averageHash(
     const interop::InputArrayProxy* inputArr,
     const interop::OutputArrayProxy* outputArr)
 {
-    return cvTry([&] {
-        cv::img_hash::averageHash(InProxy(*inputArr), OutProxy(*outputArr));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        cv::img_hash::averageHash(InProxy(targets, *inputArr), bound_outputArr);
     });
 }
 
@@ -47,8 +49,9 @@ CVAPI(ExceptionStatus) img_hash_blockMeanHash(
     const interop::OutputArrayProxy* outputArr,
     const int mode)
 {
-    return cvTry([&] {
-        cv::img_hash::blockMeanHash(InProxy(*inputArr), OutProxy(*outputArr), mode);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        cv::img_hash::blockMeanHash(InProxy(targets, *inputArr), bound_outputArr, mode);
     });
 }
 
@@ -56,8 +59,9 @@ CVAPI(ExceptionStatus) img_hash_colorMomentHash(
     const interop::InputArrayProxy* inputArr,
     const interop::OutputArrayProxy* outputArr)
 {
-    return cvTry([&] {
-        cv::img_hash::colorMomentHash(InProxy(*inputArr), OutProxy(*outputArr));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        cv::img_hash::colorMomentHash(InProxy(targets, *inputArr), bound_outputArr);
     });
 }
 
@@ -67,8 +71,9 @@ CVAPI(ExceptionStatus) img_hash_marrHildrethHash(
     const float alpha,
     const float scale)
 {
-    return cvTry([&] {
-        cv::img_hash::marrHildrethHash(InProxy(*inputArr), OutProxy(*outputArr), alpha, scale);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        cv::img_hash::marrHildrethHash(InProxy(targets, *inputArr), bound_outputArr, alpha, scale);
     });
 }
 
@@ -76,8 +81,9 @@ CVAPI(ExceptionStatus) img_hash_pHash(
     const interop::InputArrayProxy* inputArr,
     const interop::OutputArrayProxy* outputArr)
 {
-    return cvTry([&] {
-        cv::img_hash::pHash(InProxy(*inputArr), OutProxy(*outputArr));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        cv::img_hash::pHash(InProxy(targets, *inputArr), bound_outputArr);
     });
 }
 
@@ -87,8 +93,9 @@ CVAPI(ExceptionStatus) img_hash_radialVarianceHash(
     const double sigma,
     const int numOfAngleLine)
 {
-    return cvTry([&] {
-        cv::img_hash::radialVarianceHash(InProxy(*inputArr), OutProxy(*outputArr), sigma, numOfAngleLine);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outputArr = targets(*outputArr);
+        cv::img_hash::radialVarianceHash(InProxy(targets, *inputArr), bound_outputArr, sigma, numOfAngleLine);
     });
 }
 

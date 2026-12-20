@@ -51,8 +51,10 @@ CVAPI(ExceptionStatus) stitching_PyRotationWarper_buildMaps(
     const interop::OutputArrayProxy *xmap, const interop::OutputArrayProxy *ymap,
     interop::Rect *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = c(obj->buildMaps(cpp(srcSize), InProxy(*k), InProxy(*r), OutProxy(*xmap), OutProxy(*ymap)));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_xmap = targets(*xmap);
+        auto bound_ymap = targets(*ymap);
+        *returnValue = c(obj->buildMaps(cpp(srcSize), InProxy(targets, *k), InProxy(targets, *r), bound_xmap, bound_ymap));
     });
 }
 
@@ -63,8 +65,9 @@ CVAPI(ExceptionStatus) stitching_PyRotationWarper_warp(
     const interop::OutputArrayProxy *dst,
     interop::Point *returnValue)
 {
-    return cvTry([&] {
-        *returnValue = c(obj->warp(InProxy(*src), InProxy(*k), InProxy(*r), interpMode, borderMode, OutProxy(*dst)));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        *returnValue = c(obj->warp(InProxy(targets, *src), InProxy(targets, *k), InProxy(targets, *r), interpMode, borderMode, bound_dst));
     });
 }
 
@@ -74,8 +77,9 @@ CVAPI(ExceptionStatus) stitching_PyRotationWarper_warpBackward(
     int interpMode, int borderMode, interop::Size dstSize,
     const interop::OutputArrayProxy *dst)
 {
-    return cvTry([&] {
-        obj->warpBackward(InProxy(*src), InProxy(*k), InProxy(*r), interpMode, borderMode, cpp(dstSize), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        obj->warpBackward(InProxy(targets, *src), InProxy(targets, *k), InProxy(targets, *r), interpMode, borderMode, cpp(dstSize), bound_dst);
     });
 }
 

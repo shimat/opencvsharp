@@ -13,8 +13,9 @@ CVAPI(ExceptionStatus) signal_resampleSignal(
     const interop::OutputArrayProxy* outSignal,
     int inFreq, int outFreq)
 {
-    return cvTry([&] {
-        cv::signal::resampleSignal(InProxy(*inputSignal), OutProxy(*outSignal), inFreq, outFreq);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_outSignal = targets(*outSignal);
+        cv::signal::resampleSignal(InProxy(targets, *inputSignal), bound_outSignal, inFreq, outFreq);
     });
 }
 

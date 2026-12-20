@@ -8,7 +8,6 @@
 
 #include "include_opencv.h"
 
-
 CVAPI(ExceptionStatus) stitching_computeImageFeatures1(
     cv::Feature2D *featuresFinder,
     cv::Mat **images,
@@ -66,7 +65,6 @@ CVAPI(ExceptionStatus) stitching_computeImageFeatures2(
     });  
 }
 
-
 // FeaturesMatcher
 
 CVAPI(ExceptionStatus) stitching_FeaturesMatcher_apply(
@@ -110,7 +108,7 @@ CVAPI(ExceptionStatus) stitching_FeaturesMatcher_apply(
     });
 }
 
-CVAPI(ExceptionStatus) stitching_FeaturesMatcher_apply2(
+CVAPI(ExceptionStatus) stitching_FeaturesMatcher_applyBatch(
     cv::detail::FeaturesMatcher* obj,
     detail_ImageFeatures* features,
     int featuresSize,
@@ -183,7 +181,6 @@ CVAPI(ExceptionStatus) stitching_FeaturesMatcher_collectGarbage(
     });
 }
 
-
 // BestOf2NearestMatcher
 
 CVAPI(ExceptionStatus) stitching_BestOf2NearestMatcher_new(
@@ -214,7 +211,6 @@ CVAPI(ExceptionStatus) stitching_BestOf2NearestMatcher_collectGarbage(
     });
 }
 
-
 // AffineBestOf2NearestMatcher
 
 CVAPI(ExceptionStatus) stitching_AffineBestOf2NearestMatcher_new(
@@ -237,7 +233,6 @@ CVAPI(ExceptionStatus) stitching_AffineBestOf2NearestMatcher_delete(
         delete obj;
     });
 }
-
 
 // BestOf2NearestRangeMatcher
 
@@ -262,7 +257,6 @@ CVAPI(ExceptionStatus) stitching_BestOf2NearestRangeMatcher_delete(
         delete obj;
     });
 }
-
 
 // LightGlueFeaturesMatcher
 

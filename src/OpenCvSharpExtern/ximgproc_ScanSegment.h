@@ -40,8 +40,9 @@ CVAPI(ExceptionStatus) ximgproc_ScanSegment_iterate(
 
 CVAPI(ExceptionStatus) ximgproc_ScanSegment_getLabels(cv::ximgproc::ScanSegment* obj, const interop::OutputArrayProxy* labelsOut)
 {
-    return cvTry([&] {
-        obj->getLabels(OutProxy(*labelsOut));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_labelsOut = targets(*labelsOut);
+        obj->getLabels(bound_labelsOut);
     });
 }
 
@@ -50,8 +51,9 @@ CVAPI(ExceptionStatus) ximgproc_ScanSegment_getLabelContourMask(
     const interop::OutputArrayProxy* image,
     int thickLine)
 {
-    return cvTry([&] {
-        obj->getLabelContourMask(OutProxy(*image), thickLine != 0);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_image = targets(*image);
+        obj->getLabelContourMask(bound_image, thickLine != 0);
     });
 }
 

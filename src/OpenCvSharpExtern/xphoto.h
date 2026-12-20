@@ -10,14 +10,15 @@
 
 #pragma region inpainting.hpp
 
-CVAPI(ExceptionStatus) xphoto_inpaint(
+CVAPI(ExceptionStatus) xphoto_inpaint_Output(
     cv::Mat *src,
     cv::Mat *mask,
-    cv::Mat *dst,
+    const interop::OutputArrayProxy* dst,
     int algorithm)
 {
-    return cvTry([&] {
-        cv::xphoto::inpaint(*src, *mask, *dst, static_cast<const cv::xphoto::InpaintTypes>(algorithm));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::xphoto::inpaint(targets.input(*src), targets.input(*mask), bound_dst.getMatRef(), static_cast<const cv::xphoto::InpaintTypes>(algorithm));
     });
 }
 
@@ -32,8 +33,9 @@ CVAPI(ExceptionStatus) xphoto_applyChannelGains(
     float gainG,
     float gainR)
 {
-    return cvTry([&] {
-        cv::xphoto::applyChannelGains(InProxy(*src), OutProxy(*dst), gainB, gainG, gainR);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::xphoto::applyChannelGains(InProxy(targets, *src), bound_dst, gainB, gainG, gainR);
     });
 }
 
@@ -63,8 +65,9 @@ CVAPI(ExceptionStatus) xphoto_GrayworldWB_balanceWhite(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        ptr->balanceWhite(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        ptr->balanceWhite(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -108,8 +111,9 @@ CVAPI(ExceptionStatus) xphoto_LearningBasedWB_balanceWhite(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        ptr->balanceWhite(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        ptr->balanceWhite(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -118,8 +122,9 @@ CVAPI(ExceptionStatus) xphoto_LearningBasedWB_extractSimpleFeatures(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        ptr->extractSimpleFeatures(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        ptr->extractSimpleFeatures(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -188,8 +193,9 @@ CVAPI(ExceptionStatus) xphoto_SimpleWB_balanceWhite(
     const interop::InputArrayProxy* src,
     const interop::OutputArrayProxy* dst)
 {
-    return cvTry([&] {
-        ptr->balanceWhite(InProxy(*src), OutProxy(*dst));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        ptr->balanceWhite(InProxy(targets, *src), bound_dst);
     });
 }
 
@@ -278,9 +284,11 @@ CVAPI(ExceptionStatus) xphoto_bm3dDenoising1(
     int step,
     int transformType)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dstStep1 = targets(*dstStep1);
+        auto bound_dstStep2 = targets(*dstStep2);
         cv::xphoto::bm3dDenoising(
-            InProxy(*src), IoProxy(*dstStep1), OutProxy(*dstStep2), h, templateWindowSize, searchWindowSize, blockMatchingStep1, blockMatchingStep2, 
+            InProxy(targets, *src), bound_dstStep1, bound_dstStep2, h, templateWindowSize, searchWindowSize, blockMatchingStep1, blockMatchingStep2,
             groupSize, slidingStep, beta, normType, step, transformType);
     });
 }
@@ -300,9 +308,10 @@ CVAPI(ExceptionStatus) xphoto_bm3dDenoising2(
     int step,
     int transformType)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         cv::xphoto::bm3dDenoising(
-            InProxy(*src), OutProxy(*dst), h, templateWindowSize, searchWindowSize, blockMatchingStep1, blockMatchingStep2, 
+            InProxy(targets, *src), bound_dst, h, templateWindowSize, searchWindowSize, blockMatchingStep1, blockMatchingStep2,
             groupSize, slidingStep, beta, normType, step, transformType);
     });
 }
@@ -311,14 +320,15 @@ CVAPI(ExceptionStatus) xphoto_bm3dDenoising2(
 
 #pragma region dct_image_denoising.hpp
 
-CVAPI(ExceptionStatus) xphoto_dctDenoising(
+CVAPI(ExceptionStatus) xphoto_dctDenoising_Output(
     cv::Mat *src,
-    cv::Mat *dst,
+    const interop::OutputArrayProxy* dst,
     const double sigma,
     const int psize)
 {
-    return cvTry([&] {
-        cv::xphoto::dctDenoising(*src, *dst, sigma, psize);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::xphoto::dctDenoising(targets.input(*src), bound_dst.getMatRef(), sigma, psize);
     });
 }
 
@@ -333,11 +343,12 @@ CVAPI(ExceptionStatus) xphoto_oilPainting(
     int dynRatio,
     int code)
 {
-    return cvTry([&] {
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
         if (code >= 0)
-            cv::xphoto::oilPainting(InProxy(*src), OutProxy(*dst), size, dynRatio, code);
+            cv::xphoto::oilPainting(InProxy(targets, *src), bound_dst, size, dynRatio, code);
         else
-            cv::xphoto::oilPainting(InProxy(*src), OutProxy(*dst), size, dynRatio);
+            cv::xphoto::oilPainting(InProxy(targets, *src), bound_dst, size, dynRatio);
     });
 }
 

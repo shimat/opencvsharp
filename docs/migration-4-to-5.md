@@ -1,5 +1,7 @@
 # Migrating from OpenCvSharp4 to OpenCvSharp5
 
+For changes to existing OpenCvSharp5 code, see [Migrating Mat code in OpenCvSharp5](mat-migration.md). Check calls to `Release()` and `At<T>()` even if the project still compiles.
+
 OpenCvSharp5 wraps **OpenCV 5.x** and is published as a new package family (`OpenCvSharp5.*`) alongside the existing **OpenCvSharp4** family (`OpenCvSharp4.*`, OpenCV 4.13.0). OpenCvSharp4 continues as a maintenance line, so you are not forced to migrate — but if you want OpenCV 5 features you will move to OpenCvSharp5 and the changes below apply.
 
 > **Status:** living document. The "OpenCV 5 API changes" section is filled in as modules are ported. See the OpenCV 5 tracking issue for current progress.
@@ -23,6 +25,18 @@ The OpenCvSharp5 managed libraries target **.NET 8+ only**. Support for .NET Sta
 - `OpenCvSharp5.WpfExtensions`: `net8.0-windows` (net48 dropped)
 
 If you need **.NET Framework, Unity, or another pre-.NET 8 runtime**, stay on the `OpenCvSharp4` family, which keeps the netstandard2.0 / net48 targets.
+
+### Update the native runtime with the managed package
+
+OpenCvSharp now checks the OpenCvSharpExtern binding ABI once when `NativeMethods` initializes. Both full and slim builds require the same ABI. A matching ABI does not guarantee that an optional module is present.
+
+The managed library requires ABI 3.0. The native major version must match and its minor version must be at least the required minor. Older binaries without `core_getBindingAbiVersion` are rejected, including for basic `Mat` operations. If initialization fails, inspect the inner exception of `TypeInitializationException`, update both packages, remove stale native binaries from the application directory and restart the process.
+
+Direct users of `OpenCvSharp.Internal.NativeMethods` must update bindings. The old heap-allocated input and output array helpers, redundant Mat operators and direct VideoCapture Mat imports have been removed. Use the public `Mat`, `InputArray`, `OutputArray` and `VideoCapture` APIs. Both `UMat.CopyTo` overloads now use `core_UMat_copyTo` with an optional mask. Vector constructors use `new`, `newWithSize` or `newFromArray` according to their arguments. Rebuild custom interop code against the matching native headers.
+
+`ANN_MLP.RpropDWMinus` now controls the decrease factor independently of `RpropDWPlus`. Code that previously used the minus property to change the increase factor should set `RpropDWPlus` directly.
+
+The platform helpers on `NativeMethods` have been removed. Replace `IsWindows()` with `OperatingSystem.IsWindows()` and `IsWasm()` with `RuntimeInformation.OSArchitecture == Architecture.Wasm`. The previous `IsUnix()` check was `OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD()`. For the previous `IsMono()` behavior, use `Type.GetType("Mono.Runtime") is not null`.
 
 ## 2. Resource-safety redesign: `InputArray`/`OutputArray` and `Mat` expressions
 
@@ -56,6 +70,112 @@ This is transparent at the overwhelming majority of call sites — `Cv2.Foo(mat,
   Cv2.Threshold(InputArray.Create(input), output, t, max, ThresholdTypes.Binary);
   output.GetArray(out byte[] outputArr);
   ```
+
+### Use coordinates or a linear pixel index explicitly
+
+`At<T>(i)` accepts a 1D matrix or an N-by-1 column vector. For a 2D matrix with several columns, replace a single row index with `At<T>(row, 0)`. Use `At<T>(0, col)` on a row vector. Earlier versions could walk past a row in Release builds.
+
+```csharp
+using var image = new Mat(2, 4, MatType.CV_8UC1, Scalar.All(0));
+using var roi = image.ColRange(1, 3);
+roi.AtLinear<byte>(2) = 42; // Second row, first pixel of the ROI
+Console.WriteLine(image.At<byte>(1, 1)); // 42
+```
+
+`AtLinear<T>(index)` counts whole pixels from zero in row-major order and skips padding. `At<T>` and `AtLinear<T>` now check coordinates and require the complete pixel type in both Debug and Release. Keep the matrix alive and its storage stable for the lifetime of each reference.
+
+`AsRawRows<T>()` supports only 2D matrices. For a 3D `CV_8UC3` matrix, replace `At<byte>(0, 0, 0)` with a reference to the whole pixel and access its first channel through `Item0`.
+
+```csharp
+using var volume = new Mat(new MatShape(2, 3, 4), MatType.CV_8UC3, Scalar.All(0));
+ref Vec3b pixel = ref volume.At<Vec3b>(0, 0, 0);
+pixel.Item0 = 42;
+Console.WriteLine(volume.At<Vec3b>(0, 0, 0).Item0); // 42
+```
+
+### Typed Mat outputs
+
+When you pass a `Mat<T>` to an `OutputArray` or `InputOutputArray` parameter, the destination keeps its declared depth and channel count, even through a `Mat` reference. Use a matching pixel type or an untyped `Mat` if the operation determines the output type.
+
+```csharp
+using var encoder = QRCodeEncoder.Create();
+using var code = new Mat<byte>();
+encoder.Encode("hello", code); // QR codes use CV_8UC1.
+Cv2.BitwiseNot(code, code); // Supported in-place operations still work.
+```
+
+If OpenCV replaces a typed output with an incompatible matrix, the call throws `OpenCVException` before any replacement typed headers are applied. Writes to existing pixel buffers can still be visible after an exception. Concurrent writers must synchronize access to shared destinations.
+
+### Disposing matrices and changing row counts
+
+**Breaking change:** `Mat.Release()` previously called `Dispose()`. Replace cleanup calls with `Dispose()` or a `using` declaration. Existing calls still compile, but now leave the native header alive until disposal.
+
+Like C++ `cv::Mat::release()`, `Release()` drops this header's reference to the pixels and leaves an empty, reusable matrix. Other headers such as ROIs retain their own references. A typed matrix still requires its declared pixel type. Update OpenCvSharpExtern together with the managed package.
+
+```csharp
+using var image = new Mat<float>(480, 640);
+image.Release(); // Empty and still usable.
+image.Create(240, 320, MatType.CV_32FC1);
+```
+
+Matrix properties of `KalmanFilter` now return independent headers sharing the current pixels. Pixel writes still update the filter while storage is shared. Calling `Release()`, `Create()` or `Resize()` on the returned matrix cannot replace the filter's header. Assign the property to replace its contents. Filter operations serialize header access with disposal. Synchronize reads and writes to shared pixels separately. TrackerKCF and Facemark callbacks also receive an independent header for the input image. Treat its shared pixels as read-only. The TrackerKCF feature output remains writable.
+
+`Reserve`, `Resize`, `PopBack` and `PushBack(Mat)` operate along the first dimension of matrices with at least two dimensions. Use an N x 1 matrix for a growable vector. Native row growth can lose data on a true 1D vector. Specify the inner dimensions before growing, or append a matrix to an empty destination to establish its shape. Negative counts and removals beyond the first dimension are rejected.
+
+```csharp
+using var rows = new Mat<float>(0, 3);
+rows.Reserve(100);             // Capacity only. The matrix still has zero rows.
+rows.Resize(2, Scalar.All(1)); // Two rows of three floats.
+rows.PopBack();                // One row remains.
+```
+
+`ReserveBuffer` takes bytes and may replace the shape and contents. On an empty `Mat<T>` a positive request creates one row of whole pixels of the declared type. A zero-byte request leaves the header unchanged.
+
+Finish using borrowed references, spans and row accessors before changing storage or shape. Reacquire a view after a change. An independent `AsTyped<T>()` header keeps the original allocation alive across reallocation, but still shares writes while the storage is shared. Callers remain responsible for the lifetime of external pointers.
+
+### Choose typed pixels or raw row data
+
+`VideoCapture.Read(Mat)` and `Retrieve(Mat, ...)` now use the same output proxy as their `OutputArray` overloads. If the frame format is unknown, use a plain `Mat` and inspect its type before choosing a pixel view. A typed destination can reject a frame after it has been grabbed. A failed `Read` does not rewind the stream. Whether the grabbed frame can still be retrieved depends on the backend. A frame returned by `RetrieveMat()` owns its header. Releasing it does not close the capture.
+
+`Mat.AsRows<T>()` is obsolete. Rename it to `Mat.AsRawRows<T>()` to keep the existing byte interpretation, including access to individual channels. For typed 2D pixels, borrow a view and call its non-generic `AsRows()` once before the loop.
+
+```csharp
+using var image = new Mat(2, 3, MatType.CV_8UC3, Scalar.All(0));
+using var view = image.AsView<Vec3b>();
+var pixels = view.AsRows();              // 3 pixels per row
+var bytes = image.AsRawRows<byte>();     // 9 bytes per row
+pixels[0][0] = new Vec3b(1, 2, 3);
+Console.WriteLine(bytes[0][2]);          // 3
+```
+
+`AsView<T>()` validates depth, channel count and pixel size. `view.AsRows()` checks that the layout still matches, then row indexing needs no native calls. Use `view.RowSpan(y)` for a fresh check at each row. Keep the view in scope and the matrix alive and unchanged in shape and storage while using any borrowed rows. For an independent header that retains the original pixels, use `AsTyped<T>()`.
+
+### Encoded images and raw matrix bytes
+
+Replace `image.ToBytes(...)` with `image.ImEncode(...)` and `Mat.FromImageData(...)` with `Mat.ImDecode(...)`. The old names remain as obsolete aliases. The restored `Mat.ImEncode` accepts an optional `ImageEncodingParam[]` and defaults to PNG.
+
+```csharp
+byte[] png = image.ImEncode();
+using var decoded = Mat.ImDecode(png, ImreadModes.Unchanged);
+byte[] pixels = decoded.ToRawBytes();
+```
+
+`ToRawBytes()` copies the original bits of any matrix, including signed elements, in native byte order. It omits padding and metadata. Use it when you need a packed byte buffer, including for non-contiguous regions.
+
+### Mat array copies require matching signedness
+
+`GetArray`, `SetArray`, `GetRectangularArray` and `SetRectangularArray` now throw `OpenCvSharpException` before copying if the array and matrix differ in signedness. OpenCvSharp4 allowed bitwise copies between `byte` and `sbyte`, and between `short` and `ushort`, for single-channel matrices. Use the matching type for ordinary copies and `ConvertTo` for numeric conversion.
+
+```csharp
+using var image = new Mat(1, 1, MatType.CV_16UC1, Scalar.All(65535));
+image.GetArray(out ushort[] pixels); // 65535
+using var converted = new Mat();
+image.ConvertTo(converted, MatType.CV_16SC1);
+converted.GetArray(out short[] values); // 32767 (saturated)
+short bits = image.AsSpan<short>()[0]; // -1 (same bits)
+```
+
+For intentional bit reinterpretation, use `AsSpan<short>()` on continuous data or `AsRawRows<short>()[y]` for a row of a non-contiguous 2D ROI. Keep the matrix alive and its storage unchanged while using these views.
 
 ### `Mat` arithmetic (`MatExpr`) is now a lazy, leak-free tree — no more `ResourcesTracker`
 
@@ -191,6 +311,16 @@ These wrap OpenCV functions that were removed in OpenCV 5 (no replacement), so t
 > **Caffe/Darknet has no runtime fallback, not just a removed convenience method.** The generic dispatcher `Cv2.Dnn.ReadNet(model, config)` still *detects* `.caffemodel`/`.prototxt`/`.weights`/`.cfg` extensions, but on a match it unconditionally throws `cv::Exception: Caffe importer has been removed. Please use ONNX-converted models or use an older OpenCV version.` (same for Darknet). Converting the model to ONNX is mandatory, not just recommended, for any code that used to load `.caffemodel`/Darknet models.
 
 ## 6. Changed signatures
+
+**Direct callers of three public `OpenCvSharp.Internal.NativeMethods` methods must update and recompile.** Their previous managed signatures disagreed with OpenCvSharpExtern. Replacing the native library alone cannot fix a `MissingMethodException` in a caller compiled against the old signatures.
+
+| Low-level method | Signature change | Recommended managed API |
+| --- | --- | --- |
+| `core_UMat_new7` | The source is now an `OpenCvSafeHandle`. The extra `usageFlags` argument before the output pointer was removed. | `new UMat(source, rowRange, colRange)` |
+| `core_UMat_create1` | Added a final `int usageFlags` argument. | `mat.Create(rows, cols, type)` |
+| `core_UMat_create2` | Added a final `int usageFlags` argument. | `mat.Create(type, sizes)` |
+
+The high-level `UMat` signatures are unchanged. Both `Create` overloads pass `UMatUsageFlags.None`. The range constructor shares the source allocation, so omit the optional flags or pass `None`. Other values now throw `ArgumentException`.
 
 Caffe model support was dropped; these constructors now take ONNX model paths:
 

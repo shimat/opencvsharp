@@ -92,22 +92,17 @@ public class ArucoTest : TestBase
     public void ReadDictionaryFromFile()
     {
         var dictionaryFile = Path.Combine("_data", "aruco", "Dict6X6_1000.yaml");
-        var toCompareWith = Cv2.Aruco.GetPredefinedDictionary(PredefinedDictionaryType.Dict6X6_1000);
-        var dict = Cv2.Aruco.ReadDictionary(dictionaryFile);
+        using var toCompareWith = Cv2.Aruco.GetPredefinedDictionary(PredefinedDictionaryType.Dict6X6_1000);
+        using var dict = Cv2.Aruco.ReadDictionary(dictionaryFile);
+        using var expected = toCompareWith.BytesList;
+        using var actual = dict.BytesList;
 
-        Assert.Equal(toCompareWith.BytesList.Rows, dict.BytesList.Rows);
-        Assert.Equal(toCompareWith.BytesList.Cols, dict.BytesList.Cols);
+        Assert.Equal(expected.Size(), actual.Size());
+        Assert.Equal(expected.Type(), actual.Type());
         Assert.Equal(toCompareWith.MarkerSize, dict.MarkerSize);
         Assert.Equal(toCompareWith.MaxCorrectionBits, dict.MaxCorrectionBits);
 
-        var dictData = dict.BytesList.ToBytes();
-        var refData = toCompareWith.BytesList.ToBytes();
-
-        for (int idx = 0; idx < dictData.Length; idx++)
-            Assert.Equal(refData[idx], dictData[idx]);
-
-        toCompareWith.Dispose();
-        dict.Dispose();
+        Assert.Equal(expected.ToRawBytes(), actual.ToRawBytes());
     }
 
     [Fact]

@@ -8,13 +8,13 @@
 
 #include "include_opencv.h"
 
-
 #pragma region BackgroundSubtractor
 
 CVAPI(ExceptionStatus) video_BackgroundSubtractor_getBackgroundImage(cv::BackgroundSubtractor *obj, const interop::OutputArrayProxy* backgroundImage)
 {
-    return cvTry([&] {
-        obj->getBackgroundImage(OutProxy(*backgroundImage));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_backgroundImage = targets(*backgroundImage);
+        obj->getBackgroundImage(bound_backgroundImage);
     });
 }
 
@@ -24,8 +24,9 @@ CVAPI(ExceptionStatus) video_BackgroundSubtractor_apply(
     const interop::OutputArrayProxy* fgmask,
     double learningRate)
 {
-    return cvTry([&] {
-        obj->apply(InProxy(*image), OutProxy(*fgmask), learningRate);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_fgmask = targets(*fgmask);
+        obj->apply(InProxy(targets, *image), bound_fgmask, learningRate);
     });
 }
 
@@ -36,22 +37,9 @@ CVAPI(ExceptionStatus) video_BackgroundSubtractor_applyWithMask(
     const interop::OutputArrayProxy* fgmask,
     double learningRate)
 {
-    return cvTry([&] {
-        obj->apply(InProxy(*image), InProxy(*knownForegroundMask), OutProxy(*fgmask), learningRate);
-    });
-}
-
-CVAPI(ExceptionStatus) video_Ptr_BackgroundSubtractor_delete(cv::Ptr<cv::BackgroundSubtractor> *ptr)
-{
-    return cvTry([&] {
-        delete ptr;
-    });
-}
-
-CVAPI(ExceptionStatus) video_Ptr_BackgroundSubtractor_get(cv::Ptr<cv::BackgroundSubtractor> *ptr, cv::BackgroundSubtractor **returnValue)
-{
-    return cvTry([&] {
-        *returnValue = ptr->get();
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_fgmask = targets(*fgmask);
+        obj->apply(InProxy(targets, *image), InProxy(targets, *knownForegroundMask), bound_fgmask, learningRate);
     });
 }
 
