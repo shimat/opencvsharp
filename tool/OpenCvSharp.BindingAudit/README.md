@@ -1,5 +1,9 @@
 # OpenCvSharp binding inventory
 
+BindingAudit checks that the managed library calls the native functions it declares and that the corresponding C++ wrappers exist with the expected number of parameters. It also checks Wasm fallbacks and can inspect how wrappers handle typed Mat outputs.
+
+## Run the audit
+
 Run from the repository root using the .NET 10 SDK and a trusted local Release build.
 
 ```sh
@@ -11,7 +15,23 @@ An optional fourth argument names a text file containing one exported symbol per
 
 The tool compares each OpenCvSharpExtern LibraryImport entry point with CVAPI headers, including vector and warper macro invocations. Missing definitions and parameter count mismatches fail the check. All conditional branches are scanned together. Each supplied export list must include `core_getBindingAbiVersion`. Other exports are informational because profiles enable different modules.
 
-The TSV lists direct callers in the managed assembly, including delegate creation. A blank caller field warrants review. Other assemblies, reflection, conditional builds and public low-level API users may still depend on a symbol. The header scanner targets this repository's conventions. It does not check parameter order, widths, struct layout or calling conventions.
+When `wasm_unavailable.cpp` is present, the audit checks each fallback against the CVAPI declarations for name, parameter count and array proxy positions. This catches stale stubs after renaming an import. It cannot discover a missing stub or verify opaque handle types. The browser link tests cover the actual Wasm build.
+
+The TSV lists direct callers in the managed assembly, including delegate creation. An import without a caller fails the audit. Check for a wrapper calling the wrong getter, setter or deleter before removing a declaration. Native-only symbols are still reported for review. Other assemblies, reflection, conditional builds and public low-level API users may still depend on a symbol. The header scanner targets this repository's conventions. It does not check parameter order, widths, struct layout or calling conventions.
+
+## Follow one binding through the code
+
+Start with [Program.cs](Program.cs). For example, follow `core_UMat_copyTo` through these steps.
+
+1. [ManagedBindings.cs](ManagedBindings.cs) reads the compiled assembly. The import names the native entry point. IL references identify `OpenCvSharp.UMat.CopyTo` as its caller, even though the C# source can use overloads.
+2. [NativeHeaders.cs](NativeHeaders.cs) finds the `CVAPI` definition in [core_UMat.h](../../src/OpenCvSharpExtern/core_UMat.h). Its three parameters are the source, destination and mask.
+3. [Binding.cs](Binding.cs) joins the two sides by entry point and checks the caller and parameter count. Removing the mask from only the native signature would fail this check.
+4. With `--check-mat-proxies`, [MatProxyAudit.cs](MatProxyAudit.cs) checks that the wrapper registers the destination before resolving the mask. Passing the original destination directly would fail this check even if the parameter counts matched.
+5. [AuditReports.cs](AuditReports.cs) writes the inventory and optional Mat review. The proxy checker writes its own findings to the requested file.
+
+[WasmAudit.cs](WasmAudit.cs) separately checks the fallback declarations for disabled modules. For example, renaming an intensity transform in the import and header while leaving its old Wasm stub would fail this check.
+
+Exit codes are 0 for a clean audit, 1 for findings and 2 for invalid arguments.
 
 ## Reviewing Mat boundaries
 
@@ -65,3 +85,5 @@ Keep the C export `void core_getBindingAbiVersion(int32_t* major, int32_t* minor
 An older managed library may never check the ABI. Avoid reusing exported names for incompatible signatures. ABI 1.0 includes fixed-type output proxies, the combined view layout query, checked 2D access and reusable Mat release.
 
 ABI 2.0 replaces 32 exports that took direct Mat destinations with renamed exports taking output proxies. Rebuild both sides together. The corresponding low-level imports are internal.
+
+ABI 3.0 removes obsolete imports and exports, unifies UMat copy paths and replaces ambiguous overload numbers. Vector constructors use `new`, `newWithSize` and `newFromArray`. Keep digits that are part of the OpenCV API name such as `elemSize1` and `predict2`.

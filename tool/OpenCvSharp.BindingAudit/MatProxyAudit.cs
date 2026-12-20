@@ -16,140 +16,225 @@ static class MatProxyAudit
         int wrappers = 0, failed = 0, inputs = 0, outputs = 0;
         foreach (var definition in definitions)
         {
-            var parameters = definition.Parameters.Where(p => Proxy.IsMatch(p)).ToArray();
-            if (!parameters.Any(p => Proxy.Match(p).Value != "InputArrayProxy")) continue;
+            if (!definition.Parameters.Any(IsOutputProxy))
+                continue;
+
+            var wrapper = new Wrapper(definition);
+            wrapper.Inspect();
             wrappers++;
-            var issues = new HashSet<(string Parameter, string Issue)>();
-            var input = new HashSet<string>();
-            var output = new HashSet<string>();
-            foreach (var parameter in parameters)
-            {
-                var match = Declaration.Match(parameter);
-                if (!match.Success)
-                    issues.Add((Regex.Replace(parameter, @"\s+", " "), "UnsupportedDeclaration"));
-                else
-                    (match.Groups[1].Value == "InputArrayProxy" ? input : output).Add(match.Groups[2].Value);
-            }
-            if (definition.Name.EndsWith("_Output", StringComparison.Ordinal) ||
-                definition.Name.EndsWith("_Outputs", StringComparison.Ordinal))
-                foreach (var parameter in definition.Parameters)
-                    if (MatInput.Match(parameter) is { Success: true } mat)
-                        input.Add(mat.Groups[1].Value);
-            inputs += input.Count;
-            outputs += output.Count;
-            Inspect(definition.Region, input, output, issues);
-            if (issues.Count == 0) continue;
+            inputs += wrapper.Inputs.Count;
+            outputs += wrapper.Outputs.Count;
+            if (wrapper.Issues.Count == 0)
+                continue;
+
             failed++;
-            foreach (var (name, issue) in issues)
+            foreach (var (name, issue) in wrapper.Issues)
                 report.WriteLine($"{definition.Name}\t{definition.Location}\t{name}\t{issue}");
         }
         Console.WriteLine($"Mat proxies: {wrappers} wrappers, {outputs} outputs, {inputs} inputs, {failed} wrappers need review.");
-        if (wrappers == 0) throw new InvalidDataException("No output proxy wrappers found.");
+        if (wrappers == 0)
+            throw new InvalidDataException("No output proxy wrappers found.");
         return failed;
     }
 
-    private static void Inspect(ReadOnlyMemory<char> region, HashSet<string> input, HashSet<string> output,
-        HashSet<(string, string)> issues)
+    private static bool IsOutputProxy(string parameter) =>
+        Proxy.Match(parameter).Value is "InputOutputArrayProxy" or "OutputArrayProxy";
+
+    // Each wrapper has its own parameter names, output bindings and token position.
+    private sealed class Wrapper
     {
-        var tokens = Token.Matches(region.ToString()).Select(m => m.Value).ToArray();
-        int i = 0;
-        string At(int offset = 0) => i + offset < tokens.Length ? tokens[i + offset] : "";
-        bool Take(params ReadOnlySpan<string> expected)
+        public HashSet<string> Inputs { get; } = [];
+        public HashSet<string> Outputs { get; } = [];
+        public HashSet<(string Parameter, string Issue)> Issues { get; } = [];
+
+        private readonly Dictionary<string, string> outputByLocal = new();
+        private readonly HashSet<string> usedLocals = [];
+        private readonly HashSet<string> convertedInputs = [];
+        private readonly string[] tokens;
+        private int position;
+
+        public Wrapper(Definition definition)
         {
-            if (!tokens.AsSpan(i).StartsWith(expected)) return false;
-            i += expected.Length;
+            var hasDirectInputs = definition.Name.EndsWith("_Output", StringComparison.Ordinal) ||
+                                  definition.Name.EndsWith("_Outputs", StringComparison.Ordinal);
+            foreach (var parameter in definition.Parameters)
+            {
+                if (Proxy.IsMatch(parameter))
+                    AddProxy(parameter);
+                if (hasDirectInputs && MatInput.Match(parameter) is { Success: true } mat)
+                    Inputs.Add(mat.Groups[1].Value);
+            }
+            tokens = Token.Matches(definition.Region.ToString()).Select(m => m.Value).ToArray();
+        }
+
+        private void AddProxy(string parameter)
+        {
+            var match = Declaration.Match(parameter);
+            if (!match.Success)
+            {
+                Issues.Add((Regex.Replace(parameter, @"\s+", " "), "UnsupportedDeclaration"));
+                return;
+            }
+
+            var name = match.Groups[2].Value;
+            if (match.Groups[1].Value == "InputArrayProxy")
+                Inputs.Add(name);
+            else
+                Outputs.Add(name);
+        }
+
+        public void Inspect()
+        {
+            if (!ReadWrapperStart())
+            {
+                Issues.Add(("-", "UnsupportedWrapper"));
+                return;
+            }
+
+            // Register every destination before any input lookup, including in-place calls.
+            if (!ReadRegistrations())
+                return;
+            foreach (var output in Outputs.Except(outputByLocal.Values))
+                Issues.Add((output, "MissingPreRegistration"));
+
+            InspectBody();
+            foreach (var input in Inputs.Except(convertedInputs))
+                Issues.Add((input, "MissingConversion"));
+            foreach (var local in outputByLocal.Keys.Except(usedLocals))
+                Issues.Add((outputByLocal[local], "UnusedRegistration"));
+        }
+
+        private bool ReadWrapperStart() =>
+            Take("{", "return") &&
+            (Take("cvTry", "(") || Take("cvTryMat", "(", "returnValue", ",")) &&
+            Take("[", "&", "]", "(", "MatOutputs", "&", "targets", ")", "{");
+
+        // auto bound_dst = targets(*dst), targets.optional(dst) or targets.array(dst, dstLength)
+        private bool ReadRegistrations()
+        {
+            while (true)
+            {
+                var start = position;
+                Take("const");
+                var local = Peek(1);
+                if (!Take("auto", local, "=", "targets"))
+                {
+                    position = start;
+                    return true;
+                }
+
+                if (Take(".", "array", "("))
+                {
+                    var array = Peek();
+                    if (!Take(array, ",", array + "Length", ")", ";") || !Register(local, array))
+                        Issues.Add((local, "InvalidArrayRegistration"));
+                    continue;
+                }
+
+                var single = Take("(", "*") || Take(".", "optional", "(");
+                var output = Peek();
+                if (!single || !Take(output, ")", ";"))
+                {
+                    Issues.Add((local, "UnsupportedRegistration"));
+                    return false;
+                }
+                if (!Register(local, output))
+                    Issues.Add((output, "InvalidRegistration"));
+            }
+        }
+
+        private bool Register(string local, string output) =>
+            Outputs.Contains(output) && !outputByLocal.ContainsValue(output) && outputByLocal.TryAdd(local, output);
+
+        private void InspectBody()
+        {
+            var depth = 1;
+            while (position < tokens.Length)
+            {
+                if (Peek() == "{")
+                    depth++;
+                else if (Peek() is "}" or "END_WRAP")
+                    depth--;
+
+                if (depth == 0)
+                {
+                    if (!Take("}", ")", ";", "}") && !Take("END_WRAP", "}"))
+                        Issues.Add(("-", "UnsupportedWrapperEnd"));
+                    return;
+                }
+                if (Peek() == "#")
+                    Issues.Add(("-", "ConditionalCompilation"));
+
+                if (TryReadMatInput() || TryReadProxyInput())
+                    continue;
+
+                // A member name such as object.dst is not the parameter dst.
+                if (tokens[position - 1] is not ("." or "->" or "::"))
+                    CheckIdentifier(Peek());
+                position++;
+            }
+            Issues.Add(("-", "IncompleteWrapper"));
+        }
+
+        // targets.input(*src) or targets.input(*items[i])
+        private bool TryReadMatInput()
+        {
+            var start = position;
+            if (!Take("targets", ".", "input", "(", "*"))
+                return false;
+            if (!Inputs.Contains(Peek()))
+            {
+                position = start;
+                return false;
+            }
+
+            convertedInputs.Add(Peek());
+            position++;
+            if (!Take(")") && !Take("[", "i", "]", ")"))
+                Issues.Add(("-", "UnsupportedMatInput"));
             return true;
         }
 
-        // Require an unconditional registration prefix, independent of C++ argument evaluation order.
-        if (!Take("{", "return") ||
-            !(Take("cvTry", "(") || Take("cvTryMat", "(", "returnValue", ",")) ||
-            !Take("[", "&", "]", "(", "MatOutputs", "&", "targets", ")", "{"))
+        // InProxy(targets, *src) or a named local InProxy input(targets, *src)
+        private bool TryReadProxyInput()
         {
-            issues.Add(("-", "UnsupportedWrapper"));
-            return;
+            var start = position;
+            if (!Take("InProxy"))
+                return false;
+            if (Peek() != "(" && position < tokens.Length)
+                position++;
+            if (Take("(", "targets", ",", "*") && Inputs.Contains(Peek()) && Peek(1) == ")")
+            {
+                convertedInputs.Add(Peek());
+                position += 2;
+                return true;
+            }
+
+            position = start;
+            return false;
         }
 
-        var bound = new Dictionary<string, string>();
-        var used = new HashSet<string>();
-        while (true)
+        private void CheckIdentifier(string name)
         {
-            var start = i;
-            Take("const");
-            if (!Take("auto") || At(1) != "=" || At(2) != "targets")
-            {
-                i = start;
-                break;
-            }
-            var local = At();
-            i += 3;
-            if (Take(".", "array", "("))
-            {
-                var array = At();
-                if (!Take(array, ",", array + "Length", ")", ";") ||
-                    !output.Contains(array) || bound.ContainsValue(array) || !bound.TryAdd(local, array))
-                    issues.Add((local, "InvalidArrayRegistration"));
-                continue;
-            }
-            if (!(Take("(", "*") || Take(".", "optional", "(")) ||
-                At(1) != ")" || At(2) != ";")
-            {
-                issues.Add((local, "UnsupportedRegistration"));
-                return;
-            }
-            var name = At();
-            if (!output.Contains(name) || bound.ContainsValue(name) || !bound.TryAdd(local, name))
-                issues.Add((name, "InvalidRegistration"));
-            i += 3;
+            if (Outputs.Contains(name))
+                Issues.Add((name, "DirectOutputUse"));
+            if (Inputs.Contains(name))
+                Issues.Add((name, "UnmappedInput"));
+            if (name == "targets")
+                Issues.Add(("-", "UnexpectedContextUse"));
+            if (outputByLocal.ContainsKey(name))
+                usedLocals.Add(name);
         }
-        foreach (var name in output.Except(bound.Values))
-            issues.Add((name, "MissingPreRegistration"));
 
-        var converted = new HashSet<string>();
-        int depth = 1;
-        while (i < tokens.Length)
+        private string Peek(int offset = 0) =>
+            position + offset < tokens.Length ? tokens[position + offset] : "";
+
+        private bool Take(params ReadOnlySpan<string> expected)
         {
-            if (At() == "{") depth++;
-            if ((At() is "}" or "END_WRAP") && --depth == 0)
-            {
-                if (!Take("}", ")", ";", "}") && !Take("END_WRAP", "}"))
-                    issues.Add(("-", "UnsupportedWrapperEnd"));
-                break;
-            }
-            if (At() == "#") issues.Add(("-", "ConditionalCompilation"));
-            if (At() == "targets" && input.Contains(At(5)) && Take("targets", ".", "input", "(", "*"))
-            {
-                converted.Add(At());
-                i++;
-                if (!Take(")") && !Take("[", "i", "]", ")"))
-                    issues.Add(("-", "UnsupportedMatInput"));
-                continue;
-            }
-            if (At() == "InProxy")
-            {
-                var open = At(1) == "(" ? 1 : 2; // Also accept a named InProxy local.
-                if (At(open) == "(" && At(open + 1) == "targets" && At(open + 2) == "," &&
-                    At(open + 3) == "*" && input.Contains(At(open + 4)) && At(open + 5) == ")")
-                {
-                    converted.Add(At(open + 4));
-                    i += open + 6;
-                    continue;
-                }
-            }
-            var token = At();
-            if (tokens[i - 1] is not ("." or "->" or "::"))
-            {
-                if (output.Contains(token)) issues.Add((token, "DirectOutputUse"));
-                if (input.Contains(token)) issues.Add((token, "UnmappedInput"));
-                if (token == "targets") issues.Add(("-", "UnexpectedContextUse"));
-                if (bound.ContainsKey(token)) used.Add(token);
-            }
-            i++;
+            if (!tokens.AsSpan(position).StartsWith(expected))
+                return false;
+            position += expected.Length;
+            return true;
         }
-        if (depth != 0) issues.Add(("-", "IncompleteWrapper"));
-        foreach (var name in input.Except(converted))
-            issues.Add((name, "MissingConversion"));
-        foreach (var local in bound.Keys.Except(used))
-            issues.Add((bound[local], "UnusedRegistration"));
     }
 }
