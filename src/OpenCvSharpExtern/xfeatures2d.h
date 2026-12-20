@@ -6,7 +6,6 @@
 // ReSharper disable CppInconsistentNaming
 // ReSharper disable CppNonInlineFunctionDefinitionInHeaderFile
 
-
 #include "include_opencv.h"
 
 #pragma region BriefDescriptorExtractor
@@ -33,38 +32,6 @@ CVAPI(ExceptionStatus) xfeatures2d_Ptr_BriefDescriptorExtractor_get(
 {
     return cvTry([&] {
         *returnValue = obj->get();
-    });
-}
-
-CVAPI(ExceptionStatus) xfeatures2d_BriefDescriptorExtractor_read(
-    cv::xfeatures2d::BriefDescriptorExtractor *obj, cv::FileNode *fn)
-{
-    return cvTry([&] {
-        obj->read(*fn);
-    });
-}
-
-CVAPI(ExceptionStatus) xfeatures2d_BriefDescriptorExtractor_write(
-    cv::xfeatures2d::BriefDescriptorExtractor *obj, cv::FileStorage *fs)
-{
-    return cvTry([&] {
-        obj->write(*fs);
-    });
-}
-
-CVAPI(ExceptionStatus) xfeatures2d_BriefDescriptorExtractor_descriptorSize(
-    cv::xfeatures2d::BriefDescriptorExtractor *obj, int *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->descriptorSize();
-    });
-}
-
-CVAPI(ExceptionStatus) xfeatures2d_BriefDescriptorExtractor_descriptorType(
-    cv::xfeatures2d::BriefDescriptorExtractor *obj, int *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->descriptorType();
     });
 }
 
@@ -406,7 +373,6 @@ CVAPI(ExceptionStatus) xfeatures2d_LATCH_getSigma(cv::xfeatures2d::LATCH *obj, d
 }
 
 #pragma endregion
-
 
 #pragma region SURF
 

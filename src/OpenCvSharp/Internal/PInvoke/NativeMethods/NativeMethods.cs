@@ -20,7 +20,7 @@ public sealed partial class NativeMethods : NativePlatform
     // This version is independent of OpenCV, NuGet and optional modules.
     static NativeMethods()
     {
-        const int requiredMajor = 2;
+        const int requiredMajor = 3;
         const int requiredMinor = 0;
         const string remedy = "Install matching OpenCvSharp managed and native packages and remove stale copies of OpenCvSharpExtern.";
         int major, minor;

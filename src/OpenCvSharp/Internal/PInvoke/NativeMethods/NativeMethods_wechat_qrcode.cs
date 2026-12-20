@@ -6,13 +6,12 @@ using System.Runtime.InteropServices;
 #pragma warning disable CA2101 // Specify marshaling for P/Invoke string arguments
 #pragma warning disable IDE1006 // Naming style
 
-
 namespace OpenCvSharp.Internal;
 
 partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus wechat_qrcode_create1([MarshalAs(UnmanagedType.LPStr)] string detector_model_path,
+    public static partial ExceptionStatus wechat_qrcode_create_files([MarshalAs(UnmanagedType.LPStr)] string detector_model_path,
         [MarshalAs(UnmanagedType.LPStr)] string super_resolution_model_path, out IntPtr ptr);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -25,7 +24,6 @@ partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus wechat_qrcode_WeChatQRCode_detectAndDecode_points(OpenCvSafeHandle obj, in InputArrayProxy inputImage, IntPtr points, IntPtr texts);
-
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus wechat_qrcode_delete(IntPtr ptr);

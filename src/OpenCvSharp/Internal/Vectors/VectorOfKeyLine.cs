@@ -11,7 +11,7 @@ namespace OpenCvSharp.Internal.Vectors
         /// </summary>
         public VectorOfKeyLine()
         {
-            var p = NativeMethods.vector_KeyLine_new1();
+            var p = NativeMethods.vector_KeyLine_new();
             SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
         }
 
@@ -24,7 +24,7 @@ namespace OpenCvSharp.Internal.Vectors
             var data = keyLines.ToArray();
             fixed (KeyLine* pointer = data)
             {
-                var p = NativeMethods.vector_KeyLine_new2(pointer, (nuint)data.Length);
+                var p = NativeMethods.vector_KeyLine_newFromArray(pointer, (nuint)data.Length);
                 SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
             }
         }

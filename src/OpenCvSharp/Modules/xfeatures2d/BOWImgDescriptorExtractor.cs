@@ -96,7 +96,7 @@ public class BOWImgDescriptorExtractor : CvObject
         using (var pointIdxsOfClustersVec = new VectorOfVectorInt32())
         {
             NativeMethods.HandleException(
-                NativeMethods.xfeatures2d_BOWImgDescriptorExtractor_compute11_Output(Handle, image.Proxy, keypointsVec.CvPtr,
+                NativeMethods.xfeatures2d_BOWImgDescriptorExtractor_computeWithClusters_Output(Handle, image.Proxy, keypointsVec.CvPtr,
                     imgDescriptor.Proxy, pointIdxsOfClustersVec.CvPtr, descriptors?.OutputProxy ?? default));
             keypoints = keypointsVec.ToArray();
             pointIdxsOfClusters = pointIdxsOfClustersVec.ToArray();
@@ -120,7 +120,7 @@ public class BOWImgDescriptorExtractor : CvObject
         using (var pointIdxsOfClustersVec = new VectorOfVectorInt32())
         {
             NativeMethods.HandleException(
-                NativeMethods.xfeatures2d_BOWImgDescriptorExtractor_compute12(
+                NativeMethods.xfeatures2d_BOWImgDescriptorExtractor_computeFromDescriptors(
                     Handle, keypointDescriptors.Proxy, imgDescriptor.Proxy, pointIdxsOfClustersVec.CvPtr));
             pointIdxsOfClusters = pointIdxsOfClustersVec.ToArray();
         }
@@ -143,7 +143,7 @@ public class BOWImgDescriptorExtractor : CvObject
         using (var keypointsVec = new StdVector<KeyPoint>(keypoints))
         {
             NativeMethods.HandleException(
-                NativeMethods.xfeatures2d_BOWImgDescriptorExtractor_compute2_Output(
+                NativeMethods.xfeatures2d_BOWImgDescriptorExtractor_compute_Output(
                     Handle, image.CvPtr, keypointsVec.CvPtr, imgDescriptor.OutputProxy));
             keypoints = keypointsVec.ToArray();
         }

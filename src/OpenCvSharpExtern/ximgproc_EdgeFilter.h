@@ -149,13 +149,6 @@ CVAPI(ExceptionStatus) ximgproc_AdaptiveManifoldFilter_filter(
     });
 }
 
-CVAPI(ExceptionStatus) ximgproc_AdaptiveManifoldFilter_collectGarbage(cv::ximgproc::AdaptiveManifoldFilter* obj)
-{
-    return cvTry([&] {
-        obj->collectGarbage();
-    });
-}
-
 CVAPI(ExceptionStatus) ximgproc_AdaptiveManifoldFilter_getSigmaS(cv::ximgproc::AdaptiveManifoldFilter* obj, double *returnValue)
 {
     return cvTry([&] {
@@ -255,7 +248,6 @@ CVAPI(ExceptionStatus) ximgproc_amFilter(
     });
 }
 
-
 //////////////////////////////////////////////////////////////////////////
 
 CVAPI(ExceptionStatus) ximgproc_jointBilateralFilter(
@@ -301,7 +293,6 @@ CVAPI(ExceptionStatus) ximgproc_rollingGuidanceFilter(
         cv::ximgproc::rollingGuidanceFilter(InProxy(targets, *src), bound_dst, d, sigmaColor, sigmaSpace, numOfIter, borderType);
     });
 }
-
 
 //////////////////////////////////////////////////////////////////////////
 // FastBilateralSolverFilter 
@@ -366,7 +357,6 @@ CVAPI(ExceptionStatus) ximgproc_fastBilateralSolverFilter(
             sigma_spatial, sigma_luma, sigma_chroma, lambda, num_iter, max_tol);
     });
 }
-
 
 //////////////////////////////////////////////////////////////////////////
 // FastGlobalSmootherFilter 

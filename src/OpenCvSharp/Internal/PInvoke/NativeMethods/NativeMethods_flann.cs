@@ -20,7 +20,7 @@ partial class NativeMethods
     public static partial ExceptionStatus flann_Index_delete(IntPtr obj);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus flann_Index_new0(out IntPtr returnValue);
+    public static partial ExceptionStatus flann_Index_newEmpty(out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus flann_Index_build(
@@ -215,7 +215,7 @@ partial class NativeMethods
     public static partial ExceptionStatus flann_Ptr_SearchParams_new(int checks, float eps, int sorted, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus flann_Ptr_SearchParams_new2(int checks, float eps, int sorted, int exploreAllTrees, out IntPtr returnValue);
+    public static partial ExceptionStatus flann_Ptr_SearchParams_newWithExploreAllTrees(int checks, float eps, int sorted, int exploreAllTrees, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus flann_Ptr_SearchParams_get(IntPtr ptr, out IntPtr returnValue);

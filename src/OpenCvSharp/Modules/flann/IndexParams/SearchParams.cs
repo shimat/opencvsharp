@@ -50,7 +50,7 @@ public class SearchParams : IndexParams
     private static (IntPtr smartPtr, IntPtr rawPtr) Create(int checks, float eps, bool sorted, bool exploreAllTrees)
     {
         NativeMethods.HandleException(
-            NativeMethods.flann_Ptr_SearchParams_new2(checks, eps, sorted ? 1 : 0, exploreAllTrees ? 1 : 0, out var smartPtr));
+            NativeMethods.flann_Ptr_SearchParams_newWithExploreAllTrees(checks, eps, sorted ? 1 : 0, exploreAllTrees ? 1 : 0, out var smartPtr));
         if (smartPtr == IntPtr.Zero)
             throw new OpenCvSharpException($"Failed to create {nameof(SearchParams)}");
         NativeMethods.HandleException(

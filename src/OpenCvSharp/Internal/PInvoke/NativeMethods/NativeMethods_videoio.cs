@@ -118,16 +118,12 @@ partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus videoio_VideoCapture_retrieve_OutputArray(OpenCvSafeHandle obj, in OutputArrayProxy image, int flag, out int returnValue);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus videoio_VideoCapture_retrieve_Mat(OpenCvSafeHandle obj, IntPtr image, int flag, out int returnValue);
         
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus videoio_VideoCapture_operatorRightShift_Mat(OpenCvSafeHandle obj, IntPtr image);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus videoio_VideoCapture_read_OutputArray(OpenCvSafeHandle obj, in OutputArrayProxy image, out int returnValue);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus videoio_VideoCapture_read_Mat(OpenCvSafeHandle obj, IntPtr image, out int returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus videoio_VideoCapture_set(OpenCvSafeHandle obj, int propId, double value, out int returnValue);
@@ -148,7 +144,6 @@ partial class NativeMethods
     public static partial ExceptionStatus videoio_VideoCapture_waitAny(
         IntPtr[] streams, nuint streamsSize,
         IntPtr readyIndex, long timeoutNs, out int returnValue);
-
 
     // VideoWriter
 
@@ -189,7 +184,7 @@ partial class NativeMethods
         int fourcc, double fps, Size frameSize, int isColor, out int returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus videoio_VideoWriter_open4(
+    public static partial ExceptionStatus videoio_VideoWriter_openWithParams(
         OpenCvSafeHandle obj, [MarshalAs(UnmanagedType.LPStr)] string filename, int apiPreference,
         int fourcc, double fps, Size frameSize, [In] int[] @params, int paramsLength, out int returnValue);
 

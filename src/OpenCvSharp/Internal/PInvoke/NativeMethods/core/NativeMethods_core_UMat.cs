@@ -70,14 +70,8 @@ partial class NativeMethods
     public static partial ExceptionStatus core_UMat_clone(OpenCvSafeHandle self, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_UMat_copyTo1(OpenCvSafeHandle self, in OutputArrayProxy m);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_UMat_copyTo2(OpenCvSafeHandle self, in OutputArrayProxy m, in InputArrayProxy mask);
+    internal static partial ExceptionStatus core_UMat_copyTo(OpenCvSafeHandle self, in OutputArrayProxy m, in InputArrayProxy mask);
 
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_UMat_copyTo_toUMat1(OpenCvSafeHandle self, IntPtr m);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_UMat_copyTo_toUMat2(OpenCvSafeHandle self, IntPtr m, in InputArrayProxy mask);
         
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_UMat_convertTo(OpenCvSafeHandle self, in OutputArrayProxy m, MatType rtype, double alpha, double beta);

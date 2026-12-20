@@ -370,7 +370,7 @@ CVAPI(ExceptionStatus) tracking_legacy_Ptr_TrackerMedianFlow_get(cv::Ptr<cv::leg
 
 // legacy::TrackerTLD::Params carries no data members (default constructor only), so there is no
 // parameterized create overload to bind - just the default factory.
-CVAPI(ExceptionStatus) tracking_legacy_TrackerTLD_create1(cv::Ptr<cv::legacy::TrackerTLD>** returnValue)
+CVAPI(ExceptionStatus) tracking_legacy_TrackerTLD_create(cv::Ptr<cv::legacy::TrackerTLD>** returnValue)
 {
     return cvTry([&] {
         const auto p = cv::legacy::TrackerTLD::create();
@@ -465,7 +465,7 @@ CVAPI(ExceptionStatus) tracking_legacy_Ptr_TrackerKCF_get(cv::Ptr<cv::legacy::Tr
 #pragma region legacy::TrackerMOSSE
 
 // legacy::TrackerMOSSE::create() takes no arguments (no Params struct exists for this tracker).
-CVAPI(ExceptionStatus) tracking_legacy_TrackerMOSSE_create1(cv::Ptr<cv::legacy::TrackerMOSSE>** returnValue)
+CVAPI(ExceptionStatus) tracking_legacy_TrackerMOSSE_create(cv::Ptr<cv::legacy::TrackerMOSSE>** returnValue)
 {
     return cvTry([&] {
         const auto p = cv::legacy::TrackerMOSSE::create();

@@ -718,7 +718,7 @@ public class UMat : CvObject
         ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_UMat_copyTo2(Handle, m.Proxy, mask.Proxy));
+            NativeMethods.core_UMat_copyTo(Handle, m.Proxy, mask.Proxy));
 
         GC.KeepAlive(m.Source);
         GC.KeepAlive(mask.Source);
@@ -733,13 +733,7 @@ public class UMat : CvObject
     {
         ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(m);
-        m.ThrowIfDisposed();
-
-        NativeMethods.HandleException(
-            NativeMethods.core_UMat_copyTo_toUMat2(Handle, m.CvPtr, mask.Proxy));
-
-        GC.KeepAlive(m);
-        GC.KeepAlive(mask.Source);
+        CopyTo((OutputArray)m, mask);
     }
 
     /// <summary>

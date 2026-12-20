@@ -44,7 +44,6 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWTrainer_clear(cv::xfeatures2d::BOWTrainer 
     });
 }
 
-
 // BOWKMeansTrainer
 
 CVAPI(ExceptionStatus) xfeatures2d_BOWKMeansTrainer_new(
@@ -89,22 +88,6 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWKMeansTrainer_cluster2(
 static void DescriptorExtractorDeleter(cv::DescriptorExtractor *) { }
 static void DescriptorMatcherDeleter(cv::DescriptorMatcher *) { }
 
-CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_new1_Ptr(
-    cv::Ptr<cv::DescriptorExtractor> *dextractor,
-    cv::Ptr<cv::DescriptorMatcher> *dmatcher,
-    cv::xfeatures2d::BOWImgDescriptorExtractor **returnValue)
-{
-    return cvTry([&] {
-        *returnValue = new cv::xfeatures2d::BOWImgDescriptorExtractor(*dextractor, *dmatcher);
-    });
-}
-CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_new2_Ptr(cv::Ptr<cv::DescriptorMatcher> *dmatcher, cv::xfeatures2d::BOWImgDescriptorExtractor **returnValue)
-{
-    return cvTry([&] {
-        *returnValue = new cv::xfeatures2d::BOWImgDescriptorExtractor(*dmatcher);
-    });
-}
-
 CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_new1_RawPtr(
     cv::DescriptorExtractor *dextractor,
     cv::DescriptorMatcher *dmatcher,
@@ -148,7 +131,7 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_getVocabulary(cv::x
     });
 }
 
-CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute11_Output(
+CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_computeWithClusters_Output(
     cv::xfeatures2d::BOWImgDescriptorExtractor *obj,
     const interop::InputArrayProxy* image,
     std::vector<cv::KeyPoint> *keypoints,
@@ -164,7 +147,7 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute11_Output(
     });
 }
 
-CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute12(
+CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_computeFromDescriptors(
     cv::xfeatures2d::BOWImgDescriptorExtractor *obj,
     const interop::InputArrayProxy* keypointDescriptors,
     const interop::OutputArrayProxy* imgDescriptor,
@@ -176,7 +159,7 @@ CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute12(
     });
 }
 
-CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute2_Output(
+CVAPI(ExceptionStatus) xfeatures2d_BOWImgDescriptorExtractor_compute_Output(
     cv::xfeatures2d::BOWImgDescriptorExtractor *obj,
     cv::Mat *image,
     std::vector<cv::KeyPoint> *keypoints,

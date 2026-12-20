@@ -11,7 +11,7 @@ namespace OpenCvSharp.Internal;
 partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_FileNodeIterator_new1(out IntPtr returnValue);
+    public static partial ExceptionStatus core_FileNodeIterator_new(out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_FileNodeIterator_delete(IntPtr obj);

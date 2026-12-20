@@ -11,7 +11,7 @@ public class VectorOfDTreesNode : CvObject, IStdVector<DTrees.Node>
     /// </summary>
     public VectorOfDTreesNode()
     {
-        var p = NativeMethods.vector_DTrees_Node_new1();
+        var p = NativeMethods.vector_DTrees_Node_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         

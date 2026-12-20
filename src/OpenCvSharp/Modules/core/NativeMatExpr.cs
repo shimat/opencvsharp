@@ -35,7 +35,7 @@ internal sealed partial class NativeMatExpr : CvObject
         ArgumentNullException.ThrowIfNull(mat);
         aliasSource = mat;
         NativeMethods.HandleException(
-            NativeMethods.core_MatExpr_new2(mat.CvPtr, out var p));
+            NativeMethods.core_MatExpr_fromMat(mat.CvPtr, out var p));
         InitSafeHandle(p);
     }
 

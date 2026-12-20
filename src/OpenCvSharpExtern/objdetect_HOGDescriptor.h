@@ -89,13 +89,6 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_save(cv::HOGDescriptor *obj, cons
     });
 }
 
-CVAPI(ExceptionStatus) objdetect_HOGDescriptor_copyTo(cv::HOGDescriptor *obj, cv::HOGDescriptor *c)
-{
-    return cvTry([&] {
-        obj->copyTo(*c);
-    });
-}
-
 CVAPI(ExceptionStatus) objdetect_HOGDescriptor_compute(
     cv::HOGDescriptor *obj, cv::Mat *img, std::vector<float> *descriptors,
     interop::Size winStride, interop::Size padding, cv::Point* locations, int locationsLength)
@@ -204,7 +197,6 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_groupRectangles(cv::HOGDescriptor
     });
 }
 
-
 CVAPI(ExceptionStatus) objdetect_HOGDescriptor_winSize_get(cv::HOGDescriptor *obj, interop::Size *returnValue)
 {
     return cvTry([&] {
@@ -277,7 +269,6 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_signedGradient_get(cv::HOGDescrip
         *returnValue = obj->signedGradient;
     });
 }
-
 
 CVAPI(ExceptionStatus) objdetect_HOGDescriptor_winSize_set(cv::HOGDescriptor *obj, interop::Size value)
 {

@@ -11,7 +11,7 @@ internal sealed class VectorOfDTreesSplit : CvObject, IStdVector<DTrees.Split>
     /// </summary>
     public VectorOfDTreesSplit()
     {
-        var p = NativeMethods.vector_DTrees_Split_new1();
+        var p = NativeMethods.vector_DTrees_Split_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
 

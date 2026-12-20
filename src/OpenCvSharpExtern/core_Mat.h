@@ -386,25 +386,6 @@ CVAPI(ExceptionStatus) core_Mat_ones_MatShape(
     });
 }
 
-CVAPI(ExceptionStatus) core_Mat_t(cv::Mat *self, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = self->t();
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_inv(
-    cv::Mat *self,
-    int method,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = self->inv(method);
-        *returnValue = new cv::MatExpr(ret);
-    });
-}
-
 CVAPI(ExceptionStatus) core_Mat_mul(
     cv::Mat *self,
     const interop::InputArrayProxy* m,
@@ -882,13 +863,6 @@ CVAPI(ExceptionStatus) core_Mat_stepAt(
     });
 }
       
-CVAPI(ExceptionStatus) core_abs_Mat(cv::Mat *m, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto ret = cv::abs(*m);
-        *returnValue = new cv::MatExpr(ret);
-    });
-}
 
 /*CVAPI(ExceptionStatus) core_Mat_assignment_FromMat(cv::Mat *self, cv::Mat *newMat)
 {
@@ -1226,145 +1200,6 @@ CVAPI(ExceptionStatus) core_Mat_forEach_Vec6d(cv::Mat *m, Mat_foreach_Vec6d proc
 
 #pragma region Operators
 
-CVAPI(ExceptionStatus) core_Mat_operatorUnaryMinus(cv::Mat *mat, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = -(*mat);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorAdd_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) + (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorAdd_MatScalar(
-    cv::Mat *a,
-    interop::Scalar s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) + cpp(s);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorAdd_ScalarMat(
-    interop::Scalar s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = cpp(s) + (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorMinus_Mat(cv::Mat *a, cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = -(*a);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorSubtract_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) - (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorSubtract_MatScalar(
-    cv::Mat *a,
-    interop::Scalar s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) - cpp(s);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorSubtract_ScalarMat(
-    interop::Scalar s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = cpp(s) - (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorMultiply_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) * (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorMultiply_MatDouble(
-    cv::Mat *a,
-    double s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) * s;
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorMultiply_DoubleMat(
-    double s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = s * (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
-CVAPI(ExceptionStatus) core_Mat_operatorDivide_MatMat(
-    cv::Mat *a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) / (*b);
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorDivide_MatDouble(
-    cv::Mat *a,
-    double s,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = (*a) / s;
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorDivide_DoubleMat(
-    double s,
-    cv::Mat *a,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = s / (*a); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-
 CVAPI(ExceptionStatus) core_Mat_operatorAnd_MatMat(
     cv::Mat *a,
     cv::Mat *b,
@@ -1466,7 +1301,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorNot(cv::Mat *a, cv::MatExpr **returnValu
     });
 }
 
-
 // Comparison Operators
 
 // <
@@ -1477,16 +1311,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorLT_MatMat(
 {
     return cvTry([&] {
         const auto expr = (*a) < (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorLT_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a < (*b); 
         *returnValue = new cv::MatExpr(expr);
     });
 }
@@ -1511,16 +1335,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorLE_MatMat(
         *returnValue = new cv::MatExpr(expr);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_operatorLE_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a <= (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_operatorLE_MatDouble(
     cv::Mat *a,
     double b,
@@ -1539,16 +1353,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorGT_MatMat(
 {
     return cvTry([&] {
         const auto expr = (*a) > (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorGT_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a > (*b); 
         *returnValue = new cv::MatExpr(expr);
     });
 }
@@ -1573,16 +1377,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorGE_MatMat(
         *returnValue = new cv::MatExpr(expr);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_operatorGE_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a >= (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_operatorGE_MatDouble(
     cv::Mat *a,
     double b,
@@ -1604,16 +1398,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorEQ_MatMat(
         *returnValue = new cv::MatExpr(expr);
     });
 }
-CVAPI(ExceptionStatus) core_Mat_operatorEQ_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a == (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
 CVAPI(ExceptionStatus) core_Mat_operatorEQ_MatDouble(
     cv::Mat *a,
     double b,
@@ -1632,16 +1416,6 @@ CVAPI(ExceptionStatus) core_Mat_operatorNE_MatMat(
 {
     return cvTry([&] {
         const auto expr = (*a) != (*b); 
-        *returnValue = new cv::MatExpr(expr);
-    });
-}
-CVAPI(ExceptionStatus) core_Mat_operatorNE_DoubleMat(
-    double a,
-    cv::Mat *b,
-    cv::MatExpr **returnValue)
-{
-    return cvTry([&] {
-        const auto expr = a != (*b); 
         *returnValue = new cv::MatExpr(expr);
     });
 }

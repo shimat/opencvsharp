@@ -38,7 +38,7 @@ static partial class Cv2
             InputArray k, InputArray d, double alpha = 0, OutputArray jacobian = default)
         {
             NativeMethods.HandleException(
-                NativeMethods.calib_fisheye_projectPoints2(
+                NativeMethods.calib_fisheye_projectPoints(
                     objectPoints.Proxy,
                     imagePoints.Proxy,
                     rvec.Proxy, tvec.Proxy,
@@ -92,7 +92,7 @@ static partial class Cv2
             InputArray undistorted, OutputArray distorted, InputArray kundistorted, InputArray k, InputArray d, double alpha = 0)
         {
             NativeMethods.HandleException(
-                NativeMethods.calib_fisheye_distortPoints2(
+                NativeMethods.calib_fisheye_distortPointsWithNewCameraMatrix(
                     undistorted.Proxy, distorted.Proxy, kundistorted.Proxy, k.Proxy, d.Proxy, alpha));
 
             GC.KeepAlive(undistorted.Source);

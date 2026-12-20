@@ -9,7 +9,7 @@ public class VectorOfMat : CvObject, IStdVector<Mat>
     /// </summary>
     public VectorOfMat()
     {
-        var p = NativeMethods.vector_Mat_new1();
+        var p = NativeMethods.vector_Mat_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
 
@@ -20,7 +20,7 @@ public class VectorOfMat : CvObject, IStdVector<Mat>
     public VectorOfMat(int size)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(size);
-        var p = NativeMethods.vector_Mat_new2((uint)size);
+        var p = NativeMethods.vector_Mat_newWithSize((uint)size);
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         
@@ -35,7 +35,7 @@ public class VectorOfMat : CvObject, IStdVector<Mat>
         var matsArray = mats.ToArray();
         var matPointers = matsArray.Select(x => x.CvPtr).ToArray();
 
-        var p = NativeMethods.vector_Mat_new3(
+        var p = NativeMethods.vector_Mat_newFromArray(
             matPointers,
             (uint) matPointers.Length);
 

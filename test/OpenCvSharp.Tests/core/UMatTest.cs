@@ -7,6 +7,24 @@ namespace OpenCvSharp.Tests.Core;
 public class UMatTest
 {
     [Fact]
+    public void CopyToUMatHonorsOptionalMaskAndReusesDestination()
+    {
+        using var source = new UMat(1, 2, MatType.CV_8UC1, Scalar.All(42));
+        using var target = new UMat(1, 2, MatType.CV_8UC1, Scalar.All(7));
+        using var mask = Mat.WrapPixelData(1, 2, MatType.CV_8UC1, new byte[] { 255, 0 });
+        source.CopyTo(target, mask);
+        using (var pixels = target.GetMat(AccessFlag.READ))
+        {
+            Assert.Equal(42, pixels.At<byte>(0, 0));
+            Assert.Equal(7, pixels.At<byte>(0, 1));
+        }
+
+        source.CopyTo(target);
+        using var result = target.GetMat(AccessFlag.READ);
+        Assert.Equal(42, result.At<byte>(0, 1));
+    }
+
+    [Fact]
     public void RangeConstructorSharesTheSelectedPixels()
     {
         using var source = new UMat(4, 5, MatType.CV_8UC1, Scalar.All(0));

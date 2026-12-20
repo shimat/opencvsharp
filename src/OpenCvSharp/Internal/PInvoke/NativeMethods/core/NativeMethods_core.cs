@@ -121,7 +121,7 @@ partial class NativeMethods
     internal static partial ExceptionStatus core_add(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst, in InputArrayProxy mask, int dtype);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_subtract_InputArray2(
+    internal static partial ExceptionStatus core_subtract_InputArray(
         in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst, in InputArrayProxy mask, int dtype);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_subtract_InputArrayScalar(
@@ -285,14 +285,14 @@ partial class NativeMethods
     internal static partial ExceptionStatus core_compare(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst, int cmpop);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_min1(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst);
+    internal static partial ExceptionStatus core_min_InputArray(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_min_MatMat_Output(IntPtr src1, IntPtr src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_min_MatDouble_Output(IntPtr src1, double src2, in OutputArrayProxy dst);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_max1(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst);
+    internal static partial ExceptionStatus core_max_InputArray(in InputArrayProxy src1, in InputArrayProxy src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_max_MatMat_Output(IntPtr src1, IntPtr src2, in OutputArrayProxy dst);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -393,14 +393,6 @@ partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_perspectiveTransform(in InputArrayProxy src, in OutputArrayProxy dst, in InputArrayProxy m);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_perspectiveTransform_Point2f(IntPtr src, int srcLength, IntPtr dst, int dstLength, in InputArrayProxy m);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_perspectiveTransform_Point2d(IntPtr src, int srcLength, IntPtr dst, int dstLength, in InputArrayProxy m);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_perspectiveTransform_Point3f(IntPtr src, int srcLength, IntPtr dst, int dstLength, in InputArrayProxy m);
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_perspectiveTransform_Point3d(IntPtr src, int srcLength, IntPtr dst, int dstLength, in InputArrayProxy m);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_completeSymm(in InputOutputArrayProxy mtx, int lowerToUpper);
@@ -455,12 +447,12 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_PCACompute(in InputArrayProxy data, in InputOutputArrayProxy mean, in OutputArrayProxy eigenvectors, int maxComponents);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_PCACompute2(in InputArrayProxy data, in InputOutputArrayProxy mean, in OutputArrayProxy eigenvectors, in OutputArrayProxy eigenvalues, int maxComponents);
+    internal static partial ExceptionStatus core_PCAComputeWithEigenvalues(in InputArrayProxy data, in InputOutputArrayProxy mean, in OutputArrayProxy eigenvectors, in OutputArrayProxy eigenvalues, int maxComponents);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_PCAComputeVar(in InputArrayProxy data, in InputOutputArrayProxy mean, in OutputArrayProxy eigenvectors, double retainedVariance);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus core_PCAComputeVar2(in InputArrayProxy data, in InputOutputArrayProxy mean, in OutputArrayProxy eigenvectors, in OutputArrayProxy eigenvalues, double retainedVariance);
+    internal static partial ExceptionStatus core_PCAComputeVarWithEigenvalues(in InputArrayProxy data, in InputOutputArrayProxy mean, in OutputArrayProxy eigenvectors, in OutputArrayProxy eigenvalues, double retainedVariance);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus core_PCAProject(in InputArrayProxy data, in InputArrayProxy mean, in InputArrayProxy eigenvectors, in OutputArrayProxy result);

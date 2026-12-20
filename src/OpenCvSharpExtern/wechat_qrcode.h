@@ -4,7 +4,7 @@
 
 #include "include_opencv.h"
 
-CVAPI(ExceptionStatus) wechat_qrcode_create1(
+CVAPI(ExceptionStatus) wechat_qrcode_create_files(
     const char *detector_model_path,
     const char *super_resolution_model_path,
     cv::wechat_qrcode::WeChatQRCode **returnValue)
@@ -34,7 +34,6 @@ CVAPI(ExceptionStatus) wechat_qrcode_delete(cv::wechat_qrcode::WeChatQRCode* obj
         delete obj;
     });
 }
-
 
 CVAPI(ExceptionStatus) wechat_qrcode_WeChatQRCode_detectAndDecode(
     cv::wechat_qrcode::WeChatQRCode* obj,

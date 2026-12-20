@@ -11,7 +11,7 @@ public class VectorOfString : CvObject, IStdVector<string?>
     /// </summary>
     public VectorOfString()
     {
-        var p = NativeMethods.vector_string_new1();
+        var p = NativeMethods.vector_string_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
 
@@ -22,7 +22,7 @@ public class VectorOfString : CvObject, IStdVector<string?>
     public VectorOfString(int size)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(size);
-        var p = NativeMethods.vector_string_new2((nuint)size);
+        var p = NativeMethods.vector_string_newWithSize((nuint)size);
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
 
@@ -33,7 +33,7 @@ public class VectorOfString : CvObject, IStdVector<string?>
     public VectorOfString(IEnumerable<string> data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        var p = NativeMethods.vector_string_new1();
+        var p = NativeMethods.vector_string_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
         foreach (var s in data)
         {

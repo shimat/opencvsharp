@@ -23,7 +23,7 @@ public class FileNode : CvObject, IEnumerable<FileNode>
     public FileNode()
     {
         NativeMethods.HandleException(
-            NativeMethods.core_FileNode_new1(out var p));
+            NativeMethods.core_FileNode_new(out var p));
         InitSafeHandle(p);
     }
 
@@ -1124,7 +1124,6 @@ public class FileNode : CvObject, IEnumerable<FileNode>
             NativeMethods.core_FileNode_read_Vec6b(Handle, out var ret));
         return ret;
     }
-
 
     /// <summary>
     /// Reads the node element as Vector

@@ -26,7 +26,7 @@ public class WeChatQRCode : CvObject
         ArgumentNullException.ThrowIfNull(superResolutionModelPath);
 
         NativeMethods.HandleException(
-            NativeMethods.wechat_qrcode_create1(
+            NativeMethods.wechat_qrcode_create_files(
                 detectorModelPath, superResolutionModelPath,
                 out var ptr));
 

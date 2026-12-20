@@ -11,7 +11,7 @@ public class VectorOfVectorPoint : CvObject, IStdVector<Point[]>
     /// </summary>
     public VectorOfVectorPoint()
     {
-        var p = NativeMethods.vector_vector_Point_new1();
+        var p = NativeMethods.vector_vector_Point_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         
@@ -22,7 +22,7 @@ public class VectorOfVectorPoint : CvObject, IStdVector<Point[]>
     public VectorOfVectorPoint(int size)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(size);
-        var p = NativeMethods.vector_vector_Point_new2((nuint)size);
+        var p = NativeMethods.vector_vector_Point_newWithSize((nuint)size);
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
 

@@ -28,7 +28,7 @@ CVAPI(ExceptionStatus) flann_Index_delete(cv::flann::Index* obj)
     });
 }
 
-CVAPI(ExceptionStatus) flann_Index_new0(cv::flann::Index **returnValue)
+CVAPI(ExceptionStatus) flann_Index_newEmpty(cv::flann::Index **returnValue)
 {
     return cvTry([&] {
         *returnValue = new cv::flann::Index();

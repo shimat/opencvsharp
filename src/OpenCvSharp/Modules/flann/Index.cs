@@ -13,7 +13,7 @@ public class Index : CvObject
     public Index()
     {
         NativeMethods.HandleException(
-            NativeMethods.flann_Index_new0(out var p));
+            NativeMethods.flann_Index_newEmpty(out var p));
         if (p == IntPtr.Zero)
             throw new OpenCvSharpException("Failed to create Index");
         InitSafeHandle(p);

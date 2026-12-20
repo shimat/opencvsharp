@@ -13,7 +13,7 @@
 // incompatible changes, or bump minor when adding backward-compatible functionality.
 CVAPI(void) core_getBindingAbiVersion(int32_t* major, int32_t* minor)
 {
-    *major = 2;
+    *major = 3;
     *minor = 0;
 }
 
@@ -57,7 +57,7 @@ CVAPI(ExceptionStatus) core_add(
     });
 }
 
-CVAPI(ExceptionStatus) core_subtract_InputArray2(
+CVAPI(ExceptionStatus) core_subtract_InputArray(
     const interop::InputArrayProxy* src1,
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst,
@@ -628,7 +628,7 @@ CVAPI(ExceptionStatus) core_compare(
     });
 }
 
-CVAPI(ExceptionStatus) core_min1(
+CVAPI(ExceptionStatus) core_min_InputArray(
     const interop::InputArrayProxy* src1,
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
@@ -661,14 +661,14 @@ CVAPI(ExceptionStatus) core_min_MatDouble_Output(cv::Mat* src1, double src2, con
     });
 }
 
-CVAPI(ExceptionStatus) core_max1(
+CVAPI(ExceptionStatus) core_max_InputArray(
     const interop::InputArrayProxy* src1,
     const interop::InputArrayProxy* src2,
     const interop::OutputArrayProxy* dst)
 {
     return cvTry([&](MatOutputs& targets) {
         auto bound_dst = targets(*dst);
-        // See core_min1: named lvalues force the void max(InputArray,InputArray,OutputArray) overload
+        // See core_min_InputArray: named lvalues force the void max(InputArray,InputArray,OutputArray) overload
         // instead of the [[nodiscard]] MatExpr max(Mat,Mat).
         InProxy first(targets, *src1);
         InProxy second(targets, *src2);
@@ -979,38 +979,6 @@ CVAPI(ExceptionStatus) core_perspectiveTransform(
         cv::perspectiveTransform(InProxy(targets, *src), bound_dst, InProxy(targets, *m));
     });
 }
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point2f(cv::Point2f *src, int srcLength, cv::Point2f *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point2f> srcVector(src, src + srcLength);
-        std::vector<cv::Point2f> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point2d(cv::Point2d *src, int srcLength, cv::Point2d *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point2d> srcVector(src, src + srcLength);
-        std::vector<cv::Point2d> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point3f(cv::Point3f *src, int srcLength, cv::Point3f *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point3f> srcVector(src, src + srcLength);
-        std::vector<cv::Point3f> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
-CVAPI(ExceptionStatus) core_perspectiveTransform_Point3d(cv::Point3d *src, int srcLength, cv::Point3d *dst, int dstLength, const interop::InputArrayProxy* m)
-{
-    return cvTry([&] {
-        const std::vector<cv::Point3d> srcVector(src, src + srcLength);
-        std::vector<cv::Point3d> dstVector(dst, dst + dstLength);
-        cv::perspectiveTransform(srcVector, dstVector, InProxy(*m));
-    });
-}
 
 CVAPI(ExceptionStatus) core_completeSymm(const interop::InputOutputArrayProxy* mtx, int lowerToUpper)
 {
@@ -1190,7 +1158,7 @@ CVAPI(ExceptionStatus) core_PCACompute(
         cv::PCACompute(InProxy(targets, *data), bound_mean, bound_eigenvectors, maxComponents);
     });
 }
-CVAPI(ExceptionStatus) core_PCACompute2(
+CVAPI(ExceptionStatus) core_PCAComputeWithEigenvalues(
     const interop::InputArrayProxy* data,
     const interop::InputOutputArrayProxy* mean,
     const interop::OutputArrayProxy* eigenvectors,
@@ -1217,7 +1185,7 @@ CVAPI(ExceptionStatus) core_PCAComputeVar(
         cv::PCACompute(InProxy(targets, *data), bound_mean, bound_eigenvectors, retainedVariance);
     });
 }
-CVAPI(ExceptionStatus) core_PCAComputeVar2(
+CVAPI(ExceptionStatus) core_PCAComputeVarWithEigenvalues(
     const interop::InputArrayProxy* data,
     const interop::InputOutputArrayProxy* mean,
     const interop::OutputArrayProxy* eigenvectors,

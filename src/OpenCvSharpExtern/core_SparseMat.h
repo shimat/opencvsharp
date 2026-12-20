@@ -31,7 +31,6 @@ CVAPI(ExceptionStatus) core_SparseMat_delete(cv::SparseMat *obj)
     });
 }
 
-
 CVAPI(ExceptionStatus) core_SparseMat_operatorAssign_SparseMat(cv::SparseMat *obj, cv::SparseMat *m)
 {
     return cvTry([&] {
@@ -109,13 +108,6 @@ CVAPI(ExceptionStatus) core_SparseMat_addref(cv::SparseMat *obj)
     });
 }
 
-CVAPI(ExceptionStatus) core_SparseMat_release(cv::SparseMat *obj)
-{
-    return cvTry([&] {
-        obj->release();
-    });
-}
-
 CVAPI(ExceptionStatus) core_SparseMat_elemSize(cv::SparseMat *obj, int *returnValue)
 {
     return cvTry([&] {
@@ -174,31 +166,6 @@ CVAPI(ExceptionStatus) core_SparseMat_nzcount(cv::SparseMat *obj, size_t *return
 {
     return cvTry([&] {
         *returnValue = obj->nzcount();
-    });
-}
-
-CVAPI(ExceptionStatus) core_SparseMat_hash_1d(cv::SparseMat *obj, int i0, size_t *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->hash(i0);
-    });
-}
-CVAPI(ExceptionStatus) core_SparseMat_hash_2d(cv::SparseMat *obj, int i0, int i1, size_t *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->hash(i0, i1);
-    });
-}
-CVAPI(ExceptionStatus) core_SparseMat_hash_3d(cv::SparseMat *obj, int i0, int i1, int i2, size_t *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->hash(i0, i1, i2);
-    });
-}
-CVAPI(ExceptionStatus) core_SparseMat_hash_nd(cv::SparseMat *obj, const int* idx, size_t *returnValue)
-{
-    return cvTry([&] {
-        *returnValue = obj->hash(idx);
     });
 }
 

@@ -7,13 +7,6 @@
 
 #include "include_opencv.h"
 
-CVAPI(ExceptionStatus) ml_StatModel_clear(cv::ml::StatModel *obj)
-{
-    return cvTry([&] {
-        obj->clear();
-    });
-}
-
 CVAPI(ExceptionStatus) ml_StatModel_getVarCount(cv::ml::StatModel *obj, int *returnValue)
 {
     return cvTry([&] {

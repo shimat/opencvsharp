@@ -218,14 +218,7 @@ CVAPI(ExceptionStatus) core_UMat_clone(cv::UMat* self, cv::UMat** returnValue)
     });
 }
 
-CVAPI(ExceptionStatus) core_UMat_copyTo1(cv::UMat* self, const interop::OutputArrayProxy* m)
-{
-    return cvTry([&](MatOutputs& targets) {
-        auto bound_m = targets(*m);
-        self->copyTo(bound_m);
-    });
-}
-CVAPI(ExceptionStatus) core_UMat_copyTo2(
+CVAPI(ExceptionStatus) core_UMat_copyTo(
     cv::UMat* self,
     const interop::OutputArrayProxy* m,
     const interop::InputArrayProxy* mask)
@@ -233,22 +226,6 @@ CVAPI(ExceptionStatus) core_UMat_copyTo2(
     return cvTry([&](MatOutputs& targets) {
         auto bound_m = targets(*m);
         self->copyTo(bound_m, InProxy(targets, *mask));
-    });
-}
-
-CVAPI(ExceptionStatus) core_UMat_copyTo_toUMat1(cv::UMat* self, cv::UMat* m)
-{
-    return cvTry([&] {
-        self->copyTo(*m);
-    });
-}
-CVAPI(ExceptionStatus) core_UMat_copyTo_toUMat2(
-    cv::UMat* self,
-    cv::UMat* m,
-    const interop::InputArrayProxy* mask)
-{
-    return cvTry([&] {
-        self->copyTo(*m, InProxy(*mask));
     });
 }
 
@@ -584,17 +561,6 @@ CVAPI(ExceptionStatus) core_UMat_checkVector(
 {
     return cvTry([&] {
         *returnValue = self->checkVector(elemChannels, depth, requireContinuous != 0);
-    });
-}
-
-//does this replace Ptr?
-CVAPI(ExceptionStatus) core_UMat_handle(
-    cv::UMat* self,
-    cv::AccessFlag accessFlag,
-    void** returnValue)
-{
-    return cvTry([&] {
-        *returnValue = self->handle(accessFlag);
     });
 }
 

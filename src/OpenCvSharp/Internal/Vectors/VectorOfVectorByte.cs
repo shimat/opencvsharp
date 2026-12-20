@@ -11,7 +11,7 @@ public class VectorOfVectorByte : CvObject, IStdVector<byte[]>
     /// </summary>
     public VectorOfVectorByte()
     {
-        var p = NativeMethods.vector_vector_uchar_new1();
+        var p = NativeMethods.vector_vector_uchar_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         

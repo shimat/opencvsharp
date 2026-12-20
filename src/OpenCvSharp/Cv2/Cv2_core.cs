@@ -89,7 +89,7 @@ public static partial class Cv2
         int dtype = -1)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_subtract_InputArray2(
+            NativeMethods.core_subtract_InputArray(
                 src1.Proxy, src2.Proxy, dst.Proxy,
                 mask.Proxy, dtype));
 
@@ -1157,7 +1157,7 @@ public static partial class Cv2
     public static void Min(InputArray src1, InputArray src2, OutputArray dst)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_min1(src1.Proxy, src2.Proxy, dst.Proxy));
+            NativeMethods.core_min_InputArray(src1.Proxy, src2.Proxy, dst.Proxy));
 
         GC.KeepAlive(src1.Source);
         GC.KeepAlive(src2.Source);
@@ -1216,7 +1216,7 @@ public static partial class Cv2
     public static void Max(InputArray src1, InputArray src2, OutputArray dst)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_max1(src1.Proxy, src2.Proxy, dst.Proxy));
+            NativeMethods.core_max_InputArray(src1.Proxy, src2.Proxy, dst.Proxy));
 
         GC.KeepAlive(src1.Source);
         GC.KeepAlive(src2.Source);
@@ -1974,7 +1974,7 @@ public static partial class Cv2
         OutputArray eigenvectors, OutputArray eigenvalues, int maxComponents = 0)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_PCACompute2(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, maxComponents));
+            NativeMethods.core_PCAComputeWithEigenvalues(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, maxComponents));
 
         GC.KeepAlive(data.Source);
         GC.KeepAlive(mean.Source);
@@ -2016,7 +2016,7 @@ public static partial class Cv2
         OutputArray eigenvectors, OutputArray eigenvalues, double retainedVariance)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_PCAComputeVar2(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, retainedVariance));
+            NativeMethods.core_PCAComputeVarWithEigenvalues(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, retainedVariance));
 
         GC.KeepAlive(data.Source);
         GC.KeepAlive(mean.Source);

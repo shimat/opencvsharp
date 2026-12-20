@@ -12,7 +12,7 @@ public class VectorOfVectorPoint2f : CvObject, IStdVector<Point2f[]>
     /// </summary>
     public VectorOfVectorPoint2f()
     {
-        var p = NativeMethods.vector_vector_Point2f_new1();
+        var p = NativeMethods.vector_vector_Point2f_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         
