@@ -14,9 +14,9 @@ project=test/OpenCvSharp.AndroidSmoke/OpenCvSharp.AndroidSmoke.csproj
 dotnet restore "$project" \
   -p:AndroidPackageVersion="$ANDROID_PACKAGE_VERSION" \
   -p:RuntimeIdentifier="$ANDROID_TEST_RID" \
-  --source "$PWD/artifacts" \
+  --no-http-cache --packages "$RUNNER_TEMP/clean-packages" --verbosity normal \
   --source https://api.nuget.org/v3/index.json
-dotnet publish "$project" -c Release -f net10.0-android \
+dotnet publish "$project" -p:RestorePackagesPath="$RUNNER_TEMP/clean-packages" -c Release -f net10.0-android \
   -p:AndroidPackageVersion="$ANDROID_PACKAGE_VERSION" \
   -p:RuntimeIdentifier="$ANDROID_TEST_RID" \
   --no-restore
