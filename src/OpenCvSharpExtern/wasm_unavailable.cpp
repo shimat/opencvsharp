@@ -96,10 +96,10 @@ WASM_UNAVAILABLE(fuzzy_ft02dFastLinearProcessFloat,
 #endif
 
 #if defined(NO_CONTRIB) || !defined(HAVE_OPENCV_INTENSITY_TRANSFORM)
-WASM_UNAVAILABLE(intensity_transform_logTransform, const cv::Mat*, cv::Mat*)
-WASM_UNAVAILABLE(intensity_transform_gammaCorrection, const cv::Mat*, cv::Mat*, float)
-WASM_UNAVAILABLE(intensity_transform_autoscaling, const cv::Mat*, cv::Mat*)
-WASM_UNAVAILABLE(intensity_transform_contrastStretching, const cv::Mat*, cv::Mat*, int, int, int, int)
+WASM_UNAVAILABLE(intensity_transform_logTransform_Output, const cv::Mat*, const interop::OutputArrayProxy*)
+WASM_UNAVAILABLE(intensity_transform_gammaCorrection_Output, const cv::Mat*, const interop::OutputArrayProxy*, float)
+WASM_UNAVAILABLE(intensity_transform_autoscaling_Output, const cv::Mat*, const interop::OutputArrayProxy*)
+WASM_UNAVAILABLE(intensity_transform_contrastStretching_Output, const cv::Mat*, const interop::OutputArrayProxy*, int, int, int, int)
 WASM_UNAVAILABLE(intensity_transform_bimef1,
     const interop::InputArrayProxy*, const interop::OutputArrayProxy*, float, float, float)
 WASM_UNAVAILABLE(intensity_transform_bimef2,
