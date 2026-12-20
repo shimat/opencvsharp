@@ -7,12 +7,16 @@ $root = [IO.Directory]::CreateTempSubdirectory('opencvsharp-nuget-').FullName
 $feed = @{}
 
 function Invoke-RestMethod($Uri) {
-    return @{ resources = @(@{ '@type' = 'PackageBaseAddress/3.0.0'; '@id' = 'https://example.invalid/feed/' }) }
+    return @{ resources = @(
+        @{ '@type' = 'PackageBaseAddress/3.0.0'; '@id' = 'https://example.invalid/feed/' }
+        @{ '@type' = 'RegistrationsBaseUrl/3.6.0'; '@id' = 'https://example.invalid/registration/' }
+    ) }
 }
 
 function Invoke-WebRequest($Uri, $OutFile) {
     if ($feed.ContainsKey($Uri)) {
         if ($feed[$Uri] -eq 'offline') { throw 'Network unavailable' }
+        if ($feed[$Uri] -eq 'registered') { return }
         Copy-Item -LiteralPath $feed[$Uri] -Destination $OutFile -Force
         return
     }
@@ -102,6 +106,12 @@ try {
         Remove-Item -LiteralPath $extra
         Remove-Item -LiteralPath "$dir/$mac.$version.nupkg"
         Assert-Rejected { & $check @options -SkipPlatforms macos } 'skipped platform'
+        $feed.Clear()
+        $leaf = "https://example.invalid/registration/opencvsharp5.runtime.osx.arm64/$version.json"
+        $feed[$leaf] = 'registered'
+        Assert-Rejected { & $check @options -SkipPlatforms macos } 'registered but cannot be downloaded'
+        $feed[$leaf] = 'offline'
+        Assert-Rejected { & $check @options -SkipPlatforms macos } 'Network unavailable'
         $feed.Clear()
         $plan = & $check @options -SkipPlatforms macos
         if ($plan.Count -ne $ids.Count - 1) { throw 'Missing platform should be optional.' }

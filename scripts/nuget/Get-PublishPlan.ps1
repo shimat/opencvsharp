@@ -46,7 +46,7 @@ function Get-EntryHashes($path) {
     return $hashes
 }
 
-function Test-PublishedPackage($base, $id, $file) {
+function Test-PublishedPackage($base, $registration, $id, $file) {
     $key = $id.ToLowerInvariant()
     $v = $Version.ToLowerInvariant()
     $url = "$base/$key/$v/$key.$v.nupkg"
@@ -56,8 +56,17 @@ function Test-PublishedPackage($base, $id, $file) {
             Invoke-WebRequest -Uri $url -OutFile $download -ErrorAction Stop
         } catch {
             # Authentication, connectivity and service errors must stop the release.
-            if ($_.Exception.Response.StatusCode -eq 404) { return $false }
-            throw
+            if ($_.Exception.Response.StatusCode -ne 404) { throw }
+
+            # The registration and package content can become visible at different times.
+            # Skipped platforms have no later push that could expose a conflict.
+            try {
+                $null = Invoke-WebRequest -Uri "$registration/$key/$v.json" -ErrorAction Stop
+            } catch {
+                if ($_.Exception.Response.StatusCode -eq 404) { return $false }
+                throw
+            }
+            throw "$id $Version is registered but cannot be downloaded. Wait for NuGet indexing and retry."
         }
         if (!$file) {
             throw "$id $Version already exists on a skipped platform. Include it for verification or use a fresh version."
@@ -101,10 +110,13 @@ $index = Invoke-RestMethod -Uri 'https://api.nuget.org/v3/index.json'
 $base = ($index.resources | Where-Object { $_.'@type' -eq 'PackageBaseAddress/3.0.0' } |
     Select-Object -First 1).'@id'
 if (!$base) { throw 'nuget.org did not advertise PackageBaseAddress/3.0.0' }
+$registration = ($index.resources | Where-Object { $_.'@type' -eq 'RegistrationsBaseUrl/3.6.0' } |
+    Select-Object -First 1).'@id'
+if (!$registration) { throw 'nuget.org did not advertise RegistrationsBaseUrl/3.6.0' }
 
 $plan = foreach ($id in ($packages.Keys | Sort-Object)) {
     $file = $packages[$id]
-    $exists = Test-PublishedPackage $base.TrimEnd('/') $id $file
+    $exists = Test-PublishedPackage $base.TrimEnd('/') $registration.TrimEnd('/') $id $file
     if ($file) {
         [pscustomobject]@{ Name = $file.Name; AlreadyPublished = $exists }
     }

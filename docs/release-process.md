@@ -51,7 +51,8 @@ Before signing in, the publish job repeats the check on the release artifacts. I
 
 - If all existing packages match, the workflow pushes the missing packages. A previously skipped platform with a published package must be included for verification.
 - If contents differ, recover the original artifacts or rebuild **all** platforms with a fresh version. A new date-based version requires a new build date. Do not bypass the check by skipping a platform.
-- If a download fails or a push conflicts after verification, wait for NuGet indexing and retry. Publishing multiple packages is not atomic. A failed run may have published some packages already.
+- A missing download also triggers a registration lookup, including for skipped platforms. If a registered package cannot be downloaded, the workflow stops before publishing.
+- Publishing multiple packages is not atomic. After a partial push, wait for NuGet indexing before retrying with the original artifacts and platform selection. Both public endpoints can lag behind an accepted upload.
 
 Run `pwsh -File scripts/nuget/Test-PublishPlan.ps1` to test retry handling offline.
 
