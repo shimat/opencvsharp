@@ -47,11 +47,11 @@ dotnet add package OpenCvSharp5.runtime.osx.arm64
 
 ### Android (preview)
 
-In a `net10.0-android` project, add both packages:
+In a `net10.0-android` project targeting API 24 or later, install both packages. In Visual Studio, enable **Include prerelease** to find the Android runtime.
 
 ```bash
-dotnet add package OpenCvSharp5
-dotnet add package OpenCvSharp5.runtime.android
+dotnet add package OpenCvSharp5 --version 5.1.0.20261220
+dotnet add package OpenCvSharp5.runtime.android --version 5.1.0.20261220-beta
 ```
 
 The Android runtime contains only OpenCV `core`, `imgproc`, and `imgcodecs`. Camera capture, `VideoCapture`, native windows, DNN, and contrib modules are outside this profile.

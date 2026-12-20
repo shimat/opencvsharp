@@ -61,6 +61,13 @@ See the [OpenCV module coverage matrix](https://shimat.github.io/opencvsharp/art
 
 ## Android Profile
 
+In Visual Studio, enable **Include prerelease** to find the [Android preview](https://www.nuget.org/packages/OpenCvSharp5.runtime.android/5.1.0.20261220-beta). To install the tested pair in an Android project, run the following commands.
+
+```bash
+dotnet add package OpenCvSharp5 --version 5.1.0.20261220
+dotnet add package OpenCvSharp5.runtime.android --version 5.1.0.20261220-beta
+```
+
 The Android runtime is CPU-only and contains OpenCV `core`, `imgproc`, and `imgcodecs`. It supports Android API 24 or later on arm64-v8a and x86_64. Use it with `OpenCvSharp5` in a `net10.0-android` application. The managed assembly exposes more APIs than this native profile implements; calls into modules outside the profile fail at runtime. `Subdiv2D`, `IntelligentScissorsMB`, and `GoodFeaturesToTrack` are excluded because OpenCV 5 places them in the `geometry`, `photo`, and `features` modules. Camera capture, `VideoCapture`, `highgui`, DNN, contrib modules, and hardware acceleration are not included. Acquire camera frames through Android platform APIs and pass their image data to OpenCvSharp.
 
 ## Resources
