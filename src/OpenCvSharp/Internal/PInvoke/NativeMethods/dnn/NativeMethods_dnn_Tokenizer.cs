@@ -21,7 +21,7 @@ partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string modelConfig, out IntPtr returnValue);
 
     public static ExceptionStatus dnn_Tokenizer_load(string modelConfig, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? dnn_Tokenizer_load_Windows(modelConfig, out returnValue)
             : dnn_Tokenizer_load_NotWindows(modelConfig, out returnValue);
 

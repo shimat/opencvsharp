@@ -18,7 +18,7 @@ partial class NativeMethods
     private static partial ExceptionStatus stitching_PyRotationWarper_new_NotWindows(
         [MarshalAs(StringUnmanagedTypeNotWindows)] string type, float scale, out IntPtr returnValue);
     public static ExceptionStatus stitching_PyRotationWarper_new(string type, float scale, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? stitching_PyRotationWarper_new_Windows(type, scale, out returnValue)
             : stitching_PyRotationWarper_new_NotWindows(type, scale, out returnValue);
 

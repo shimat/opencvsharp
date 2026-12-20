@@ -36,7 +36,7 @@ Direct users of `OpenCvSharp.Internal.NativeMethods` must update bindings. The o
 
 `ANN_MLP.RpropDWMinus` now controls the decrease factor independently of `RpropDWPlus`. Code that previously used the minus property to change the increase factor should set `RpropDWPlus` directly.
 
-The low-level platform queries `NativeMethods.IsWindows()`, `IsUnix()`, `IsMono()` and `IsWasm()` remain usable without a native library. Their declaring type is now `NativePlatform`. If you previously imported these four methods with `using static OpenCvSharp.Internal.NativeMethods;`, qualify the calls with `NativeMethods.` or import `OpenCvSharp.Internal.NativePlatform` instead.
+The platform helpers on `NativeMethods` have been removed. Replace `IsWindows()` with `OperatingSystem.IsWindows()` and `IsWasm()` with `RuntimeInformation.OSArchitecture == Architecture.Wasm`. The previous `IsUnix()` check was `OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() || OperatingSystem.IsFreeBSD()`. For the previous `IsMono()` behavior, use `Type.GetType("Mono.Runtime") is not null`.
 
 ## 2. Resource-safety redesign: `InputArray`/`OutputArray` and `Mat` expressions
 

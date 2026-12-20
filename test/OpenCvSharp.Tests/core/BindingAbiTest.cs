@@ -29,10 +29,6 @@ public class BindingAbiTest
                 return library;
             });
             var methods = assembly.GetType(typeof(NativeMethods).FullName!, throwOnError: true)!;
-            const BindingFlags flags = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
-            foreach (var query in new[] { nameof(NativeMethods.IsWindows), nameof(NativeMethods.IsUnix),
-                         nameof(NativeMethods.IsMono), nameof(NativeMethods.IsWasm) })
-                Assert.IsType<bool>(methods.GetMethod(query, flags)!.Invoke(null, null));
             Assert.Equal(0, resolutions);
 
             var call = methods.GetMethod(nameof(NativeMethods.core_getVersionMajor))!;

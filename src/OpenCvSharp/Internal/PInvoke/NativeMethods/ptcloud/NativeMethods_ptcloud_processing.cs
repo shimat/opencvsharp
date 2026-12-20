@@ -68,7 +68,7 @@ partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string filename, in OutputArrayProxy splats, IntPtr properties);
 
     internal static ExceptionStatus ptcloud_loadGaussianSplats(string filename, in OutputArrayProxy splats, IntPtr properties)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? ptcloud_loadGaussianSplats_Windows(filename, splats, properties)
             : ptcloud_loadGaussianSplats_NotWindows(filename, splats, properties);
 }

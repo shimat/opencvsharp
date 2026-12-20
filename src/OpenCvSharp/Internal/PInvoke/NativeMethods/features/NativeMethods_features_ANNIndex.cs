@@ -40,7 +40,7 @@ partial class NativeMethods
         OpenCvSafeHandle obj, [MarshalAs(StringUnmanagedTypeWindows)] string filename, int prefault);
 
     public static ExceptionStatus features_ANNIndex_save(OpenCvSafeHandle obj, string filename, int prefault)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_ANNIndex_save_Windows(obj, filename, prefault)
             : features_ANNIndex_save_NotWindows(obj, filename, prefault);
 
@@ -53,7 +53,7 @@ partial class NativeMethods
         OpenCvSafeHandle obj, [MarshalAs(StringUnmanagedTypeWindows)] string filename, int prefault);
 
     public static ExceptionStatus features_ANNIndex_load(OpenCvSafeHandle obj, string filename, int prefault)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_ANNIndex_load_Windows(obj, filename, prefault)
             : features_ANNIndex_load_NotWindows(obj, filename, prefault);
 
@@ -72,7 +72,7 @@ partial class NativeMethods
         OpenCvSafeHandle obj, [MarshalAs(StringUnmanagedTypeWindows)] string filename, out int returnValue);
 
     public static ExceptionStatus features_ANNIndex_setOnDiskBuild(OpenCvSafeHandle obj, string filename, out int returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_ANNIndex_setOnDiskBuild_Windows(obj, filename, out returnValue)
             : features_ANNIndex_setOnDiskBuild_NotWindows(obj, filename, out returnValue);
 

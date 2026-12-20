@@ -10,10 +10,8 @@ namespace OpenCvSharp.Internal;
 /// <summary>
 /// P/Invoke methods for the OpenCV C++ interface.
 /// </summary>
-public sealed partial class NativeMethods : NativePlatform
+public static partial class NativeMethods
 {
-    private NativeMethods() { }
-
     public const string DllExtern = "OpenCvSharpExtern";
 
     // An explicit type initializer gates even direct calls to the generated imports.
@@ -53,53 +51,4 @@ public sealed partial class NativeMethods : NativePlatform
             ExceptionHandler.ThrowPossibleException();
         }
     }
-
-}
-
-/// <summary>
-/// Managed platform queries inherited by NativeMethods. Calling a static member
-/// initializes its declaring type, keeping these checks independent of the native ABI.
-/// </summary>
-public abstract class NativePlatform
-{
-    private protected NativePlatform() { }
-
-    /// <summary>
-    /// Returns whether the OS is Windows or not
-    /// </summary>
-    /// <returns></returns>
-    public static bool IsWindows()
-    {
-        return OperatingSystem.IsWindows();
-    }
-
-    /// <summary>
-    /// Returns whether the OS is *nix or not
-    /// </summary>
-    /// <returns></returns>
-    public static bool IsUnix()
-    {
-        return OperatingSystem.IsLinux() ||
-               OperatingSystem.IsMacOS() ||
-               OperatingSystem.IsFreeBSD();
-    }
-
-    /// <summary>
-    /// Returns whether the runtime is Mono or not
-    /// </summary>
-    /// <returns></returns>
-    public static bool IsMono()
-    {
-        return (Type.GetType("Mono.Runtime") is not null);
-    }
-
-    /// <summary>
-    /// Returns whether the architecture is Wasm or not
-    /// </summary>
-    /// <returns></returns>
-    public static bool IsWasm()
-    {
-        return RuntimeInformation.OSArchitecture == Architecture.Wasm;
-    }
-
 }

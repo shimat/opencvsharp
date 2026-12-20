@@ -74,7 +74,7 @@ partial class NativeMethods
 
     public static ExceptionStatus imgcodecs_imwrite(string fileName, IntPtr img, int[] @params, int paramsLength, out int returnValue)
     {
-        if (IsWasm()) {
+        if (RuntimeInformation.OSArchitecture == Architecture.Wasm) {
             returnValue = default(int);
             return ExceptionStatus.Occurred;
         }
@@ -197,7 +197,7 @@ partial class NativeMethods
 
     public static ExceptionStatus imgcodecs_haveImageReader(string fileName, out int returnValue)
     {
-        if (IsWasm()) {
+        if (RuntimeInformation.OSArchitecture == Architecture.Wasm) {
             returnValue = default(int);
             return ExceptionStatus.Occurred;
         }

@@ -123,7 +123,7 @@ partial class NativeMethods
         [MarshalAs(StringUnmanagedTypeWindows)] string modelPath, float scoreThreshold, int backend, int target, int type, out IntPtr returnValue);
 
     public static ExceptionStatus features_LightGlueMatcher_create(string modelPath, float scoreThreshold, int backend, int target, int type, out IntPtr returnValue)
-        => IsWindows()
+        => OperatingSystem.IsWindows()
             ? features_LightGlueMatcher_create_Windows(modelPath, scoreThreshold, backend, target, type, out returnValue)
             : features_LightGlueMatcher_create_NotWindows(modelPath, scoreThreshold, backend, target, type, out returnValue);
 
