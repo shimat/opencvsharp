@@ -22,6 +22,9 @@ jobs:
       contents: read
       id-token: write # OIDC token for NuGet trusted publishing
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Verify Android run and package
         env:
           GH_TOKEN: ${{ github.token }}
@@ -33,6 +36,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ANDROID_RUN_ID" \
               --jq '[.name, .head_branch, .head_sha, .conclusion] | @tsv')
           main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          [[ "$GITHUB_SHA" == "$main_sha" ]]
           [[ "$workflow" == Android && "$branch" == main && "$sha" == "$main_sha" && "$conclusion" == success ]]
           gh run download "$ANDROID_RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name android-nuget-packages --dir artifacts
@@ -41,19 +45,34 @@ jobs:
           package="${packages[0]}"
           [[ "$(basename "$package")" =~ ^OpenCvSharp5\.runtime\.android\.[0-9]+\.[0-9]+\.[0-9]+\.[0-9]{8}-beta[0-9]*\.nupkg$ ]]
           echo "PACKAGE=$package" >> "$GITHUB_ENV"
-          echo "Publishing only $package"
+      - name: Verify Android preview against nuget.org
+        id: plan
+        shell: pwsh
+        run: |
+          $name = Split-Path $env:PACKAGE -Leaf
+          $version = $name.Substring('OpenCvSharp5.runtime.android.'.Length) -creplace '\.nupkg$', ''
+          $plan = @(./scripts/nuget/Get-PublishPlan.ps1 -AndroidPreview -Version $version -PackageDirectory artifacts)
+          if ($plan.Count -ne 1 -or $plan[0].Name -cne $name) { throw 'Unexpected Android publish plan.' }
+          if ($plan[0].AlreadyPublished) {
+              Write-Host "$name already exists with identical contents."
+          } else {
+              'push=true' >> $env:GITHUB_OUTPUT
+          }
       - uses: actions/setup-dotnet@v6
+        if: steps.plan.outputs.push == 'true'
         with:
           dotnet-version: 11.0.x
       # Exchange the GitHub OIDC token for a short-lived (1 hour) nuget.org API key.
       # Requires a trusted publishing policy on nuget.org for this repo, workflow
       # file (publish_android_preview.yml) and environment (nuget-production).
       - name: NuGet login (OIDC -> temporary API key)
+        if: steps.plan.outputs.push == 'true'
         uses: NuGet/login@v1
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}
       - name: Push Android beta to nuget.org
+        if: steps.plan.outputs.push == 'true'
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         run: |

@@ -36,6 +36,11 @@ function New-TestPackage($path, $id, $version, $payload, [switch] $Signed) {
             default { 'runtimes/win-x64/native/OpenCvSharpExtern.dll' }
         }
         $files[$asset] = $payload
+        if ($id -eq 'OpenCvSharp5.runtime.android') {
+            $files.Remove($asset)
+            $files['runtimes/android-arm64/native/libOpenCvSharpExtern.so'] = $payload
+            $files['runtimes/android-x64/native/libOpenCvSharpExtern.so'] = $payload
+        }
         if ($Signed) { $files['.signature.p7s'] = 'repository signature' }
         foreach ($name in $files.Keys) {
             $writer = [IO.StreamWriter]::new($archive.CreateEntry($name).Open())
@@ -119,6 +124,27 @@ try {
         New-TestPackage "$dir/$mac.$version.nupkg" $mac '5.1.0.20261130' 'current'
         Assert-Rejected { & $check @options -LocalOnly } 'identity does not match'
     }
+    $dir = (New-Item -ItemType Directory -Path "$root/android").FullName
+    $id = 'OpenCvSharp5.runtime.android'
+    $version = '5.1.0.20261220-beta'
+    $options = @{ PackageDirectory = $dir; Version = $version; AndroidPreview = $true }
+    $path = "$dir/$id.$version.nupkg"
+    New-TestPackage $path $id $version 'current'
+    $plan = @(& $check @options)
+    if ($plan.Count -ne 1 -or $plan[0].AlreadyPublished) { throw 'Expected one new Android preview.' }
+    $url = "https://example.invalid/feed/opencvsharp5.runtime.android/$version/opencvsharp5.runtime.android.$version.nupkg"
+    $feed[$url] = "$root/signed-android.nupkg"
+    New-TestPackage $feed[$url] $id $version 'current' -Signed
+    if (!(& $check @options).AlreadyPublished) { throw 'Expected a matching Android preview.' }
+    $feed[$url] = "$root/old-android.nupkg"
+    New-TestPackage $feed[$url] $id $version 'pre-ABI'
+    Assert-Rejected { & $check @options } 'differs from nuget.org'
+    $archive = [IO.Compression.ZipFile]::Open($path, 'Update')
+    try { $archive.GetEntry('runtimes/android-x64/native/libOpenCvSharpExtern.so').Delete() }
+    finally { $archive.Dispose() }
+    Assert-Rejected { & $check @options -LocalOnly } 'Missing or empty runtimes/android-x64'
+    $options.Version = '5.1.0.20261220'
+    Assert-Rejected { & $check @options } 'requires a beta version'
     Write-Host 'NuGet publish plan tests passed.'
 } finally {
     # Only this test's unique, newly created fixture directory is removed.

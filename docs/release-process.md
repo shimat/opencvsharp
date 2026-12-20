@@ -39,7 +39,9 @@ Releases are produced by running the following workflows in order:
 5. Wait for the Windows, Linux ARM64, manylinux, WASM, and macOS workflows to finish successfully on the same `main` commit.
 6. **`publish_nuget.yml`** — downloads only artifacts built from its own commit, validates the package set, strips the `-beta` suffix (unless `keep_beta` is set), and pushes to NuGet.org. If any required build has not completed successfully on that commit, the publish workflow fails rather than using an older artifact.
 
-For an Android beta release, wait for `android.yml` to complete successfully on the current `main` commit, then run `publish_android_preview.yml` with that Android run ID. It publishes only `OpenCvSharp5.runtime.android` with its `-beta` suffix; it does not change the regular release workflow.
+For an Android beta release, dispatch `android.yml` on the current `main` commit with `managed_version` set to the exact stable OpenCvSharp5 version intended for users. Both RID jobs must pass with that published assembly and the candidate native package. Automatic runs leave this input blank and build both packages locally.
+
+Confirm that nuget.org trusted publishing covers `publish_android_preview.yml` and the `nuget-production` environment. After approval, dispatch that workflow on the same `main` commit with the successful Android run ID. Only `OpenCvSharp5.runtime.android` is published. The shared publish plan checks package identity and both native assets before login. An identical published beta is skipped. If contents differ, retry the original artifact or build a new version. After indexing, verify installation from nuget.org and update the Android installation instructions.
 
 The `OPENCV_VERSION` environment variables in the platform build workflows control the OpenCV version embedded in their package version strings. Keep them aligned with the pinned OpenCV submodule when upgrading OpenCV.
 

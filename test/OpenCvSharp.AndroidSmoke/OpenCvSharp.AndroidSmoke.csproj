@@ -9,9 +9,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidManagedVersion Condition="'$(AndroidManagedVersion)' == ''">$(AndroidPackageVersion)</AndroidManagedVersion>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="OpenCvSharp5" Version="$(AndroidPackageVersion)" />
-    <PackageReference Include="OpenCvSharp5.runtime.android" Version="$(AndroidPackageVersion)" />
+    <PackageReference Include="OpenCvSharp5" Version="[$(AndroidManagedVersion)]" />
+    <PackageReference Include="OpenCvSharp5.runtime.android" Version="[$(AndroidPackageVersion)]" />
   </ItemGroup>
 </Project>
