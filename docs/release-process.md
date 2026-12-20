@@ -43,6 +43,18 @@ For an Android beta release, wait for `android.yml` to complete successfully on 
 
 The `OPENCV_VERSION` environment variables in the platform build workflows control the OpenCV version embedded in their package version strings. Keep them aligned with the pinned OpenCV submodule when upgrading OpenCV.
 
+### Retrying a partial NuGet release
+
+NuGet.org cannot replace an existing package ID and version. Reuse the original build artifacts and run `publish_nuget.yml` with `dry_run` first. The workflow checks every ID in [ReleasePackages.psd1](../scripts/nuget/ReleasePackages.psd1) at the exact release version, including beta releases and skipped platforms. When adding a package, update that list as well.
+
+Before signing in, the publish job repeats the check on the release artifacts. It compares each published package with its local counterpart by file path and SHA-256 of the uncompressed contents, including dependencies in the nuspec. ZIP timestamps, compression and the repository signature are ignored. This prevents combining a new managed library with a different native build, even on platforms outside the smoke test matrix.
+
+- If all existing packages match, the workflow pushes the missing packages. A previously skipped platform with a published package must be included for verification.
+- If contents differ, recover the original artifacts or rebuild **all** platforms with a fresh version. A new date-based version requires a new build date. Do not bypass the check by skipping a platform.
+- If a download fails or a push conflicts after verification, wait for NuGet indexing and retry. Publishing multiple packages is not atomic. A failed run may have published some packages already.
+
+Run `pwsh -File scripts/nuget/Test-PublishPlan.ps1` to test retry handling offline.
+
 ---
 
 ## Upgrading OpenCV

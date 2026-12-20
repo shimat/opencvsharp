@@ -33,6 +33,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test partial release recovery offline
+        run: ./scripts/nuget/Test-PublishPlan.ps1
+
       # Every package must come from this release commit. If a producer has not
       # finished successfully, fail instead of publishing an older artifact.
       - name: Download windows artifact
@@ -86,72 +89,6 @@ jobs:
           workflow: manylinux.yml
           name: nuget-packages-manylinux
           commit: ${{ github.sha }}
-
-      - name: Validate expected packages exist
-        env:
-          SKIP_PLATFORMS: ${{ inputs.skip_platforms }}
-        run: |
-          $requiredPackages = [ordered]@{
-              windows = @(
-                  'OpenCvSharp5.5.*.nupkg'
-                  'OpenCvSharp5.GdipExtensions.*.nupkg'
-                  'OpenCvSharp5.WpfExtensions.*.nupkg'
-                  'OpenCvSharp5.TensorExtensions.*.nupkg'
-                  'OpenCvSharp5.AvaloniaExtensions.*.nupkg'
-                  'OpenCvSharp5.runtime.win.[0-9]*.nupkg'
-                  'OpenCvSharp5.runtime.win-arm64.[0-9]*.nupkg'
-                  'OpenCvSharp5.runtime.win-arm64.slim.*.nupkg'
-                  'OpenCvSharp5.runtime.win.slim.*.nupkg'
-                  'OpenCvSharp5.Windows.[0-9]*.nupkg'
-                  'OpenCvSharp5.Windows.Slim.*.nupkg'
-              )
-              'linux-arm64' = @(
-                  'OpenCvSharp5.runtime.linux-arm.*.nupkg'
-                  'OpenCvSharp5.runtime.linux-arm64.*.nupkg'
-              )
-              wasm = @('OpenCvSharp5.runtime.wasm.*.nupkg')
-              manylinux = @(
-                  'OpenCvSharp5.official.runtime.linux-x64.[0-9]*.nupkg'
-                  'OpenCvSharp5.official.runtime.linux-x64.headless.*.nupkg'
-                  'OpenCvSharp5.official.runtime.linux-x64.slim.*.nupkg'
-                  'OpenCvSharp5.official.runtime.linux-arm64.[0-9]*.nupkg'
-                  'OpenCvSharp5.official.runtime.linux-arm64.headless.*.nupkg'
-                  'OpenCvSharp5.official.runtime.linux-arm64.slim.*.nupkg'
-              )
-              macos = @(
-                  'OpenCvSharp5.runtime.osx.x64.*.nupkg'
-                  'OpenCvSharp5.runtime.osx.arm64.*.nupkg'
-              )
-          }
-
-          # Depth 3 includes files at depth 4 relative to the working directory.
-          $packages = @(Get-ChildItem -LiteralPath . -Depth 3 -File -Force |
-              Where-Object { $_.Name -clike '*.nupkg' })
-          $skipPlatforms = $env:SKIP_PLATFORMS -split ',' | ForEach-Object { $_.Trim() }
-          $failed = 0
-
-          foreach ($platform in $requiredPackages.Keys) {
-              if ($platform -ne 'windows' -and $skipPlatforms -icontains $platform) {
-                  Write-Output "skip_platforms: skipping $platform package checks"
-                  continue
-              }
-
-              foreach ($pattern in $requiredPackages[$platform]) {
-                  if ($packages.Name -clike $pattern) {
-                      Write-Output "OK: $pattern"
-                  } else {
-                      Write-Output "MISSING: $pattern"
-                      $failed++
-                  }
-              }
-          }
-
-          if ($failed -gt 0) {
-              Write-Output ''
-              Write-Output "ERROR: $failed package validation issue(s). Detected .nupkg files:"
-              $packages.FullName
-              exit 1
-          }
 
       - name: Strip beta suffix from packages
         if: ${{ !inputs.keep_beta }}
@@ -272,6 +209,15 @@ jobs:
           Write-Output "Package version: $version"
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      - name: Validate the release set and check nuget.org on dry runs
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          SKIP_PLATFORMS: ${{ inputs.skip_platforms }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ./scripts/nuget/Get-PublishPlan.ps1 -PackageDirectory . -Version $env:RELEASE_VERSION `
+              -SkipPlatforms $env:SKIP_PLATFORMS -LocalOnly:($env:DRY_RUN -ne 'true') | Format-Table
+
       - name: List packages to publish
         run: |
           $packages = @(Get-ChildItem -File -Filter '*.nupkg')
@@ -364,18 +310,33 @@ jobs:
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-26.04
     environment: nuget-production
+    concurrency:
+      group: nuget-publish-${{ needs.Prepare.outputs.version }}
     permissions:
       contents: read
       id-token: write # OIDC token for NuGet trusted publishing
 
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Download release packages
         uses: actions/download-artifact@v8
         with:
           name: release-packages
+          path: release-packages
 
-      - name: List packages
-        run: Get-ChildItem -File -Include *.nupkg, *.snupkg -Path ./* | Select-Object Name, Length | Format-Table
+      - name: Verify all existing packages before the first push
+        env:
+          RELEASE_VERSION: ${{ needs.Prepare.outputs.version }}
+          SKIP_PLATFORMS: ${{ inputs.skip_platforms }}
+        run: |
+          $plan = ./scripts/nuget/Get-PublishPlan.ps1 -PackageDirectory release-packages `
+              -Version $env:RELEASE_VERSION -SkipPlatforms $env:SKIP_PLATFORMS
+          if (!$plan) { throw 'No packages verified' }
+          $plan | Format-Table
+          ConvertTo-Json -InputObject @($plan) | Set-Content "$env:RUNNER_TEMP/publish-plan.json"
 
       # Exchange the GitHub OIDC token for a short-lived (1 hour) nuget.org API key.
       # Requires a trusted publishing policy on nuget.org for this repo, workflow
@@ -389,69 +350,31 @@ jobs:
       - name: Push to nuget.org
         env:
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
-          KEEP_BETA: ${{ inputs.keep_beta }}
+        working-directory: release-packages
         run: |
-          # Keep processing the remaining packages if one push fails.
-          $PSNativeCommandUseErrorActionPreference = $false
-          $counts = [ordered]@{ Pushed = 0; Skipped = 0; Failed = 0 }
+          $plan = Get-Content "$env:RUNNER_TEMP/publish-plan.json" -Raw | ConvertFrom-Json
+          if (!$plan) { throw 'Missing publish plan' }
           @('## Push Results', '| Package | Status |', '|---------|--------|') |
               Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
-          function Get-NativeDllHash([System.IO.Compression.ZipArchive] $archive) {
-              $entry = $archive.GetEntry('runtimes/win-x64/native/OpenCvSharpExtern.dll')
-              $stream = $entry.Open()
-              try { (Get-FileHash -InputStream $stream).Hash }
-              finally { $stream.Dispose() }
-          }
-
-          # dotnet nuget push also uploads any matching .snupkg in the same directory.
-          foreach ($package in (Get-ChildItem -File -Filter '*.nupkg' | Sort-Object Name)) {
-              $pushOptions = @('--skip-duplicate', '--force-english-output', '-k', $env:NUGET_API_KEY)
-              $output = dotnet nuget push $package.Name @pushOptions -s https://api.nuget.org/v3/index.json 2>&1
-              $pushExitCode = $LASTEXITCODE
-              $output | ForEach-Object { Write-Output $_.ToString() }
-
-              $status = if ($pushExitCode -ne 0) { 'Failed' }
-                  elseif ($output -match 'already exists') { 'Skipped' }
-                  else { 'Pushed' }
-
-              # A duplicate version can come from another build. Only attach its map if the DLL matches.
-              if ($status -eq 'Skipped' -and $env:KEEP_BETA -ne 'true' -and
-                  $package.Name -cmatch '^(OpenCvSharp5\.runtime\.win(?:\.slim)?)\.([0-9]+\.[0-9]+\.[0-9]+\.[0-9]{8})\.nupkg$') {
-                  try {
-                      $id = $Matches[1].ToLowerInvariant()
-                      $version = $Matches[2]
-                      $index = Invoke-RestMethod https://api.nuget.org/v3/index.json
-                      $base = ($index.resources | Where-Object { $_.'@type' -eq 'PackageBaseAddress/3.0.0' } |
-                          Select-Object -First 1).'@id'
-                      $response = Invoke-WebRequest "${base}$id/$version/$id.$version.nupkg" -MaximumRetryCount 3 -RetryIntervalSec 10
-                      $response.RawContentStream.Position = 0
-                      $published = [System.IO.Compression.ZipArchive]::new($response.RawContentStream)
-                      try {
-                          $local = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
-                          try {
-                              if ((Get-NativeDllHash $local) -ne (Get-NativeDllHash $published)) {
-                                  throw 'Published DLL differs from the DLL built with the linker map.'
-                              }
-                          } finally { $local.Dispose() }
-                      } finally { $published.Dispose() }
-                  } catch {
-                      Write-Output "Could not verify the published DLL for $($package.Name): $_"
-                      $status = 'Failed'
+          foreach ($package in $plan) {
+              $status = 'Pushed'
+              $pushOptions = @('--force-english-output', '-k', $env:NUGET_API_KEY)
+              if ($package.AlreadyPublished) {
+                  $status = 'Verified'
+                  # Retry a missing symbol upload only for an already verified package.
+                  $symbols = [IO.Path]::ChangeExtension($package.Name, '.snupkg')
+                  if (Test-Path -LiteralPath $symbols) {
+                      dotnet nuget push $symbols @pushOptions --skip-duplicate -s https://api.nuget.org/v3/index.json
+                      if ($LASTEXITCODE) { throw "Failed to push $symbols" }
                   }
+              } else {
+                  # A conflict after verification may be a different build. Stop and verify again.
+                  dotnet nuget push $package.Name @pushOptions -s https://api.nuget.org/v3/index.json
+                  if ($LASTEXITCODE) { throw "Failed to push $($package.Name). Retry only after verification." }
               }
-              $counts[$status]++
-              Write-Output ('{0}: {1}' -f $status, $package.Name)
               '| {0} | {1} |' -f $package.Name, $status | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
           }
-          @('', "**Pushed:** $($counts.Pushed)  **Skipped:** $($counts.Skipped)  **Failed:** $($counts.Failed)") |
-              Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
-
-          if ($counts.Failed -gt 0) {
-              throw "$($counts.Failed) package(s) failed to push."
-          }
-          # GitHub's pwsh wrapper propagates the last native command's exit code.
-          exit 0
 
   Release:
     needs: [Prepare, Publish]
