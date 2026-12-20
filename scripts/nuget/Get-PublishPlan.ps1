@@ -4,11 +4,17 @@ param(
     [Parameter(Mandatory)] [string] $Version,
     [Parameter(Mandatory)] [string] $PackageDirectory,
     [string] $SkipPlatforms = '',
-    [switch] $LocalOnly
+    [switch] $LocalOnly,
+    [switch] $AndroidPreview
 )
 
 $ErrorActionPreference = 'Stop'
-$platforms = Import-PowerShellDataFile "$PSScriptRoot/ReleasePackages.psd1"
+if ($AndroidPreview) {
+    if ($Version -cnotmatch '-beta\d*$' -or $SkipPlatforms) { throw 'Android requires a beta version and no skipped platforms.' }
+    $platforms = @{ android = @('OpenCvSharp5.runtime.android') }
+} else {
+    $platforms = Import-PowerShellDataFile "$PSScriptRoot/ReleasePackages.psd1"
+}
 $skipped = $SkipPlatforms -split ',' | ForEach-Object { $_.Trim() }
 
 function Assert-PackageIdentity($file, $id) {
@@ -21,6 +27,12 @@ function Assert-PackageIdentity($file, $id) {
         finally { $reader.Dispose() }
         if ($metadata.id -cne $id -or $metadata.version -cne $Version) {
             throw "Package identity does not match $($file.Name)"
+        }
+        if ($AndroidPreview) {
+            foreach ($rid in 'android-arm64', 'android-x64') {
+                $asset = "runtimes/$rid/native/libOpenCvSharpExtern.so"
+                if (!$archive.GetEntry($asset).Length) { throw "Missing or empty $asset" }
+            }
         }
         # Stable releases attach linker maps for these two DLLs.
         if ($Version -notmatch '-beta' -and $id -in 'OpenCvSharp5.runtime.win', 'OpenCvSharp5.runtime.win.slim' -and

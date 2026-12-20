@@ -9,6 +9,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      managed_version:
+        description: "Published stable OpenCvSharp5 version to test (blank builds the managed package locally)"
+        required: false
+        type: string
 
 env:
   OPENCV_VERSION: 5.1.0
@@ -105,7 +110,7 @@ jobs:
               exit 1
             fi
           done <<< "$load_alignments"
-          for symbol in core_Mat_sizeof imgproc_GaussianBlur imgcodecs_imencode_vector imgcodecs_imdecode_vector; do
+          for symbol in core_getBindingAbiVersion core_Mat_sizeof imgproc_GaussianBlur imgcodecs_imencode_vector imgcodecs_imdecode_vector; do
             nm -D --defined-only "$library" | grep -E " ${symbol}$"
           done
           while read -r needed; do
@@ -143,13 +148,19 @@ jobs:
 
       - name: Pack and inspect packages
         id: version
+        env:
+          MANAGED_VERSION: ${{ inputs.managed_version }}
         shell: bash
         run: |
           set -euo pipefail
           version="${OPENCV_VERSION}.$(date -u +%Y%m%d)-beta"
           echo "value=$version" >> "$GITHUB_OUTPUT"
           mkdir -p artifacts
-          dotnet pack src/OpenCvSharp/OpenCvSharp.csproj -c Release -o artifacts -p:Version="$version"
+          if [[ -z "$MANAGED_VERSION" ]]; then
+            dotnet pack src/OpenCvSharp/OpenCvSharp.csproj -c Release -o artifacts -p:Version="$version"
+          else
+            [[ "$MANAGED_VERSION" =~ ^5\.[0-9]+\.[0-9]+\.[0-9]{8}$ ]]
+          fi
           dotnet pack packaging/nuget/OpenCvSharp5.runtime.android.csproj -o artifacts -p:Version="$version"
           package="artifacts/OpenCvSharp5.runtime.android.${version}.nupkg"
           unzip -Z1 "$package" | tee "$RUNNER_TEMP/android-package-files.txt"
@@ -181,6 +192,7 @@ jobs:
     env:
       ANDROID_TEST_RID: ${{ matrix.rid }}
       ANDROID_PACKAGE_VERSION: ${{ needs.package.outputs.version }}
+      AndroidManagedVersion: ${{ inputs.managed_version }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
