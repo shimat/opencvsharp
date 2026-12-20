@@ -37,8 +37,8 @@ partial class NativeMethods
         float h, float hColor, int templateWindowSize, int searchWindowSize);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus photo_denoise_TVL1(
-        IntPtr[] observations, int observationsSize, IntPtr result, double lambda, int niters);
+    internal static partial ExceptionStatus photo_denoise_TVL1_Output(
+        IntPtr[] observations, int observationsSize, in OutputArrayProxy result, double lambda, int niters);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus photo_decolor(

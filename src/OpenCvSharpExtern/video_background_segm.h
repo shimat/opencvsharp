@@ -8,7 +8,6 @@
 
 #include "include_opencv.h"
 
-
 #pragma region BackgroundSubtractor
 
 CVAPI(ExceptionStatus) video_BackgroundSubtractor_getBackgroundImage(cv::BackgroundSubtractor *obj, const interop::OutputArrayProxy* backgroundImage)
@@ -41,20 +40,6 @@ CVAPI(ExceptionStatus) video_BackgroundSubtractor_applyWithMask(
     return cvTry([&](MatOutputs& targets) {
         auto bound_fgmask = targets(*fgmask);
         obj->apply(InProxy(targets, *image), InProxy(targets, *knownForegroundMask), bound_fgmask, learningRate);
-    });
-}
-
-CVAPI(ExceptionStatus) video_Ptr_BackgroundSubtractor_delete(cv::Ptr<cv::BackgroundSubtractor> *ptr)
-{
-    return cvTry([&] {
-        delete ptr;
-    });
-}
-
-CVAPI(ExceptionStatus) video_Ptr_BackgroundSubtractor_get(cv::Ptr<cv::BackgroundSubtractor> *ptr, cv::BackgroundSubtractor **returnValue)
-{
-    return cvTry([&] {
-        *returnValue = ptr->get();
     });
 }
 

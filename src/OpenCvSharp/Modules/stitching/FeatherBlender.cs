@@ -59,14 +59,14 @@ public class FeatherBlender : Blender
         var cornersArray = corners as Point[] ?? [.. corners];
         var weightMapsArray = weightMaps as Mat[] ?? [.. weightMaps];
         var masksPtrs = masksArray.Select(m => m.CvPtr).ToArray();
-        var weightMapsPtrs = weightMapsArray.Select(m => m.CvPtr).ToArray();
+        var proxies = weightMapsArray.Select(m => m.OutputProxy).ToArray();
 
         NativeMethods.HandleException(
-            NativeMethods.stitching_FeatherBlender_createWeightMaps(
+            NativeMethods.stitching_FeatherBlender_createWeightMaps_Outputs(
                 Handle,
                 masksPtrs, masksPtrs.Length,
                 cornersArray, cornersArray.Length,
-                weightMapsPtrs, weightMapsPtrs.Length,
+                proxies, proxies.Length,
                 out var roi));
 
         GC.KeepAlive(masksArray);

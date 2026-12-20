@@ -13,7 +13,7 @@ public static partial class Cv2
         public static void LogTransform(Mat input, Mat output)
         {
             Validate(input, output);
-            NativeMethods.HandleException(NativeMethods.intensity_transform_logTransform(input.CvPtr, output.CvPtr));
+            NativeMethods.HandleException(NativeMethods.intensity_transform_logTransform_Output(input.CvPtr, output.OutputProxy));
             GC.KeepAlive(input);
             GC.KeepAlive(output);
         }
@@ -23,7 +23,7 @@ public static partial class Cv2
         {
             Validate(input, output);
             NativeMethods.HandleException(
-                NativeMethods.intensity_transform_gammaCorrection(input.CvPtr, output.CvPtr, gamma));
+                NativeMethods.intensity_transform_gammaCorrection_Output(input.CvPtr, output.OutputProxy, gamma));
             GC.KeepAlive(input);
             GC.KeepAlive(output);
         }
@@ -32,7 +32,7 @@ public static partial class Cv2
         public static void Autoscaling(Mat input, Mat output)
         {
             Validate(input, output);
-            NativeMethods.HandleException(NativeMethods.intensity_transform_autoscaling(input.CvPtr, output.CvPtr));
+            NativeMethods.HandleException(NativeMethods.intensity_transform_autoscaling_Output(input.CvPtr, output.OutputProxy));
             GC.KeepAlive(input);
             GC.KeepAlive(output);
         }
@@ -42,7 +42,7 @@ public static partial class Cv2
         {
             Validate(input, output);
             NativeMethods.HandleException(
-                NativeMethods.intensity_transform_contrastStretching(input.CvPtr, output.CvPtr, r1, s1, r2, s2));
+                NativeMethods.intensity_transform_contrastStretching_Output(input.CvPtr, output.OutputProxy, r1, s1, r2, s2));
             GC.KeepAlive(input);
             GC.KeepAlive(output);
         }

@@ -11,7 +11,7 @@ public class VectorOfVectorKeyPoint : CvObject, IStdVector<KeyPoint[]>
     /// </summary>
     public VectorOfVectorKeyPoint()
     {
-        var p = NativeMethods.vector_vector_KeyPoint_new1();
+        var p = NativeMethods.vector_vector_KeyPoint_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         
@@ -24,7 +24,7 @@ public class VectorOfVectorKeyPoint : CvObject, IStdVector<KeyPoint[]>
         ArgumentNullException.ThrowIfNull(values);
 
         using var aa = new ArrayAddress2<KeyPoint>(values);
-        var p = NativeMethods.vector_vector_KeyPoint_new3(
+        var p = NativeMethods.vector_vector_KeyPoint_newFromArray(
             aa.GetPointer(), aa.GetDim1Length(), aa.GetDim2Lengths());
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }

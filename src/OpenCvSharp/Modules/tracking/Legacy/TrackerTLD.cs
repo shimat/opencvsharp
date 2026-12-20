@@ -26,7 +26,7 @@ public class TrackerTLD : LegacyTracker
     public static TrackerTLD Create()
     {
         NativeMethods.HandleException(
-            NativeMethods.tracking_legacy_TrackerTLD_create1(out var smartPtr));
+            NativeMethods.tracking_legacy_TrackerTLD_create(out var smartPtr));
         NativeMethods.HandleException(NativeMethods.tracking_legacy_Ptr_TrackerTLD_get(smartPtr, out var rawPtr));
         return new TrackerTLD(smartPtr, rawPtr);
     }

@@ -189,9 +189,6 @@
     <ClInclude Include="core_FileStorage.h">
       <Filter>Header Files\core</Filter>
     </ClInclude>
-    <ClInclude Include="core_InputArray.h">
-      <Filter>Header Files\core</Filter>
-    </ClInclude>
     <ClInclude Include="core_LDA.h">
       <Filter>Header Files\core</Filter>
     </ClInclude>
@@ -199,9 +196,6 @@
       <Filter>Header Files\core</Filter>
     </ClInclude>
     <ClInclude Include="core_MatExpr.h">
-      <Filter>Header Files\core</Filter>
-    </ClInclude>
-    <ClInclude Include="core_OutputArray.h">
       <Filter>Header Files\core</Filter>
     </ClInclude>
     <ClInclude Include="core_PCA.h">
@@ -491,9 +485,6 @@
     </ClInclude>
     <ClInclude Include="video.h">
       <Filter>Header Files\video</Filter>
-    </ClInclude>
-    <ClInclude Include="tracking_UnscentedKalmanFilter.h">
-      <Filter>Header Files\tracking</Filter>
     </ClInclude>
     <ClInclude Include="tracking.h">
       <Filter>Header Files\tracking</Filter>

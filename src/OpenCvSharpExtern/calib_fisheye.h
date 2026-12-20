@@ -22,7 +22,7 @@
     });
 }*/
 
-CVAPI(ExceptionStatus) calib_fisheye_projectPoints2(
+CVAPI(ExceptionStatus) calib_fisheye_projectPoints(
     const interop::InputArrayProxy* objectPoints,
     const interop::OutputArrayProxy* imagePoints,
     const interop::InputArrayProxy* rvec,
@@ -52,7 +52,7 @@ CVAPI(ExceptionStatus) calib_fisheye_distortPoints(
     });
 }
 
-CVAPI(ExceptionStatus) calib_fisheye_distortPoints2(
+CVAPI(ExceptionStatus) calib_fisheye_distortPointsWithNewCameraMatrix(
     const interop::InputArrayProxy* undistorted,
     const interop::OutputArrayProxy* distorted,
     const interop::InputArrayProxy* Kundistorted,

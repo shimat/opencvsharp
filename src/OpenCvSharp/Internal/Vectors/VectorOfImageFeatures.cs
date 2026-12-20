@@ -11,7 +11,7 @@ public class VectorOfImageFeatures : CvObject, IStdVector<ImageFeatures>
     /// </summary>
     public VectorOfImageFeatures()
     {
-        var p = NativeMethods.vector_ImageFeatures_new1();
+        var p = NativeMethods.vector_ImageFeatures_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         

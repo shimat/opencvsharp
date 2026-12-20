@@ -11,7 +11,7 @@ public class VectorOfVectorDouble : CvObject, IStdVector<double[]>
     /// </summary>
     public VectorOfVectorDouble()
     {
-        var p = NativeMethods.vector_vector_double_new1();
+        var p = NativeMethods.vector_vector_double_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         

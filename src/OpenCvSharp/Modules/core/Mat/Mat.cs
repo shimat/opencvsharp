@@ -15,6 +15,7 @@ public partial class Mat : CvObject
     // A base reference must preserve the element type required by Mat<T>.
     internal virtual MatType? ExpectedType => null;
 
+    internal OutputArrayProxy OutputProxy => new() { Handle = CvPtr, Kind = OutputProxyKind };
     internal virtual int OutputProxyKind => (int)ArrayProxyKind.Mat;
 
     internal static void CheckOutputType(MatType expected, MatType actual)

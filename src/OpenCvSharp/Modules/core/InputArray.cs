@@ -401,7 +401,7 @@ public readonly ref struct OutputArray
     {
         ArgumentNullException.ThrowIfNull(mat);
         mat.ThrowIfDisposed();
-        return new OutputArray(mat, new OutputArrayProxy { Handle = mat.CvPtr, Kind = mat.OutputProxyKind });
+        return new OutputArray(mat, mat.OutputProxy);
     }
 
     /// <summary>Wraps a <see cref="UMat"/> output (no allocation).</summary>

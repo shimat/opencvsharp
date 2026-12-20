@@ -7,6 +7,16 @@ namespace OpenCvSharp.Tests.ML;
 public class ANN_MLPTest : TestBase
 #pragma warning restore CA1707 
 {
+    [Fact]
+    public void RpropStepFactorsAreIndependent()
+    {
+        using var model = ANN_MLP.Create();
+        model.RpropDWPlus = 1.25;
+        model.RpropDWMinus = 0.5;
+        Assert.Equal(1.25, model.RpropDWPlus);
+        Assert.Equal(0.5, model.RpropDWMinus);
+    }
+
     private readonly ITestOutputHelper testOutputHelper;
 
     public ANN_MLPTest(ITestOutputHelper testOutputHelper)

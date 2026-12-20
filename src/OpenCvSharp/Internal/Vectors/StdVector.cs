@@ -116,67 +116,67 @@ public class StdVector<T> : CvObject, IStdVector<T>
 
     private static IntPtr New1()
     {
-        if (typeof(T) == typeof(byte)) return NativeMethods.vector_uchar_new1();
-        if (typeof(T) == typeof(int)) return NativeMethods.vector_int32_new1();
-        if (typeof(T) == typeof(long)) return NativeMethods.vector_int64_new1();
-        if (typeof(T) == typeof(float)) return NativeMethods.vector_float_new1();
-        if (typeof(T) == typeof(double)) return NativeMethods.vector_double_new1();
-        if (typeof(T) == typeof(Point)) return NativeMethods.vector_Point2i_new1();
-        if (typeof(T) == typeof(Point2f)) return NativeMethods.vector_Point2f_new1();
-        if (typeof(T) == typeof(Point2d)) return NativeMethods.vector_Point2d_new1();
-        if (typeof(T) == typeof(Point3f)) return NativeMethods.vector_Point3f_new1();
-        if (typeof(T) == typeof(Rect)) return NativeMethods.vector_Rect_new1();
-        if (typeof(T) == typeof(Rect2d)) return NativeMethods.vector_Rect2d_new1();
-        if (typeof(T) == typeof(RotatedRect)) return NativeMethods.vector_RotatedRect_new1();
-        if (typeof(T) == typeof(KeyPoint)) return NativeMethods.vector_KeyPoint_new1();
-        if (typeof(T) == typeof(DMatch)) return NativeMethods.vector_DMatch_new1();
-        if (typeof(T) == typeof(Vec2f)) return NativeMethods.vector_Vec2f_new1();
-        if (typeof(T) == typeof(Vec3f)) return NativeMethods.vector_Vec3f_new1();
-        if (typeof(T) == typeof(Vec4f)) return NativeMethods.vector_Vec4f_new1();
-        if (typeof(T) == typeof(Vec4i)) return NativeMethods.vector_Vec4i_new1();
-        if (typeof(T) == typeof(Vec6f)) return NativeMethods.vector_Vec6f_new1();
-        if (typeof(T) == typeof(Vec6d)) return NativeMethods.vector_Vec6d_new1();
-        if (typeof(T) == typeof(XFeatures2D.EllipticKeyPoint)) return NativeMethods.vector_EllipticKeyPoint_new1();
-        if (typeof(T) == typeof(MatchQuasiDense)) return NativeMethods.vector_MatchQuasiDense_new1();
+        if (typeof(T) == typeof(byte)) return NativeMethods.vector_uchar_new();
+        if (typeof(T) == typeof(int)) return NativeMethods.vector_int32_new();
+        if (typeof(T) == typeof(long)) return NativeMethods.vector_int64_new();
+        if (typeof(T) == typeof(float)) return NativeMethods.vector_float_new();
+        if (typeof(T) == typeof(double)) return NativeMethods.vector_double_new();
+        if (typeof(T) == typeof(Point)) return NativeMethods.vector_Point2i_new();
+        if (typeof(T) == typeof(Point2f)) return NativeMethods.vector_Point2f_new();
+        if (typeof(T) == typeof(Point2d)) return NativeMethods.vector_Point2d_new();
+        if (typeof(T) == typeof(Point3f)) return NativeMethods.vector_Point3f_new();
+        if (typeof(T) == typeof(Rect)) return NativeMethods.vector_Rect_new();
+        if (typeof(T) == typeof(Rect2d)) return NativeMethods.vector_Rect2d_new();
+        if (typeof(T) == typeof(RotatedRect)) return NativeMethods.vector_RotatedRect_new();
+        if (typeof(T) == typeof(KeyPoint)) return NativeMethods.vector_KeyPoint_new();
+        if (typeof(T) == typeof(DMatch)) return NativeMethods.vector_DMatch_new();
+        if (typeof(T) == typeof(Vec2f)) return NativeMethods.vector_Vec2f_new();
+        if (typeof(T) == typeof(Vec3f)) return NativeMethods.vector_Vec3f_new();
+        if (typeof(T) == typeof(Vec4f)) return NativeMethods.vector_Vec4f_new();
+        if (typeof(T) == typeof(Vec4i)) return NativeMethods.vector_Vec4i_new();
+        if (typeof(T) == typeof(Vec6f)) return NativeMethods.vector_Vec6f_new();
+        if (typeof(T) == typeof(Vec6d)) return NativeMethods.vector_Vec6d_new();
+        if (typeof(T) == typeof(XFeatures2D.EllipticKeyPoint)) return NativeMethods.vector_EllipticKeyPoint_new();
+        if (typeof(T) == typeof(MatchQuasiDense)) return NativeMethods.vector_MatchQuasiDense_new();
         throw Unsupported();
     }
 
     private static IntPtr New2(nuint size)
     {
-        if (typeof(T) == typeof(byte)) return NativeMethods.vector_uchar_new2(size);
-        if (typeof(T) == typeof(int)) return NativeMethods.vector_int32_new2(size);
-        if (typeof(T) == typeof(long)) return NativeMethods.vector_int64_new2(size);
-        if (typeof(T) == typeof(float)) return NativeMethods.vector_float_new2(size);
-        if (typeof(T) == typeof(double)) return NativeMethods.vector_double_new2(size);
-        if (typeof(T) == typeof(Point)) return NativeMethods.vector_Point2i_new2(size);
-        if (typeof(T) == typeof(Point2f)) return NativeMethods.vector_Point2f_new2(size);
-        if (typeof(T) == typeof(Point3f)) return NativeMethods.vector_Point3f_new2(size);
-        if (typeof(T) == typeof(Rect)) return NativeMethods.vector_Rect_new2(size);
-        if (typeof(T) == typeof(Rect2d)) return NativeMethods.vector_Rect2d_new2(size);
-        if (typeof(T) == typeof(RotatedRect)) return NativeMethods.vector_RotatedRect_new2(size);
-        if (typeof(T) == typeof(KeyPoint)) return NativeMethods.vector_KeyPoint_new2(size);
-        if (typeof(T) == typeof(DMatch)) return NativeMethods.vector_DMatch_new2(size);
+        if (typeof(T) == typeof(byte)) return NativeMethods.vector_uchar_newWithSize(size);
+        if (typeof(T) == typeof(int)) return NativeMethods.vector_int32_newWithSize(size);
+        if (typeof(T) == typeof(long)) return NativeMethods.vector_int64_newWithSize(size);
+        if (typeof(T) == typeof(float)) return NativeMethods.vector_float_newWithSize(size);
+        if (typeof(T) == typeof(double)) return NativeMethods.vector_double_newWithSize(size);
+        if (typeof(T) == typeof(Point)) return NativeMethods.vector_Point2i_newWithSize(size);
+        if (typeof(T) == typeof(Point2f)) return NativeMethods.vector_Point2f_newWithSize(size);
+        if (typeof(T) == typeof(Point3f)) return NativeMethods.vector_Point3f_newWithSize(size);
+        if (typeof(T) == typeof(Rect)) return NativeMethods.vector_Rect_newWithSize(size);
+        if (typeof(T) == typeof(Rect2d)) return NativeMethods.vector_Rect2d_newWithSize(size);
+        if (typeof(T) == typeof(RotatedRect)) return NativeMethods.vector_RotatedRect_newWithSize(size);
+        if (typeof(T) == typeof(KeyPoint)) return NativeMethods.vector_KeyPoint_newWithSize(size);
+        if (typeof(T) == typeof(DMatch)) return NativeMethods.vector_DMatch_newWithSize(size);
         throw new NotSupportedException($"std::vector<{typeof(T)}> has no sized constructor.");
     }
 
     private static IntPtr New3(T[] data, nuint length)
     {
-        if (typeof(T) == typeof(byte)) return NativeMethods.vector_uchar_new3((byte[])(object)data, length);
-        if (typeof(T) == typeof(int)) return NativeMethods.vector_int32_new3((int[])(object)data, length);
-        if (typeof(T) == typeof(long)) return NativeMethods.vector_int64_new3((long[])(object)data, length);
-        if (typeof(T) == typeof(float)) return NativeMethods.vector_float_new3((float[])(object)data, length);
-        if (typeof(T) == typeof(double)) return NativeMethods.vector_double_new3((double[])(object)data, length);
-        if (typeof(T) == typeof(Point)) return NativeMethods.vector_Point2i_new3((Point[])(object)data, length);
-        if (typeof(T) == typeof(Point2f)) return NativeMethods.vector_Point2f_new3((Point2f[])(object)data, length);
-        if (typeof(T) == typeof(Point3f)) return NativeMethods.vector_Point3f_new3((Point3f[])(object)data, length);
-        if (typeof(T) == typeof(Rect)) return NativeMethods.vector_Rect_new3((Rect[])(object)data, length);
-        if (typeof(T) == typeof(Rect2d)) return NativeMethods.vector_Rect2d_new3((Rect2d[])(object)data, length);
-        if (typeof(T) == typeof(RotatedRect)) return NativeMethods.vector_RotatedRect_new3((RotatedRect[])(object)data, length);
-        if (typeof(T) == typeof(KeyPoint)) return NativeMethods.vector_KeyPoint_new3((KeyPoint[])(object)data, length);
-        if (typeof(T) == typeof(DMatch)) return NativeMethods.vector_DMatch_new3((DMatch[])(object)data, length);
-        if (typeof(T) == typeof(Vec4f)) return NativeMethods.vector_Vec4f_new3((Vec4f[])(object)data, length);
-        if (typeof(T) == typeof(Vec4i)) return NativeMethods.vector_Vec4i_new3((Vec4i[])(object)data, length);
-        if (typeof(T) == typeof(XFeatures2D.EllipticKeyPoint)) return NativeMethods.vector_EllipticKeyPoint_new3((XFeatures2D.EllipticKeyPoint[])(object)data, length);
+        if (typeof(T) == typeof(byte)) return NativeMethods.vector_uchar_newFromArray((byte[])(object)data, length);
+        if (typeof(T) == typeof(int)) return NativeMethods.vector_int32_newFromArray((int[])(object)data, length);
+        if (typeof(T) == typeof(long)) return NativeMethods.vector_int64_newFromArray((long[])(object)data, length);
+        if (typeof(T) == typeof(float)) return NativeMethods.vector_float_newFromArray((float[])(object)data, length);
+        if (typeof(T) == typeof(double)) return NativeMethods.vector_double_newFromArray((double[])(object)data, length);
+        if (typeof(T) == typeof(Point)) return NativeMethods.vector_Point2i_newFromArray((Point[])(object)data, length);
+        if (typeof(T) == typeof(Point2f)) return NativeMethods.vector_Point2f_newFromArray((Point2f[])(object)data, length);
+        if (typeof(T) == typeof(Point3f)) return NativeMethods.vector_Point3f_newFromArray((Point3f[])(object)data, length);
+        if (typeof(T) == typeof(Rect)) return NativeMethods.vector_Rect_newFromArray((Rect[])(object)data, length);
+        if (typeof(T) == typeof(Rect2d)) return NativeMethods.vector_Rect2d_newFromArray((Rect2d[])(object)data, length);
+        if (typeof(T) == typeof(RotatedRect)) return NativeMethods.vector_RotatedRect_newFromArray((RotatedRect[])(object)data, length);
+        if (typeof(T) == typeof(KeyPoint)) return NativeMethods.vector_KeyPoint_newFromArray((KeyPoint[])(object)data, length);
+        if (typeof(T) == typeof(DMatch)) return NativeMethods.vector_DMatch_newFromArray((DMatch[])(object)data, length);
+        if (typeof(T) == typeof(Vec4f)) return NativeMethods.vector_Vec4f_newFromArray((Vec4f[])(object)data, length);
+        if (typeof(T) == typeof(Vec4i)) return NativeMethods.vector_Vec4i_newFromArray((Vec4i[])(object)data, length);
+        if (typeof(T) == typeof(XFeatures2D.EllipticKeyPoint)) return NativeMethods.vector_EllipticKeyPoint_newFromArray((XFeatures2D.EllipticKeyPoint[])(object)data, length);
         throw new NotSupportedException($"std::vector<{typeof(T)}> cannot be constructed from data.");
     }
 

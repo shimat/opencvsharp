@@ -4,6 +4,9 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>12</LangVersion>
     <Nullable>enable</Nullable>
+    <!-- netstandard2.0 has no default analysis level for the SDK rule set. -->
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>recommended</AnalysisMode>
     <RootNamespace>OpenCvSharp.Analyzers</RootNamespace>
     <AssemblyName>OpenCvSharp.Analyzers</AssemblyName>
     <!-- AssemblyVersion must be a valid major.minor.build.revision (each ≤ 65535).

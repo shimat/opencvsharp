@@ -343,7 +343,7 @@ public class VideoWriter : CvObject
         FrameSize = frameSize;
 
         NativeMethods.HandleException(
-            NativeMethods.videoio_VideoWriter_open4(Handle, fileName, (int)apiPreference, fourcc, fps, frameSize, prms, prms.Length, out var ret));
+            NativeMethods.videoio_VideoWriter_openWithParams(Handle, fileName, (int)apiPreference, fourcc, fps, frameSize, prms, prms.Length, out var ret));
 
         return ret != 0;
     }

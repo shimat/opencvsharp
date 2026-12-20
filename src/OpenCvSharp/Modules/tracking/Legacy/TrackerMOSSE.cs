@@ -25,7 +25,7 @@ public class TrackerMOSSE : LegacyTracker
     public static TrackerMOSSE Create()
     {
         NativeMethods.HandleException(
-            NativeMethods.tracking_legacy_TrackerMOSSE_create1(out var smartPtr));
+            NativeMethods.tracking_legacy_TrackerMOSSE_create(out var smartPtr));
         NativeMethods.HandleException(NativeMethods.tracking_legacy_Ptr_TrackerMOSSE_get(smartPtr, out var rawPtr));
         return new TrackerMOSSE(smartPtr, rawPtr);
     }

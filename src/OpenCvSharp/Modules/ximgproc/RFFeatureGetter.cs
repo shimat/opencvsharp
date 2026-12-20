@@ -61,8 +61,8 @@ public class RFFeatureGetter : Algorithm
         features.ThrowIfDisposed();
             
         NativeMethods.HandleException(
-            NativeMethods.ximgproc_RFFeatureGetter_getFeatures(
-                Handle, src.CvPtr, features.CvPtr, gnrmRad, gsmthRad, shrink, outNum, gradNum));
+            NativeMethods.ximgproc_RFFeatureGetter_getFeatures_Output(
+                Handle, src.CvPtr, features.OutputProxy, gnrmRad, gsmthRad, shrink, outNum, gradNum));
 
         GC.KeepAlive(src);
         GC.KeepAlive(features);

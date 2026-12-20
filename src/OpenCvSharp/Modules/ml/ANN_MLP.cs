@@ -167,7 +167,7 @@ public class ANN_MLP : StatModel
 
     /// <summary>
     /// Decrease factor eta^-.
-    /// It must be \&gt;1. Default value is 0.5.
+    /// It must be &lt; 1. Default value is 0.5.
     /// </summary>
     // ReSharper disable once InconsistentNaming
     // ReSharper disable once IdentifierTypo
@@ -176,13 +176,13 @@ public class ANN_MLP : StatModel
         get
         {
             NativeMethods.HandleException(
-                NativeMethods.ml_ANN_MLP_getRpropDWPlus(Handle, out var ret));
+                NativeMethods.ml_ANN_MLP_getRpropDWMinus(Handle, out var ret));
             return ret;
         }
         set
         {
             NativeMethods.HandleException(
-                NativeMethods.ml_ANN_MLP_setRpropDWPlus(Handle, value));
+                NativeMethods.ml_ANN_MLP_setRpropDWMinus(Handle, value));
         }
     }
 

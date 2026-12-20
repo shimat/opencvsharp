@@ -40,10 +40,10 @@ public static partial class Cv2
             fixed (byte* maskPointer = matchesMask)
             {
                 NativeMethods.HandleException(
-                    NativeMethods.line_descriptor_drawLineMatches(
+                    NativeMethods.line_descriptor_drawLineMatches_Output(
                         image1.CvPtr, keyLines1Pointer, keyLines1.Length,
                         image2.CvPtr, keyLines2Pointer, keyLines2.Length,
-                        matchesPointer, matches.Length, output.CvPtr,
+                        matchesPointer, matches.Length, output.OutputProxy,
                         matchColor ?? Scalar.All(-1), singleLineColor ?? Scalar.All(-1),
                         maskPointer, matchesMask.Length, (int)flags));
             }
@@ -68,8 +68,8 @@ public static partial class Cv2
             fixed (KeyLine* keyLinePointer = keyLines)
             {
                 NativeMethods.HandleException(
-                    NativeMethods.line_descriptor_drawKeylines(
-                        image.CvPtr, keyLinePointer, keyLines.Length, output.CvPtr,
+                    NativeMethods.line_descriptor_drawKeylines_Output(
+                        image.CvPtr, keyLinePointer, keyLines.Length, output.OutputProxy,
                         color ?? Scalar.All(-1), (int)flags));
             }
             GC.KeepAlive(image);

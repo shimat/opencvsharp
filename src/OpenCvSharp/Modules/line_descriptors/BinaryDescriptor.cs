@@ -178,8 +178,8 @@ public sealed class BinaryDescriptor : Algorithm
         descriptors.ThrowIfDisposed();
         using var keyLineVector = new VectorOfKeyLine(keyLines);
         NativeMethods.HandleException(
-            NativeMethods.line_descriptor_BinaryDescriptor_compute1(
-                Handle, image.CvPtr, keyLineVector.CvPtr, descriptors.CvPtr,
+            NativeMethods.line_descriptor_BinaryDescriptor_compute1_Output(
+                Handle, image.CvPtr, keyLineVector.CvPtr, descriptors.OutputProxy,
                 returnFloatDescriptor ? 1 : 0));
         keyLines = keyLineVector.ToArray();
         GC.KeepAlive(image);

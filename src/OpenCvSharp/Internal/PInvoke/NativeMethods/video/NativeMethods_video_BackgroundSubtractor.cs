@@ -20,9 +20,6 @@ partial class NativeMethods
     internal static partial ExceptionStatus video_BackgroundSubtractor_applyWithMask(
         OpenCvSafeHandle self, in InputArrayProxy image, in InputArrayProxy knownForegroundMask, in OutputArrayProxy fgmask, double learningRate);
 
-    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus video_Ptr_BackgroundSubtractor_delete(IntPtr ptr);
-
     #endregion
 
     #region BackgroundSubtractorMOG2

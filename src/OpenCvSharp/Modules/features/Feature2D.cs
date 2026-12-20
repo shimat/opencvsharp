@@ -199,19 +199,20 @@ public class Feature2D : Algorithm
         ArgumentNullException.ThrowIfNull(images);
         ArgumentNullException.ThrowIfNull(descriptors);
 
-        var imagesPtrs = images.Select(x => x.CvPtr).ToArray();
-        var descriptorsPtrs = descriptors.Select(x => x.CvPtr).ToArray();
+        var inputs = images as Mat[] ?? [.. images];
+        var outputs = descriptors as Mat[] ?? [.. descriptors];
+        var imagesPtrs = Array.ConvertAll(inputs, x => x.CvPtr);
+        var proxies = Array.ConvertAll(outputs, x => x.OutputProxy);
 
         using var keypointsVec = new VectorOfVectorKeyPoint(keypoints);
 
         NativeMethods.HandleException(
-        NativeMethods.features_Feature2D_compute2(
-            Handle, imagesPtrs, imagesPtrs.Length, keypointsVec.CvPtr,
-            descriptorsPtrs, descriptorsPtrs.Length));
+            NativeMethods.features_Feature2D_compute2_Outputs(
+                Handle, imagesPtrs, imagesPtrs.Length, keypointsVec.CvPtr, proxies, proxies.Length));
         keypoints = keypointsVec.ToArray();
 
-        GC.KeepAlive(images);
-        GC.KeepAlive(descriptors);
+        GC.KeepAlive(inputs);
+        GC.KeepAlive(outputs);
     }
 
     /// <summary>

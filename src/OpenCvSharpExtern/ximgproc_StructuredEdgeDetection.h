@@ -31,18 +31,19 @@ CVAPI(ExceptionStatus) ximgproc_Ptr_RFFeatureGetter_get(cv::Ptr<cv::ximgproc::RF
     });
 }
 
-CVAPI(ExceptionStatus) ximgproc_RFFeatureGetter_getFeatures(
+CVAPI(ExceptionStatus) ximgproc_RFFeatureGetter_getFeatures_Output(
     cv::ximgproc::RFFeatureGetter *obj,
     cv::Mat *src,
-    cv::Mat *features,
+    const interop::OutputArrayProxy* features,
     const int gnrmRad,
     const int gsmthRad,
     const int shrink,
     const int outNum,
     const int gradNum)
 {
-    return cvTry([&] {
-        obj->getFeatures(*src, *features, gnrmRad, gsmthRad, shrink, outNum, gradNum);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_features = targets(*features);
+        obj->getFeatures(targets.input(*src), bound_features.getMatRef(), gnrmRad, gsmthRad, shrink, outNum, gradNum);
     });
 }
 

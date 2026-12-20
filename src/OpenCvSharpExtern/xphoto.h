@@ -10,14 +10,15 @@
 
 #pragma region inpainting.hpp
 
-CVAPI(ExceptionStatus) xphoto_inpaint(
+CVAPI(ExceptionStatus) xphoto_inpaint_Output(
     cv::Mat *src,
     cv::Mat *mask,
-    cv::Mat *dst,
+    const interop::OutputArrayProxy* dst,
     int algorithm)
 {
-    return cvTry([&] {
-        cv::xphoto::inpaint(*src, *mask, *dst, static_cast<const cv::xphoto::InpaintTypes>(algorithm));
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::xphoto::inpaint(targets.input(*src), targets.input(*mask), bound_dst.getMatRef(), static_cast<const cv::xphoto::InpaintTypes>(algorithm));
     });
 }
 
@@ -319,14 +320,15 @@ CVAPI(ExceptionStatus) xphoto_bm3dDenoising2(
 
 #pragma region dct_image_denoising.hpp
 
-CVAPI(ExceptionStatus) xphoto_dctDenoising(
+CVAPI(ExceptionStatus) xphoto_dctDenoising_Output(
     cv::Mat *src,
-    cv::Mat *dst,
+    const interop::OutputArrayProxy* dst,
     const double sigma,
     const int psize)
 {
-    return cvTry([&] {
-        cv::xphoto::dctDenoising(*src, *dst, sigma, psize);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_dst = targets(*dst);
+        cv::xphoto::dctDenoising(targets.input(*src), bound_dst.getMatRef(), sigma, psize);
     });
 }
 

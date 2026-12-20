@@ -11,7 +11,7 @@ public class VectorOfVectorDMatch : CvObject, IStdVector<DMatch[]>
     /// </summary>
     public VectorOfVectorDMatch()
     {
-        var p = NativeMethods.vector_vector_DMatch_new1();
+        var p = NativeMethods.vector_vector_DMatch_new();
         SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
     }
         

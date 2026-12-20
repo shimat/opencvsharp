@@ -30,7 +30,11 @@ If you need **.NET Framework, Unity, or another pre-.NET 8 runtime**, stay on th
 
 OpenCvSharp now checks the OpenCvSharpExtern binding ABI once when `NativeMethods` initializes. Both full and slim builds require the same ABI. A matching ABI does not guarantee that an optional module is present.
 
-The managed library requires ABI 1.0. The native major version must match and its minor version must be at least the required minor. Older binaries without `core_getBindingAbiVersion` are rejected, including for basic `Mat` operations. If initialization fails, inspect the inner exception of `TypeInitializationException`, update both packages, remove stale native binaries from the application directory and restart the process.
+The managed library requires ABI 3.0. The native major version must match and its minor version must be at least the required minor. Older binaries without `core_getBindingAbiVersion` are rejected, including for basic `Mat` operations. If initialization fails, inspect the inner exception of `TypeInitializationException`, update both packages, remove stale native binaries from the application directory and restart the process.
+
+Direct users of `OpenCvSharp.Internal.NativeMethods` must update bindings. The old heap-allocated input and output array helpers, redundant Mat operators and direct VideoCapture Mat imports have been removed. Use the public `Mat`, `InputArray`, `OutputArray` and `VideoCapture` APIs. Both `UMat.CopyTo` overloads now use `core_UMat_copyTo` with an optional mask. Vector constructors use `new`, `newWithSize` or `newFromArray` according to their arguments. Rebuild custom interop code against the matching native headers.
+
+`ANN_MLP.RpropDWMinus` now controls the decrease factor independently of `RpropDWPlus`. Code that previously used the minus property to change the increase factor should set `RpropDWPlus` directly.
 
 The low-level platform queries `NativeMethods.IsWindows()`, `IsUnix()`, `IsMono()` and `IsWasm()` remain usable without a native library. Their declaring type is now `NativePlatform`. If you previously imported these four methods with `using static OpenCvSharp.Internal.NativeMethods;`, qualify the calls with `NativeMethods.` or import `OpenCvSharp.Internal.NativePlatform` instead.
 

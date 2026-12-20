@@ -70,7 +70,6 @@ public abstract class FeaturesMatcher : CvObject
                 h.CvPtr,
                 out var confidence));
 
-
         return new MatchesInfo(
             srcImgIdx, dstImgIdx, matchesVec.ToArray(), inliersMaskVec.ToArray(), 
             numInliers, h, confidence);
@@ -120,7 +119,7 @@ public abstract class FeaturesMatcher : CvObject
             using var hVecs = new VectorOfMat();
             using var confidenceVecs = new StdVector<double>();
             NativeMethods.HandleException(
-                NativeMethods.stitching_FeaturesMatcher_apply2(
+                NativeMethods.stitching_FeaturesMatcher_applyBatch(
                     Handle, 
                     wImageFeatures, wImageFeatures.Length,
                     mask?.Handle ?? OpenCvSafeHandle.Null,

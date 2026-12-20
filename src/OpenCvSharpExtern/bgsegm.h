@@ -35,7 +35,6 @@ CVAPI(ExceptionStatus) bgsegm_Ptr_BackgroundSubtractorMOG_delete(cv::Ptr<cv::bgs
     });
 }
 
-
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_getHistory(cv::bgsegm::BackgroundSubtractorMOG *ptr, int *returnValue)
 {
     return cvTry([&] {
@@ -88,26 +87,6 @@ CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_setNoiseSigma(cv::bgsegm::
     });
 }
 
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_apply(
-    cv::bgsegm::BackgroundSubtractorMOG *obj,
-    const interop::InputArrayProxy* image,
-    const interop::OutputArrayProxy* fgmask,
-    double learningRate)
-{
-    return cvTry([&](MatOutputs& targets) {
-        auto bound_fgmask = targets(*fgmask);
-        obj->apply(InProxy(targets, *image), bound_fgmask, learningRate);
-    });
-}
-
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorMOG_getBackgroundImage(cv::bgsegm::BackgroundSubtractorMOG *obj, const interop::OutputArrayProxy* backgroundImage)
-{
-    return cvTry([&](MatOutputs& targets) {
-        auto bound_backgroundImage = targets(*backgroundImage);
-        obj->getBackgroundImage(bound_backgroundImage);
-    });
-}
-
 #pragma endregion
 
 #pragma region BackgroundSubtractorGMG
@@ -134,7 +113,6 @@ CVAPI(ExceptionStatus) bgsegm_Ptr_BackgroundSubtractorGMG_delete(cv::Ptr<cv::bgs
         delete obj;
     });
 }
-
 
 CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_getMaxFeatures(cv::bgsegm::BackgroundSubtractorGMG *ptr, int *returnValue)
 {
@@ -263,26 +241,6 @@ CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_setMaxVal(cv::bgsegm::Back
 {
     return cvTry([&] {
         ptr->setMaxVal(value);
-    });
-}
-
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_apply(
-    cv::bgsegm::BackgroundSubtractorGMG *obj,
-    const interop::InputArrayProxy* image,
-    const interop::OutputArrayProxy* fgmask,
-    double learningRate)
-{
-    return cvTry([&](MatOutputs& targets) {
-        auto bound_fgmask = targets(*fgmask);
-        obj->apply(InProxy(targets, *image), bound_fgmask, learningRate);
-    });
-}
-
-CVAPI(ExceptionStatus) bgsegm_BackgroundSubtractorGMG_getBackgroundImage(cv::bgsegm::BackgroundSubtractorGMG *obj, const interop::OutputArrayProxy* backgroundImage)
-{
-    return cvTry([&](MatOutputs& targets) {
-        auto bound_backgroundImage = targets(*backgroundImage);
-        obj->getBackgroundImage(bound_backgroundImage);
     });
 }
 

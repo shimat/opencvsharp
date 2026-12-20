@@ -387,11 +387,12 @@ public class Net : CvObject
     {
         ArgumentNullException.ThrowIfNull(outputBlobs);
 
-        var outputBlobsPtrs = outputBlobs.Select(x => x.CvPtr).ToArray();
+        var outputs = outputBlobs as Mat[] ?? [.. outputBlobs];
+        var proxies = Array.ConvertAll(outputs, x => x.OutputProxy);
         NativeMethods.HandleException(
-            NativeMethods.dnn_Net_forward2(Handle, outputBlobsPtrs, outputBlobsPtrs.Length, outputName));
+            NativeMethods.dnn_Net_forward2_Outputs(Handle, proxies, proxies.Length, outputName));
 
-        GC.KeepAlive(outputBlobs);
+        GC.KeepAlive(outputs);
     }
 
     /// <summary>
@@ -404,13 +405,14 @@ public class Net : CvObject
         ArgumentNullException.ThrowIfNull(outputBlobs);
         ArgumentNullException.ThrowIfNull(outBlobNames);
 
-        var outputBlobsPtrs = outputBlobs.Select(x => x.CvPtr).ToArray();
+        var outputs = outputBlobs as Mat[] ?? [.. outputBlobs];
+        var proxies = Array.ConvertAll(outputs, x => x.OutputProxy);
         var outBlobNamesArray = outBlobNames.ToArray();
         NativeMethods.HandleException(
-            NativeMethods.dnn_Net_forward3(
-                Handle, outputBlobsPtrs, outputBlobsPtrs.Length, outBlobNamesArray, outBlobNamesArray.Length));
+            NativeMethods.dnn_Net_forward3_Outputs(
+                Handle, proxies, proxies.Length, outBlobNamesArray, outBlobNamesArray.Length));
 
-        GC.KeepAlive(outputBlobs);
+        GC.KeepAlive(outputs);
     }
 
     /// <summary>

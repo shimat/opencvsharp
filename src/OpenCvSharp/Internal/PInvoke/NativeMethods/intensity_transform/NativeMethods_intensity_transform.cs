@@ -10,17 +10,17 @@ namespace OpenCvSharp.Internal;
 partial class NativeMethods
 {
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus intensity_transform_logTransform(IntPtr input, IntPtr output);
+    internal static partial ExceptionStatus intensity_transform_logTransform_Output(IntPtr input, in OutputArrayProxy output);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus intensity_transform_gammaCorrection(IntPtr input, IntPtr output, float gamma);
+    internal static partial ExceptionStatus intensity_transform_gammaCorrection_Output(IntPtr input, in OutputArrayProxy output, float gamma);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus intensity_transform_autoscaling(IntPtr input, IntPtr output);
+    internal static partial ExceptionStatus intensity_transform_autoscaling_Output(IntPtr input, in OutputArrayProxy output);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus intensity_transform_contrastStretching(
-        IntPtr input, IntPtr output, int r1, int s1, int r2, int s2);
+    internal static partial ExceptionStatus intensity_transform_contrastStretching_Output(
+        IntPtr input, in OutputArrayProxy output, int r1, int s1, int r2, int s2);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus intensity_transform_bimef1(

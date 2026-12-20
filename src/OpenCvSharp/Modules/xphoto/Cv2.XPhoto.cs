@@ -130,7 +130,7 @@ public static partial class Cv2
             dst.ThrowIfDisposed();
             
             NativeMethods.HandleException(
-                NativeMethods.xphoto_dctDenoising(src.CvPtr, dst.CvPtr, sigma, psize));
+                NativeMethods.xphoto_dctDenoising_Output(src.CvPtr, dst.OutputProxy, sigma, psize));
 
             GC.KeepAlive(src);
             GC.KeepAlive(dst);
@@ -157,7 +157,7 @@ public static partial class Cv2
             dst.ThrowIfDisposed();
 
             NativeMethods.HandleException(
-                NativeMethods.xphoto_inpaint(src.CvPtr, mask.CvPtr, dst.CvPtr, (int)algorithm));
+                NativeMethods.xphoto_inpaint_Output(src.CvPtr, mask.CvPtr, dst.OutputProxy, (int)algorithm));
 
             GC.KeepAlive(src);
             GC.KeepAlive(mask);

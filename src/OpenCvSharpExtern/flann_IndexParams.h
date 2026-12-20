@@ -8,7 +8,6 @@
 
 #include "include_opencv.h"
 
-
 // cv::flann::IndexParams
 
 CVAPI(ExceptionStatus) flann_Ptr_IndexParams_new(cv::Ptr<cv::flann::IndexParams> **returnValue)
@@ -90,7 +89,6 @@ CVAPI(ExceptionStatus) flann_IndexParams_setAlgorithm(cv::flann::IndexParams* ob
     });
 }
 
-
 // cv::flann::LinearIndexParams
 
 CVAPI(ExceptionStatus) flann_Ptr_LinearIndexParams_new(cv::Ptr<cv::flann::LinearIndexParams> **returnValue)
@@ -114,7 +112,6 @@ CVAPI(ExceptionStatus) flann_Ptr_LinearIndexParams_delete(cv::Ptr<cv::flann::Lin
         delete obj;
     });
 }
-
 
 // cv::flann::KDTreeIndexParams
 
@@ -140,7 +137,6 @@ CVAPI(ExceptionStatus) flann_Ptr_KDTreeIndexParams_delete(cv::Ptr<cv::flann::KDT
     });
 }
 
-
 // cv::flann::KMeansIndexParams
 
 CVAPI(ExceptionStatus) flann_Ptr_KMeansIndexParams_new(
@@ -165,7 +161,6 @@ CVAPI(ExceptionStatus) flann_Ptr_KMeansIndexParams_delete(cv::Ptr<cv::flann::KMe
         delete obj;
     });
 }
-
 
 // cv::flann::HierarchicalClusteringIndexParams
 
@@ -194,7 +189,6 @@ CVAPI(ExceptionStatus) flann_Ptr_HierarchicalClusteringIndexParams_delete(cv::Pt
     });
 }
 
-
 // cv::flann::LshIndexParams
 
 CVAPI(ExceptionStatus) flann_Ptr_LshIndexParams_new(
@@ -219,7 +213,6 @@ CVAPI(ExceptionStatus) flann_Ptr_LshIndexParams_delete(cv::Ptr<cv::flann::LshInd
         delete obj;
     });
 }
-
 
 // cv::flann::CompositeIndexParams
 
@@ -246,7 +239,6 @@ CVAPI(ExceptionStatus) flann_Ptr_CompositeIndexParams_delete(cv::Ptr<cv::flann::
     });
 }
 
-
 // cv::flann::AutotunedIndexParams
 
 CVAPI(ExceptionStatus) flann_Ptr_AutotunedIndexParams_new(
@@ -272,7 +264,6 @@ CVAPI(ExceptionStatus) flann_Ptr_AutotunedIndexParams_delete(cv::Ptr<cv::flann::
     });
 }
 
-
 // cv::flann::SavedIndexParams
 
 CVAPI(ExceptionStatus) flann_Ptr_SavedIndexParams_new(const char* filename, cv::Ptr<cv::flann::SavedIndexParams> **returnValue)
@@ -297,7 +288,6 @@ CVAPI(ExceptionStatus) flann_Ptr_SavedIndexParams_delete(cv::Ptr<cv::flann::Save
     });
 }
 
-
 // cv::flann::SearchParams
 
 CVAPI(ExceptionStatus) flann_Ptr_SearchParams_new(int checks, float eps, int sorted, cv::Ptr<cv::flann::SearchParams> **returnValue)
@@ -307,7 +297,7 @@ CVAPI(ExceptionStatus) flann_Ptr_SearchParams_new(int checks, float eps, int sor
     });
 }
 
-CVAPI(ExceptionStatus) flann_Ptr_SearchParams_new2(
+CVAPI(ExceptionStatus) flann_Ptr_SearchParams_newWithExploreAllTrees(
     int checks, float eps, int sorted, int explore_all_trees, cv::Ptr<cv::flann::SearchParams> **returnValue)
 {
     return cvTry([&] {

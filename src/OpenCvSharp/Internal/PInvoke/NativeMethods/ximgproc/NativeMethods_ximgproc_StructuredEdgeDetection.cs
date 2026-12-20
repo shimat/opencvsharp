@@ -24,8 +24,8 @@ partial class NativeMethods
     public static partial ExceptionStatus ximgproc_Ptr_RFFeatureGetter_get(IntPtr ptr, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus ximgproc_RFFeatureGetter_getFeatures(
-        OpenCvSafeHandle obj, IntPtr src, IntPtr features,
+    internal static partial ExceptionStatus ximgproc_RFFeatureGetter_getFeatures_Output(
+        OpenCvSafeHandle obj, IntPtr src, in OutputArrayProxy features,
         int gnrmRad, int gsmthRad, int shrink, int outNum, int gradNum);
 
 

@@ -25,7 +25,6 @@ partial class NativeMethods
         WImageFeatures* features,
         in InputArrayProxy mask);
 
-
     // FeaturesMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -42,7 +41,7 @@ partial class NativeMethods
         out double outConfidence);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus stitching_FeaturesMatcher_apply2(
+    public static partial ExceptionStatus stitching_FeaturesMatcher_applyBatch(
         OpenCvSafeHandle obj,
         WImageFeatures[] features, int featuresSize,
         OpenCvSafeHandle mask,
@@ -62,7 +61,6 @@ partial class NativeMethods
     public static partial ExceptionStatus stitching_FeaturesMatcher_collectGarbage(
         OpenCvSafeHandle obj);
 
-
     // BestOf2NearestMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -76,7 +74,6 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus stitching_BestOf2NearestMatcher_collectGarbage(OpenCvSafeHandle obj);
 
-
     // AffineBestOf2NearestMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -88,7 +85,6 @@ partial class NativeMethods
     public static partial ExceptionStatus stitching_AffineBestOf2NearestMatcher_delete(
         IntPtr obj);
 
-
     // BestOf2NearestRangeMatcher
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -99,7 +95,6 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus stitching_BestOf2NearestRangeMatcher_delete(
         IntPtr obj);
-
 
     // LightGlueFeaturesMatcher
 

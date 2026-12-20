@@ -4,5 +4,6 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AnalysisMode>recommended</AnalysisMode>
   </PropertyGroup>
 </Project>

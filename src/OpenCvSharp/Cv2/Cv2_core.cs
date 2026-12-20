@@ -89,7 +89,7 @@ public static partial class Cv2
         int dtype = -1)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_subtract_InputArray2(
+            NativeMethods.core_subtract_InputArray(
                 src1.Proxy, src2.Proxy, dst.Proxy,
                 mask.Proxy, dtype));
 
@@ -697,7 +697,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_merge(handles, (uint)mv.Length, dst.CvPtr));
+            NativeMethods.core_merge_Output(handles, (uint)mv.Length, dst.OutputProxy));
 
         foreach (var m in mv)
             GC.KeepAlive(m);
@@ -1157,7 +1157,7 @@ public static partial class Cv2
     public static void Min(InputArray src1, InputArray src2, OutputArray dst)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_min1(src1.Proxy, src2.Proxy, dst.Proxy));
+            NativeMethods.core_min_InputArray(src1.Proxy, src2.Proxy, dst.Proxy));
 
         GC.KeepAlive(src1.Source);
         GC.KeepAlive(src2.Source);
@@ -1180,7 +1180,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_min_MatMat(src1.CvPtr, src2.CvPtr, dst.CvPtr));
+            NativeMethods.core_min_MatMat_Output(src1.CvPtr, src2.CvPtr, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(src2);
@@ -1201,7 +1201,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_min_MatDouble(src1.CvPtr, src2, dst.CvPtr));
+            NativeMethods.core_min_MatDouble_Output(src1.CvPtr, src2, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(dst);
@@ -1216,7 +1216,7 @@ public static partial class Cv2
     public static void Max(InputArray src1, InputArray src2, OutputArray dst)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_max1(src1.Proxy, src2.Proxy, dst.Proxy));
+            NativeMethods.core_max_InputArray(src1.Proxy, src2.Proxy, dst.Proxy));
 
         GC.KeepAlive(src1.Source);
         GC.KeepAlive(src2.Source);
@@ -1239,7 +1239,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_max_MatMat(src1.CvPtr, src2.CvPtr, dst.CvPtr));
+            NativeMethods.core_max_MatMat_Output(src1.CvPtr, src2.CvPtr, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(src2);
@@ -1260,7 +1260,7 @@ public static partial class Cv2
         dst.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.core_max_MatDouble(src1.CvPtr, src2, dst.CvPtr));
+            NativeMethods.core_max_MatDouble_Output(src1.CvPtr, src2, dst.OutputProxy));
 
         GC.KeepAlive(src1);
         GC.KeepAlive(dst);
@@ -1911,7 +1911,7 @@ public static partial class Cv2
 
         var ctypeValue = ctype.GetValueOrDefault(MatType.CV_64F);
         NativeMethods.HandleException(
-            NativeMethods.core_calcCovarMatrix_Mat(samplesPtr, samples.Length, covar.CvPtr, mean.CvPtr, (int) flags, ctypeValue.Value));
+            NativeMethods.core_calcCovarMatrix_Mat_Output(samplesPtr, samples.Length, covar.OutputProxy, mean.OutputProxy, (int) flags, ctypeValue.Value));
 
         foreach (var m in samples)
             GC.KeepAlive(m);
@@ -1974,7 +1974,7 @@ public static partial class Cv2
         OutputArray eigenvectors, OutputArray eigenvalues, int maxComponents = 0)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_PCACompute2(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, maxComponents));
+            NativeMethods.core_PCAComputeWithEigenvalues(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, maxComponents));
 
         GC.KeepAlive(data.Source);
         GC.KeepAlive(mean.Source);
@@ -2016,7 +2016,7 @@ public static partial class Cv2
         OutputArray eigenvectors, OutputArray eigenvalues, double retainedVariance)
     {
         NativeMethods.HandleException(
-            NativeMethods.core_PCAComputeVar2(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, retainedVariance));
+            NativeMethods.core_PCAComputeVarWithEigenvalues(data.Proxy, mean.Proxy, eigenvectors.Proxy, eigenvalues.Proxy, retainedVariance));
 
         GC.KeepAlive(data.Source);
         GC.KeepAlive(mean.Source);

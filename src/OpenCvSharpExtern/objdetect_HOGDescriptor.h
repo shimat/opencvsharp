@@ -89,13 +89,6 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_save(cv::HOGDescriptor *obj, cons
     });
 }
 
-CVAPI(ExceptionStatus) objdetect_HOGDescriptor_copyTo(cv::HOGDescriptor *obj, cv::HOGDescriptor *c)
-{
-    return cvTry([&] {
-        obj->copyTo(*c);
-    });
-}
-
 CVAPI(ExceptionStatus) objdetect_HOGDescriptor_compute(
     cv::HOGDescriptor *obj, cv::Mat *img, std::vector<float> *descriptors,
     interop::Size winStride, interop::Size padding, cv::Point* locations, int locationsLength)
@@ -153,12 +146,14 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_detectMultiScale2(
     });
 }
 
-CVAPI(ExceptionStatus) objdetect_HOGDescriptor_computeGradient(
-    cv::HOGDescriptor *obj, cv::Mat* img, 
-    cv::Mat* grad, cv::Mat* angleOfs, interop::Size paddingTL, interop::Size paddingBR)
+CVAPI(ExceptionStatus) objdetect_HOGDescriptor_computeGradient_Output(
+    cv::HOGDescriptor *obj, cv::Mat* img,
+    const interop::OutputArrayProxy* grad, const interop::OutputArrayProxy* angleOfs, interop::Size paddingTL, interop::Size paddingBR)
 {
-    return cvTry([&] {
-        obj->computeGradient(*img, *grad, *angleOfs, cpp(paddingTL), cpp(paddingBR));    
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_grad = targets(*grad);
+        auto bound_angleOfs = targets(*angleOfs);
+        obj->computeGradient(targets.input(*img), bound_grad.getMatRef(), bound_angleOfs.getMatRef(), cpp(paddingTL), cpp(paddingBR));
     });
 }
 
@@ -201,7 +196,6 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_groupRectangles(cv::HOGDescriptor
         obj->groupRectangles(*rectList, *weights, groupThreshold, eps);
     });
 }
-
 
 CVAPI(ExceptionStatus) objdetect_HOGDescriptor_winSize_get(cv::HOGDescriptor *obj, interop::Size *returnValue)
 {
@@ -275,7 +269,6 @@ CVAPI(ExceptionStatus) objdetect_HOGDescriptor_signedGradient_get(cv::HOGDescrip
         *returnValue = obj->signedGradient;
     });
 }
-
 
 CVAPI(ExceptionStatus) objdetect_HOGDescriptor_winSize_set(cv::HOGDescriptor *obj, interop::Size value)
 {

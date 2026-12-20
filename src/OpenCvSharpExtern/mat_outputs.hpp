@@ -5,6 +5,7 @@
 #include <optional>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace interop
 {
@@ -77,6 +78,7 @@ public:
     cv::_OutputArray operator()(const interop::OutputArrayProxy& p);
     cv::_InputOutputArray operator()(const interop::InputOutputArrayProxy& p);
     cv::_OutputArray optional(const interop::OutputArrayProxy* p);
+    std::vector<cv::Mat*> array(const interop::OutputArrayProxy* items, int count);
 
     // Bind all outputs before converting inputs. OpenCV checks header identity
     // for some in-place operations. Distinct ROIs may share a data pointer.
@@ -84,6 +86,11 @@ public:
     {
         auto* slot = find(src);
         return slot ? slot->work : src;
+    }
+
+    const cv::Mat& input(const cv::Mat& src)
+    {
+        return input(const_cast<cv::Mat&>(src));
     }
 
     void commit()

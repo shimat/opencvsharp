@@ -50,15 +50,16 @@ CVAPI(ExceptionStatus) ximgproc_anisotropicDiffusion(
 
 // brightedges.hpp
 
-CVAPI(ExceptionStatus) ximgproc_BrightEdges(
+CVAPI(ExceptionStatus) ximgproc_BrightEdges_Output(
     cv::Mat *original,
-    cv::Mat *edgeview,
+    const interop::OutputArrayProxy* edgeview,
     int contrast,
     int shortrange,
     int longrange)
 {
-    return cvTry([&] {
-        cv::ximgproc::BrightEdges(*original, *edgeview, contrast, shortrange, longrange);
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_edgeview = targets(*edgeview);
+        cv::ximgproc::BrightEdges(targets.input(*original), bound_edgeview.getMatRef(), contrast, shortrange, longrange);
     });
 }
 
