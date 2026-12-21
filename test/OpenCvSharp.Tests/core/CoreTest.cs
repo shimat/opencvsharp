@@ -30,6 +30,23 @@ public class CoreTest : TestBase
     }
 
     [Fact]
+    public void AddSaturatesInt32()
+    {
+        using var src1 = Mat.WrapPixelData(2, 2, MatType.CV_32SC1,
+            new[] { int.MaxValue, int.MinValue, int.MaxValue, int.MinValue });
+        using var src2 = Mat.WrapPixelData(2, 2, MatType.CV_32SC1, new[] { 1, -1, -1, 1 });
+        using var dst = new Mat();
+
+        Cv2.Add(src1, src2, dst);
+
+        Assert.Equal(MatType.CV_32SC1, dst.Type());
+        Assert.Equal(int.MaxValue, dst.At<int>(0, 0));
+        Assert.Equal(int.MinValue, dst.At<int>(0, 1));
+        Assert.Equal(int.MaxValue - 1, dst.At<int>(1, 0));
+        Assert.Equal(int.MinValue + 1, dst.At<int>(1, 1));
+    }
+
+    [Fact]
     public void AddScalar()
     {
         using var src = Mat.WrapPixelData(2, 2, MatType.CV_8UC1, new byte[] { 1, 2, 3, 4 });
@@ -71,6 +88,23 @@ public class CoreTest : TestBase
         ShowImagesWhenDebugMode(image, dst1, dst2);
 
         ImageEquals(dst1, dst2);
+    }
+
+    [Fact]
+    public void SubtractSaturatesInt32()
+    {
+        using var src1 = Mat.WrapPixelData(2, 2, MatType.CV_32SC1,
+            new[] { int.MaxValue, int.MinValue, int.MaxValue, int.MinValue });
+        using var src2 = Mat.WrapPixelData(2, 2, MatType.CV_32SC1, new[] { -1, 1, 1, -1 });
+        using var dst = new Mat();
+
+        Cv2.Subtract(src1, src2, dst);
+
+        Assert.Equal(MatType.CV_32SC1, dst.Type());
+        Assert.Equal(int.MaxValue, dst.At<int>(0, 0));
+        Assert.Equal(int.MinValue, dst.At<int>(0, 1));
+        Assert.Equal(int.MaxValue - 1, dst.At<int>(1, 0));
+        Assert.Equal(int.MinValue + 1, dst.At<int>(1, 1));
     }
 
     [Fact]
