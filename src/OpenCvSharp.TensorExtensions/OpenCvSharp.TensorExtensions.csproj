@@ -19,6 +19,6 @@
   <ItemGroup>
     <None Include="../../packaging/nuget/README.managed.md" Pack="true" PackagePath="" />
     <ProjectReference Include="../OpenCvSharp/OpenCvSharp.csproj" />
-    <PackageReference Include="System.Numerics.Tensors" Version="11.0.0" />
+    <PackageReference Include="System.Numerics.Tensors" Version="11.0.1" />
   </ItemGroup>
 </Project>
