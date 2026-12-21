@@ -80,11 +80,11 @@ dotnet add package OpenCvSharp5.runtime.osx.x64
 
 ## Android (preview)
 
-Once the first preview is published, run these commands in a `net10.0-android` application targeting Android API 24 or later.
+Install the [Android preview](https://www.nuget.org/packages/OpenCvSharp5.runtime.android/5.1.0.20261220-beta) in a `net10.0-android` project targeting Android API 24 or later. In Visual Studio, enable **Include prerelease** to find the runtime.
 
 ```bash
 dotnet add package OpenCvSharp5 --version 5.1.0.20261220
-dotnet add package OpenCvSharp5.runtime.android --prerelease
+dotnet add package OpenCvSharp5.runtime.android --version 5.1.0.20261220-beta
 ```
 
 The runtime supports arm64-v8a and x86_64 and contains only `core`, `imgproc`, and `imgcodecs`. See [Android runtime support](android.md) before using other managed APIs.

@@ -58,6 +58,17 @@ dotnet add package OpenCvSharp5.runtime.osx.x64
 dotnet add package OpenCvSharp5.runtime.osx.arm64
 ```
 
+### Android (preview)
+
+In a `net10.0-android` project targeting API 24 or later, install both packages. In Visual Studio, enable **Include prerelease** to find the Android runtime.
+
+```bash
+dotnet add package OpenCvSharp5 --version 5.1.0.20261220
+dotnet add package OpenCvSharp5.runtime.android --version 5.1.0.20261220-beta
+```
+
+The [Android profile](docs/docfx/articles/getting-started/android.md) supports arm64-v8a and x86_64 and includes only `core`, `imgproc`, and `imgcodecs`.
+
 For more installation options, see the [Installation](#installation) section below, or the full [NuGet package list](#nuget).
 
 ## Features
@@ -243,6 +254,7 @@ https://shimat.github.io/opencvsharp/
 |**[OpenCvSharp5.official.runtime.linux-arm64.slim](https://www.nuget.org/packages/OpenCvSharp5.official.runtime.linux-arm64.slim/)**| Slim native bindings for Linux ARM64 (portable RID); no external runtime dependencies. See the module coverage matrix above. |
 |**[OpenCvSharp5.runtime.linux-arm64](https://www.nuget.org/packages/OpenCvSharp5.runtime.linux-arm64/)**| Native bindings for Linux ARM64 (AArch64) |
 |**[OpenCvSharp5.runtime.wasm](https://www.nuget.org/packages/OpenCvSharp5.runtime.wasm/)**| Native bindings for WebAssembly |
+|**[OpenCvSharp5.runtime.android](https://www.nuget.org/packages/OpenCvSharp5.runtime.android/5.1.0.20261220-beta)**| Android API 24+ preview for arm64-v8a and x86_64 |
 |**[OpenCvSharp5.runtime.osx.x64](https://www.nuget.org/packages/OpenCvSharp5.runtime.osx.x64/)**| Native bindings for macOS Intel (x64). Includes FFmpeg, Tesseract, HDF, and Freetype. |
 |**[OpenCvSharp5.runtime.osx.arm64](https://www.nuget.org/packages/OpenCvSharp5.runtime.osx.arm64/)**| Native bindings for macOS Apple Silicon (arm64). Includes FFmpeg, Tesseract, HDF, and Freetype. |
 
@@ -252,7 +264,7 @@ https://shimat.github.io/opencvsharp/
 
 </details>
 
-Native binding (OpenCvSharpExtern.dll / libOpenCvSharpExtern.so / libOpenCvSharpExtern.dylib) is required for OpenCvSharp to work. To use OpenCvSharp, you should add both `OpenCvSharp5` and `OpenCvSharp5.runtime.*` packages to your project. Currently, native bindings for Windows x64/ARM64, Linux x64/ARM64, macOS x64/arm64, and WebAssembly are available.
+Native binding (OpenCvSharpExtern.dll / libOpenCvSharpExtern.so / libOpenCvSharpExtern.dylib) is required for OpenCvSharp to work. To use OpenCvSharp, you should add both `OpenCvSharp5` and `OpenCvSharp5.runtime.*` packages to your project. Currently, native bindings for Windows x64/ARM64, Linux x64/ARM64, macOS x64/arm64, Android arm64/x64 (preview), and WebAssembly are available.
 
 ## Docker images
 https://github.com/shimat?tab=packages
