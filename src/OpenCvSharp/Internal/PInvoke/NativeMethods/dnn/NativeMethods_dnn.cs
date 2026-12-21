@@ -30,12 +30,19 @@ partial class NativeMethods
         [MarshalAs(UnmanagedType.LPUTF8Str)] string bin,
         out IntPtr returnValue);
 
-    // readNetFromONNX (UTF-8 everywhere; non-ANSI paths read via wide + buffer overload on Windows)
+    // readNetFromONNX
 
     [LibraryImport(DllExtern, EntryPoint = "dnn_readNetFromONNX"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus dnn_readNetFromONNX(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string onnxFile,
         int engine,
+        out IntPtr returnValue);
+
+    [LibraryImport(DllExtern, EntryPoint = "dnn_readNetFromONNXWithOptions"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ExceptionStatus dnn_readNetFromONNX(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string onnxFile,
+        int engine,
+        int mapExternalData,
         out IntPtr returnValue);
 
     [LibraryImport(DllExtern, EntryPoint = "dnn_readNetFromONNX_InputArray"), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
