@@ -46,7 +46,8 @@ public static partial class Cv2
         /// <param name="engine">DNN engine to use.</param>
         /// <param name="mapExternalData">Request memory mapping of external weights when supported.</param>
         /// <remarks>
-        /// When mapping is enabled, keep the weight files in place and unmodified until the network is disposed.
+        /// When mapping is enabled, keep the weight files in place and unmodified until the network and any Mats
+        /// that share mapped storage (such as weights returned by <c>GetParam</c>) have been disposed.
         /// OpenCV may fall back to reading the weights into memory.
         /// On Windows, external weights require a model path or short path representable in the active code page.
         /// </remarks>

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace OpenCvSharp.Tests.Dnn;
 
-public class OnnxTest : TestBase
+public partial class OnnxTest : TestBase
 {
     // Platform check for conditional test execution
     public static bool IsWindowsOrLinux => RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
@@ -44,6 +44,10 @@ public class OnnxTest : TestBase
         {
             var path = Path.Combine(directory.FullName, $"model{suffix}.onnx");
             File.WriteAllBytes(path, Convert.FromBase64String(model));
+            // Buffer loading cannot resolve weight.bin relative to the model directory.
+            if (unicode && OperatingSystem.IsWindows() && !CanOpenModelByPath(path))
+                Assert.Skip("Neither the model path nor its short name is representable in the Windows active code page.");
+
             using (var writer = new BinaryWriter(File.Create(Path.Combine(directory.FullName, "weight.bin"))))
             {
                 for (int i = 1; i <= 4; i++)
@@ -63,6 +67,40 @@ public class OnnxTest : TestBase
             directory.Delete(true);
         }
     }
+
+    private static bool CanOpenModelByPath(string path)
+    {
+        if (GetACP() == 65001 || IsRepresentable(path))
+            return true;
+
+        var size = GetShortPathNameW(path, null, 0);
+        if (size == 0)
+            return false;
+
+        var alias = new char[size];
+        var length = GetShortPathNameW(path, alias, size);
+        return length > 0 && length < size && IsRepresentable(new string(alias, 0, (int)length));
+    }
+
+    private static bool IsRepresentable(string path)
+    {
+        const uint noBestFitChars = 0x400;
+        return WideCharToMultiByte(0, noBestFitChars, path, -1, IntPtr.Zero, 0, IntPtr.Zero, out var usedDefault) > 0
+            && usedDefault == 0;
+    }
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("kernel32.dll")]
+    private static partial uint GetACP();
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint GetShortPathNameW(string path, [Out] char[]? alias, uint size);
+
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    [LibraryImport("kernel32.dll", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int WideCharToMultiByte(uint codePage, uint flags, string text, int length,
+        IntPtr buffer, int size, IntPtr defaultChar, out int usedDefault);
 
     [Fact(Skip = "Only runs on Windows or Linux", SkipUnless = nameof(IsWindowsOrLinux))]
     public void ReadModelFromMemorySegment()
