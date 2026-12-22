@@ -207,6 +207,18 @@ CVAPI(ExceptionStatus) rgbd_colored_kinfu_ColoredKinFu_getCloud(
     });
 }
 
+CVAPI(ExceptionStatus) rgbd_colored_kinfu_ColoredKinFu_getCloudWithColors(
+    ColoredKinFu *obj, const interop::OutputArrayProxy *points, const interop::OutputArrayProxy *normals,
+    const interop::OutputArrayProxy *colors)
+{
+    return cvTry([&](MatOutputs& targets) {
+        auto bound_points = targets(*points);
+        auto bound_normals = targets(*normals);
+        auto bound_colors = targets(*colors);
+        obj->getCloud(bound_points, bound_normals, bound_colors);
+    });
+}
+
 CVAPI(ExceptionStatus) rgbd_colored_kinfu_ColoredKinFu_getPoints(ColoredKinFu *obj, const interop::OutputArrayProxy *points)
 {
     return cvTry([&](MatOutputs& targets) {
