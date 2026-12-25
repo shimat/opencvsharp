@@ -78,6 +78,18 @@ public class ColoredKinFu : CvPtrObject
         GC.KeepAlive(points.Source); GC.KeepAlive(normals.Source);
     }
 
+    /// <summary>
+    /// Gets points, normals and colors of the current 3D mesh as four-component float vectors.
+    /// Point order is undefined. Each normal and color corresponds to the point at the same index.
+    /// </summary>
+    public virtual void GetCloud(OutputArray points, OutputArray normals, OutputArray colors)
+    {
+        ThrowIfDisposed();
+        NativeMethods.HandleException(NativeMethods.rgbd_colored_kinfu_ColoredKinFu_getCloudWithColors(
+            Handle, points.Proxy, normals.Proxy, colors.Proxy));
+        GC.KeepAlive(points.Source); GC.KeepAlive(normals.Source); GC.KeepAlive(colors.Source);
+    }
+
     /// <summary>Gets points of the current 3D mesh. The order of points is undefined.</summary>
     public virtual void GetPoints(OutputArray points)
     {
