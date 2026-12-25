@@ -427,6 +427,16 @@ public class ImgCodecsTest : TestBase
         using var decodedAlpha = new Mat();
         Cv2.ExtractChannel(decoded, decodedAlpha, 3);
         Assert.Equal(0, Cv2.Norm(alpha, decodedAlpha, NormTypes.INF));
+
+        // Exercise both high and low bits so a lower-depth round trip cannot pass.
+        using var source16 = new Mat(64, 64, MatType.CV_16UC3, new Scalar(0x1234, 0x8001, 0xFEDC));
+        Assert.True(Cv2.ImEncode(".avif", source16, out var encoded16,
+            [new(ImwriteFlags.AvifDepth, 16), new(ImwriteFlags.AvifQuality, 100)]));
+
+        using var decoded16 = Cv2.ImDecode(encoded16, ImreadModes.Unchanged);
+        Assert.Equal(source16.Size(), decoded16.Size());
+        Assert.Equal(MatType.CV_16UC3, decoded16.Type());
+        Assert.Equal(0, Cv2.Norm(source16, decoded16, NormTypes.INF));
     }
 
     [Fact]
