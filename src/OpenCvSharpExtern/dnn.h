@@ -12,8 +12,8 @@
 
 // Path handling (opencv #4242): OpenCV reads model files by narrow fopen, so non-ANSI paths fail on
 // Windows. For paths the active code page can represent we call the file-based readNet* directly
-// (streaming, unchanged); only non-representable paths are read via a wide stream and handed to the
-// in-memory buffer overload. Non-Windows keeps the file-based calls (UTF-8 paths already work there).
+// (streaming, unchanged). For ONNX, try a short path before falling back to a wide stream and
+// the buffer overload. Non-Windows keeps the file-based calls (UTF-8 paths already work there).
 #ifdef _WIN32
 static std::vector<uchar> dnn_readFileWideOrThrow(const char *utf8)
 {
@@ -23,8 +23,23 @@ static std::vector<uchar> dnn_readFileWideOrThrow(const char *utf8)
     return buf;
 }
 
+// Buffer loading loses the directory used to resolve ONNX external weights.
+// A short path, when available, keeps the model and its sidecars together.
+static bool dnn_shortOnnxPath(const char *path, std::string &acp)
+{
+    const auto wide = utf8ToWide(path);
+    const DWORD size = GetShortPathNameW(wide.c_str(), nullptr, 0);
+    if (!size) return false;
+
+    std::wstring alias(size, L'\0');
+    const DWORD length = GetShortPathNameW(wide.c_str(), alias.data(), size);
+    if (!length || length >= size) return false;
+    alias.resize(length);
+    return widePathToAcp(alias, acp);
+}
+
 // Mirror cv::dnn::readNet's framework inference from the model file extension. Only used for the
-// buffer overload on non-representable paths (representable paths call file-based readNet, which does
+// fallback on non-representable paths (representable paths call file-based readNet, which does
 // OpenCV's own inference). Returns "" for unknown extensions so the buffer call surfaces OpenCV's error.
 static std::string dnn_inferFramework(const char *model)
 {
@@ -56,6 +71,9 @@ static cv::dnn::Net dnn_readNetGated(const char *model, const char *config, cons
         return cv::dnn::readNet(cv::String(modelAcp), hasConfig ? cv::String(configAcp) : cv::String(), frameworkStr, engine);
 
     const std::string fw = frameworkStr.empty() ? dnn_inferFramework(model) : frameworkStr;
+    if (!hasConfig && fw == "onnx" && dnn_shortOnnxPath(model, modelAcp))
+        return cv::dnn::readNetFromONNX(cv::String(modelAcp), engine);
+
     const std::vector<uchar> modelBuf = dnn_readFileWideOrThrow(model);
     const std::vector<uchar> configBuf = hasConfig ? dnn_readFileWideOrThrow(config) : std::vector<uchar>();
     return cv::dnn::readNet(fw, modelBuf, configBuf, engine);
@@ -105,31 +123,36 @@ CVAPI(ExceptionStatus) dnn_readNetFromModelOptimizer(
     });
 }
 
-CVAPI(ExceptionStatus) dnn_readNetFromONNX(
+CVAPI(ExceptionStatus) dnn_readNetFromONNXWithOptions(
     const char *onnxFile,
     int engine,
+    int mapExternalData,
     cv::dnn::Net **returnValue)
 {
     return cvTry([&] {
 #ifdef _WIN32
         std::string acp;
-        cv::dnn::Net net;
-        if (pathRoundTripsAcp(onnxFile, acp))
+        if (pathRoundTripsAcp(onnxFile, acp) || dnn_shortOnnxPath(onnxFile, acp))
         {
-            net = cv::dnn::readNetFromONNX(cv::String(acp), engine);
+            *returnValue = new cv::dnn::Net(cv::dnn::readNetFromONNX(cv::String(acp), engine, mapExternalData != 0));
+            return;
         }
-        else
-        {
-            const std::vector<uchar> buf = dnn_readFileWideOrThrow(onnxFile);
-            net = cv::dnn::readNetFromONNX(reinterpret_cast<const char*>(buf.data()), buf.size(), engine);
-        }
-        *returnValue = new cv::dnn::Net(net);
+
+        // Volumes without short names can still load self-contained models.
+        const auto buf = dnn_readFileWideOrThrow(onnxFile);
+        *returnValue = new cv::dnn::Net(cv::dnn::readNetFromONNX(reinterpret_cast<const char*>(buf.data()), buf.size(), engine));
 #else
-        // Wrap in cv::String to disambiguate from the (const char* buffer, size_t, int) overload.
-        const auto net = cv::dnn::readNetFromONNX(cv::String(onnxFile), engine);
-        *returnValue = new cv::dnn::Net(net);
+        *returnValue = new cv::dnn::Net(cv::dnn::readNetFromONNX(cv::String(onnxFile), engine, mapExternalData != 0));
 #endif
     });
+}
+
+CVAPI(ExceptionStatus) dnn_readNetFromONNX(
+    const char *onnxFile,
+    int engine,
+    cv::dnn::Net **returnValue)
+{
+    return dnn_readNetFromONNXWithOptions(onnxFile, engine, 0, returnValue);
 }
 
 CVAPI(ExceptionStatus) dnn_readNetFromONNX_InputArray(

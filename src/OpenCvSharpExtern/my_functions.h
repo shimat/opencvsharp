@@ -65,6 +65,19 @@ static std::wstring utf8ToWide(const char *utf8)
     return wide;
 }
 
+static bool widePathToAcp(const std::wstring &wide, std::string &acp)
+{
+    if (wide.empty()) return false;
+    BOOL usedDefault = FALSE;
+    const int len = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, wide.c_str(), -1, nullptr, 0, nullptr, &usedDefault);
+    if (len <= 0) return false; // e.g. flag unsupported by the code page -> treat as non-representable
+    std::string buf(static_cast<size_t>(len - 1), '\0');
+    WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, wide.c_str(), -1, len > 1 ? &buf[0] : nullptr, len, nullptr, &usedDefault);
+    if (usedDefault) return false; // a character could not be represented in the code page
+    acp = std::move(buf);
+    return true;
+}
+
 // True if the UTF-8 path can be represented losslessly in the process active code page (so OpenCV's
 // narrow file APIs can open it directly, preserving streaming). 'acp' receives the narrow path.
 // Returns false only for paths with characters the code page cannot represent (those previously
@@ -80,16 +93,7 @@ static bool pathRoundTripsAcp(const char *utf8, std::string &acp)
         if (static_cast<unsigned char>(*p) >= 0x80) { ascii = false; break; }
     if (ascii) { acp = utf8; return true; }
 
-    const std::wstring wide = utf8ToWide(utf8);
-    if (wide.empty()) return false;
-    BOOL usedDefault = FALSE;
-    const int len = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, wide.c_str(), -1, nullptr, 0, nullptr, &usedDefault);
-    if (len <= 0) return false; // e.g. flag unsupported by the code page -> treat as non-representable
-    std::string buf(static_cast<size_t>(len - 1), '\0');
-    WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, wide.c_str(), -1, len > 1 ? &buf[0] : nullptr, len, nullptr, &usedDefault);
-    if (usedDefault) return false; // a character could not be represented in the code page
-    acp = std::move(buf);
-    return true;
+    return widePathToAcp(utf8ToWide(utf8), acp);
 }
 
 // Reads the whole file at a UTF-8 path. Returns false if it could not be opened.
