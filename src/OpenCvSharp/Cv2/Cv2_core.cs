@@ -63,6 +63,11 @@ public static partial class Cv2
     /// <param name="dst">The destination array; it will have the same size and same type as src1</param>
     /// <param name="mask">The optional operation mask, 8-bit single channel array; specifies elements of the destination array to be changed. [By default this is skipped]</param>
     /// <param name="dtype"></param>
+    /// <remarks>
+    /// Since OpenCV 5.1, CPU operations with <c>CV_32S</c> output saturate at
+    /// <see cref="int.MinValue"/> and <see cref="int.MaxValue"/>.
+    /// This saturation is not guaranteed for <c>UMat</c> operations executed on OpenCL.
+    /// </remarks>
     public static void Add(InputArray src1, InputArray src2, OutputArray dst, InputArray mask = default,
         int dtype = -1)
     {
@@ -85,6 +90,11 @@ public static partial class Cv2
     /// <param name="dst">The destination array; it will have the same size and same type as src1</param>
     /// <param name="mask">The optional operation mask, 8-bit single channel array; specifies elements of the destination array to be changed. [By default this is skipped]</param>
     /// <param name="dtype"></param>
+    /// <remarks>
+    /// Since OpenCV 5.1, CPU operations with <c>CV_32S</c> output saturate at
+    /// <see cref="int.MinValue"/> and <see cref="int.MaxValue"/>.
+    /// This saturation is not guaranteed for <c>UMat</c> operations executed on OpenCL.
+    /// </remarks>
     public static void Subtract(InputArray src1, InputArray src2, OutputArray dst, InputArray mask = default,
         int dtype = -1)
     {
@@ -107,6 +117,11 @@ public static partial class Cv2
     /// <param name="dst">The destination array; it will have the same size and same type as src1</param>
     /// <param name="mask">The optional operation mask, 8-bit single channel array; specifies elements of the destination array to be changed. [By default this is skipped]</param>
     /// <param name="dtype"></param>
+    /// <remarks>
+    /// Since OpenCV 5.1, CPU operations with <c>CV_32S</c> output saturate at
+    /// <see cref="int.MinValue"/> and <see cref="int.MaxValue"/>.
+    /// This saturation is not guaranteed for <c>UMat</c> operations executed on OpenCL.
+    /// </remarks>
     public static void Subtract(InputArray src1, Scalar src2, OutputArray dst, InputArray mask = default,
         int dtype = -1)
     {
@@ -128,6 +143,11 @@ public static partial class Cv2
     /// <param name="dst">The destination array; it will have the same size and same type as src1</param>
     /// <param name="mask">The optional operation mask, 8-bit single channel array; specifies elements of the destination array to be changed. [By default this is skipped]</param>
     /// <param name="dtype"></param>
+    /// <remarks>
+    /// Since OpenCV 5.1, CPU operations with <c>CV_32S</c> output saturate at
+    /// <see cref="int.MinValue"/> and <see cref="int.MaxValue"/>.
+    /// This saturation is not guaranteed for <c>UMat</c> operations executed on OpenCL.
+    /// </remarks>
     public static void Subtract(Scalar src1, InputArray src2, OutputArray dst, InputArray mask = default,
         int dtype = -1)
     {
