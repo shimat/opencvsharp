@@ -151,6 +151,19 @@ public class ArucoTest : TestBase
         Assert.Equal(0, dict.GetDistanceToId(bits, 0));
         // ... and at a positive Hamming distance from a different id.
         Assert.True(dict.GetDistanceToId(bits, 1) > 0);
+
+        using var ratios = new Mat();
+        bits.ConvertTo(ratios, MatType.CV_32FC1);
+        Assert.Equal(0, dict.GetDistanceToId(ratios, 0, allRotations: false, validBitIdThreshold: 0.25f));
+
+        using var rotated = new Mat();
+        Cv2.Rotate(ratios, rotated, RotateFlags.Rotate90Clockwise);
+        Assert.True(dict.GetDistanceToId(rotated, 0, allRotations: false, validBitIdThreshold: 0.25f) > 0);
+        Assert.Equal(0, dict.GetDistanceToId(rotated, 0, allRotations: true, validBitIdThreshold: 0.25f));
+
+        ratios.Set(0, 0, 0.5f);
+        Assert.Equal(1, dict.GetDistanceToId(ratios, 0, allRotations: false, validBitIdThreshold: 0.25f));
+        Assert.Equal(0, dict.GetDistanceToId(ratios, 0, allRotations: false, validBitIdThreshold: 0.5f));
     }
 
     [Fact]

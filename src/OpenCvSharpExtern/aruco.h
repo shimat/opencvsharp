@@ -304,6 +304,19 @@ CVAPI(ExceptionStatus) aruco_Dictionary_getDistanceToId(
 	});
 }
 
+CVAPI(ExceptionStatus) aruco_Dictionary_getDistanceToId_withThreshold(
+	const cv::aruco::Dictionary* obj,
+	const interop::InputArrayProxy* onlyCellPixelRatio,
+	int id,
+	int allRotations,
+	float validBitIdThreshold,
+	int* returnValue)
+{
+	return cvTry([&] {
+		*returnValue = obj->getDistanceToId(InProxy(*onlyCellPixelRatio), id, allRotations != 0, validBitIdThreshold);
+	});
+}
+
 CVAPI(ExceptionStatus) aruco_Dictionary_generateImageMarker(
 	cv::aruco::Dictionary* obj,
 	int id,

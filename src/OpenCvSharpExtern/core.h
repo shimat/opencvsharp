@@ -14,7 +14,7 @@
 CVAPI(void) core_getBindingAbiVersion(int32_t* major, int32_t* minor)
 {
     *major = 3;
-    *minor = 0;
+    *minor = 1;
 }
 
 CVAPI(interop::RotatedRect) core_RotatedRect_byThreeVertexPoints(
