@@ -39,16 +39,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 COPY cmake/opencv_build_options_slim.cmake /opencv_build_options_slim.cmake
 COPY cmake/opencv-hooks/ /opencv-hooks/
 
-# Fetch OpenCV and opencv_contrib sources
+# Fetch OpenCV and opencv_contrib sources, retrying transient download failures.
 RUN set -eux; \
-    wget -q https://github.com/opencv/opencv/archive/${OPENCV_VERSION}.zip; \
-    unzip -q ${OPENCV_VERSION}.zip; \
-    rm ${OPENCV_VERSION}.zip; \
-    mv opencv-${OPENCV_VERSION} /opencv; \
-    wget -q https://github.com/opencv/opencv_contrib/archive/${OPENCV_VERSION}.zip; \
-    unzip -q ${OPENCV_VERSION}.zip; \
-    rm ${OPENCV_VERSION}.zip; \
-    mv opencv_contrib-${OPENCV_VERSION} /opencv_contrib
+    fetch_sources() { \
+        wget --no-verbose --tries=4 --waitretry=5 --timeout=60 --retry-connrefused \
+            --retry-on-http-error=408,429,500,502,503,504 \
+            "https://github.com/opencv/$1/archive/${OPENCV_VERSION}.zip"; \
+        unzip -q "${OPENCV_VERSION}.zip"; \
+        rm "${OPENCV_VERSION}.zip"; \
+        mv "$1-${OPENCV_VERSION}" "/$1"; \
+    }; \
+    fetch_sources opencv; \
+    fetch_sources opencv_contrib
 
 # Configure, build, and install OpenCV (slim profile).
 # CMake's LAPACK package search finds Ubuntu's multiarch BLAS and LAPACK headers.

@@ -30,6 +30,26 @@ A `MatType` combines element depth and channel count. For example, `CV_8UC3` mea
 
 A normal color image loaded with `ImreadModes.Color` is usually `CV_8UC3`, with channels in BGR order. A grayscale image is usually `CV_8UC1`. Algorithms may require a specific depth or channel count, so inspect the input and perform an explicit conversion when necessary.
 
+## Get typed results from image operations
+
+Import `OpenCvSharp.Typed` to use `TypedCv` operations that return an owned `Mat<T>`. `ImReadGrayscale` and `Canny` return a `Mat<byte>`, and `Resize` infers the output element type from its input.
+
+```csharp
+using OpenCvSharp;
+using OpenCvSharp.Typed;
+
+using var gray = TypedCv.ImReadGrayscale("input.png");
+if (gray.Empty())
+{
+    throw new FileNotFoundException("Could not decode input.png.");
+}
+
+using var resized = TypedCv.Resize(gray, new Size(320, 240));
+using var edges = TypedCv.Canny(resized, 50, 150);
+```
+
+Use `Cv2` when you need to reuse an existing destination or decode with flags such as `ImreadModes.Unchanged` that let the file determine the result type.
+
 ## Create a matrix
 
 The following creates a 640 by 480 black BGR image and draws a filled blue rectangle:
