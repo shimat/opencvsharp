@@ -6,6 +6,11 @@ The HighGUI OpenGL APIs and `Viz3d` require a native OpenCV build with `WITH_OPE
 
 Confirm that the OpenCV CMake configuration summary reports `OpenGL support: YES`. When configuring `OpenCvSharpExtern`, set `CMAKE_PREFIX_PATH` to that OpenCV installation as shown in the platform steps below.
 
+When switching OpenCV installations, CMake can reuse a cached `OpenCV_DIR`. Use either of the following approaches.
+
+- Configure `OpenCvSharpExtern` in a fresh build directory by replacing `-B src/build` (or `-B src\build` on Windows) with `-B src/build-opengl`. Use the same directory in the subsequent `cmake --build` command.
+- To reuse the wrapper build directory, add `-D "OpenCV_DIR=<directory-containing-OpenCVConfig.cmake>"` to the `OpenCvSharpExtern` configure command, using the directory from the new OpenCV installation.
+
 ## Windows
 
 ### Prerequisites
