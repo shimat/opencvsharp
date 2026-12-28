@@ -83,6 +83,13 @@ region.SetTo(Scalar.Black);
 
 Changing `region` also changes the corresponding pixels in `image`. Keep the parent matrix alive for at least as long as the region.
 
+For a multidimensional `Mat`, `Mat<T>`, or `UMat`, pass one C# range per axis. The end of each range is exclusive, and `^` counts from the end of that axis. In a collection expression, put a range with no start index in parentheses, such as `(..)` or `(..2)`, because `..` at the start of an element denotes a spread.
+
+```csharp
+using var tensor = new Mat<byte>([2, 3, 4]);
+using Mat<byte> slice = tensor.SubMat([1..2, (..2), ^2..]);
+```
+
 Use `Clone` when an independent copy is required:
 
 ```csharp
