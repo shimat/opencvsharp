@@ -141,7 +141,7 @@ public class MatPixelWrapTest
     {
         using var parent = CreatePaddedTensor(out var array);
         var address = parent.Data;
-        using var slice = parent.SubMat([new Range(1, 2), new Range(0, 2), new Range(1, 3)]);
+        using var slice = parent.SubMat([new(1, 2), new(0, 2), new(1, 3)]);
         parent.Dispose();
         GC.Collect(2, GCCollectionMode.Forced, true, true);
 
