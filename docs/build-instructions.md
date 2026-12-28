@@ -1,5 +1,11 @@
 # OpenCvSharp Build Instructions
 
+## OpenGL support
+
+The HighGUI OpenGL APIs and `Viz3d` require a native OpenCV build with `WITH_OPENGL=ON`. Add `-D WITH_OPENGL=ON` to the CMake configure command for OpenCV. If you use the [Windows build script](../scripts/build_opencv_windows.ps1), add the option to its OpenCV configure command. Use an OpenGL-capable HighGUI backend and install the OpenGL development libraries required by your platform.
+
+Confirm that the OpenCV CMake configuration summary reports `OpenGL support: YES`. When configuring `OpenCvSharpExtern`, set `CMAKE_PREFIX_PATH` to that OpenCV installation as shown in the platform steps below.
+
 ## Windows
 
 ### Prerequisites
