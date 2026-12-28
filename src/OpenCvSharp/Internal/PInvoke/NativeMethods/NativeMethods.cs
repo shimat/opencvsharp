@@ -19,7 +19,7 @@ public static partial class NativeMethods
     static NativeMethods()
     {
         const int requiredMajor = 3;
-        const int requiredMinor = 0;
+        const int requiredMinor = 1;
         const string remedy = "Install matching OpenCvSharp managed and native packages and remove stale copies of OpenCvSharpExtern.";
         int major, minor;
         try

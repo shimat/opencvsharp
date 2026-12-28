@@ -270,6 +270,15 @@ partial class NativeMethods
         out int returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial ExceptionStatus aruco_Dictionary_getDistanceToId_withThreshold(
+        OpenCvSafeHandle obj,
+        in InputArrayProxy onlyCellPixelRatio,
+        int id,
+        int allRotations,
+        float validBitIdThreshold,
+        out int returnValue);
+
+    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus aruco_Dictionary_generateImageMarker(
         OpenCvSafeHandle obj,
         int id,

@@ -220,6 +220,28 @@ public class Dictionary : CvObject
     }
     
     /// <summary>
+    /// Counts the cells whose white-pixel ratio differs from the specified marker's bit value
+    /// by more than <paramref name="validBitIdThreshold"/>.
+    /// </summary>
+    /// <param name="onlyCellPixelRatio">
+    /// A CV_32FC1 matrix with <see cref="MarkerSize"/> rows and columns and one white-pixel ratio in [0, 1] per cell.
+    /// </param>
+    /// <param name="id">The marker ID in this dictionary.</param>
+    /// <param name="allRotations">Whether to return the minimum distance across all four marker rotations.</param>
+    /// <param name="validBitIdThreshold">The maximum difference allowed for a cell to count as a match.</param>
+    /// <returns>The number of differing cells.</returns>
+    public int GetDistanceToId(InputArray onlyCellPixelRatio, int id, bool allRotations, float validBitIdThreshold)
+    {
+        ThrowIfDisposed();
+
+        NativeMethods.HandleException(
+            NativeMethods.aruco_Dictionary_getDistanceToId_withThreshold(
+                Handle, onlyCellPixelRatio.Proxy, id, allRotations ? 1 : 0, validBitIdThreshold, out var ret));
+        GC.KeepAlive(onlyCellPixelRatio.Source);
+        return ret;
+    }
+
+    /// <summary>
     /// Generate a canonical marker image
     /// </summary>
     /// <param name="id"></param>
