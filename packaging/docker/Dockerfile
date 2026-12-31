@@ -9,7 +9,9 @@
 #   OPENCV_VERSION           OpenCV release to download (default: .github/opencv-version)
 #   OPENCV_OPTIONS_FILE      CMake initial cache file under cmake/
 #   OPENCV_CMAKE_ARGS        Extra CMake arguments for OpenCV, e.g. "-D WITH_TBB=OFF"
-#   OPENCVSHARP_CMAKE_ARGS   Extra CMake arguments for OpenCvSharpExtern, e.g. "-D NO_DNN=ON"
+#   OPENCVSHARP_CMAKE_ARGS   Extra CMake arguments for OpenCvSharpExtern. Exclude the bindings of
+#                            any OpenCV module you turn off; without dnn, pass
+#                            "-D NO_DNN=ON -D NO_CONTRIB=ON".
 #
 # highgui is disabled. The native library links against the Ubuntu 24.04 (noble) packages
 # installed below, so run it on noble with the matching runtime packages installed.

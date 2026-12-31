@@ -68,9 +68,10 @@ docker build -f packaging/docker/Dockerfile --output type=local,dest=out .
 
 ```bash
 docker build -f packaging/docker/Dockerfile --output type=local,dest=out \
-  --build-arg OPENCV_CMAKE_ARGS="-D BUILD_opencv_dnn=OFF" \
-  --build-arg OPENCVSHARP_CMAKE_ARGS="-D NO_DNN=ON" .
+  --build-arg OPENCV_CMAKE_ARGS="-D WITH_TBB=OFF" .
 ```
+
+If you turn off an OpenCV module, also exclude its bindings with `OPENCVSHARP_CMAKE_ARGS`, or the native build fails on a missing header. Without the dnn module, pass both `-D NO_DNN=ON` and `-D NO_CONTRIB=ON`; the latter also removes all contrib bindings.
 
 The other build arguments and the run-time requirements are listed at the top of the Dockerfile. The library links against Ubuntu packages, so it does not run on chiseled images.
 
