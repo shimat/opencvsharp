@@ -136,6 +136,102 @@ public class MatPixelWrapTest
         Assert.Throws<OverflowException>(() => Mat<byte>.WrapPixelData(2, 1, data, long.MaxValue / 2 + 1));
     }
 
+    [Fact]
+    public void TensorRangeKeepsPaddedStridesAndSharesWritesAfterParentDisposal()
+    {
+        using var parent = CreatePaddedTensor(out var array);
+        var address = parent.Data;
+        using var slice = parent.SubMat([new(1, 2), new(0, 2), new(1, 3)]);
+        parent.Dispose();
+        GC.Collect(2, GCCollectionMode.Forced, true, true);
+
+        Assert.True(array.IsAlive);
+        Assert.Equal(address + 9, slice.Data);
+        Assert.Equal(4, slice.Step(1));
+        VerifyWrite(slice, [0, 1, 1], array, offset: 14);
+
+        slice.Dispose();
+        GC.Collect();
+        Assert.False(array.IsAlive);
+    }
+
+    [Fact]
+    public void ReshapeKeepsTypedStorageAliveAfterParentDisposal()
+    {
+        using var parent = CreateParent(out var array, step: 3);
+        var address = parent.Data;
+        using Mat<byte> reshaped = parent.Reshape(new MatShape(3, 2));
+        parent.Dispose();
+        GC.Collect(2, GCCollectionMode.Forced, true, true);
+
+        Assert.True(array.IsAlive);
+        Assert.Equal(new Size(2, 3), reshaped.Size());
+        Assert.Equal(address, reshaped.Data);
+        VerifyWrite(reshaped, [2, 0], array, offset: 4);
+
+        reshaped.Dispose();
+        GC.Collect();
+        Assert.False(array.IsAlive);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DiagonalSharesPaddedStorageInEitherDisposalOrder(bool parentFirst)
+    {
+        using var parent = CreateParent(out var array);
+        using var diagonal = parent.Diag();
+        Assert.Equal(parent.Data, diagonal.Data);
+        Assert.Equal(new Size(1, 2), diagonal.Size());
+        Assert.Equal(5, diagonal.Step());
+
+        var first = parentFirst ? parent : diagonal;
+        var last = parentFirst ? diagonal : parent;
+        first.Dispose();
+        GC.Collect(2, GCCollectionMode.Forced, true, true);
+
+        Assert.True(array.IsAlive);
+        VerifyWrite(last, parentFirst ? [1, 0] : [1, 1], array, offset: 5);
+
+        last.Dispose();
+        GC.Collect();
+        Assert.False(array.IsAlive);
+    }
+
+    [Fact]
+    public void ClonePreservesPixelsWithoutKeepingTheSourcePinned()
+    {
+        using var parent = CreateParent(out var array);
+        parent.Set(1, 2, (byte)17);
+        using var clone = parent.Clone();
+        Assert.NotEqual(parent.Data, clone.Data);
+        parent.Set(1, 2, (byte)42);
+        parent.Dispose();
+
+        GC.Collect();
+        Assert.False(array.IsAlive);
+        Assert.Equal(17, clone.At<byte>(1, 2));
+    }
+
+    [Fact]
+    public void RejectedReshapeLeavesThePaddedSourceUsable()
+    {
+        using var parent = CreateParent(out var array);
+        var address = parent.Data;
+        Assert.Throws<InvalidOperationException>(() => parent.Reshape(new MatShape(3, 2)));
+
+        GC.Collect(2, GCCollectionMode.Forced, true, true);
+        Assert.True(array.IsAlive);
+        Assert.Equal(new Size(3, 2), parent.Size());
+        Assert.Equal(address, parent.Data);
+        Assert.Equal(4, parent.Step());
+        VerifyWrite(parent, [1, 2], array, offset: 6);
+
+        parent.Dispose();
+        GC.Collect();
+        Assert.False(array.IsAlive);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -149,7 +245,7 @@ public class MatPixelWrapTest
             GC.Collect(2, GCCollectionMode.Forced, true, true);
             Assert.True(array.IsAlive);
             Assert.Equal(address + 5, roi.Data);
-            VerifyWrite(roi, array);
+            VerifyWrite(roi, [0, 0], array, offset: 5);
             roi.Dispose();
             GC.Collect();
             Assert.False(array.IsAlive);
@@ -178,17 +274,25 @@ public class MatPixelWrapTest
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static Mat<byte> CreateParent(out WeakReference array)
+    private static Mat<byte> CreateParent(out WeakReference array, int step = 4)
     {
-        var data = new byte[8];
+        var data = new byte[2 * step];
         array = new WeakReference(data);
-        return Mat<byte>.WrapPixelData(2, 3, data, 4);
+        return Mat<byte>.WrapPixelData(2, 3, data, step);
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void VerifyWrite(Mat roi, WeakReference array)
+    private static Mat<byte> CreatePaddedTensor(out WeakReference array)
     {
-        roi.Set(0, 0, (byte)42);
-        Assert.Equal(42, Assert.IsType<byte[]>(array.Target)[5]);
+        var data = new byte[16];
+        array = new WeakReference(data);
+        return Mat<byte>.WrapPixelData([2, 2, 3], data, [8, 4]);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void VerifyWrite(Mat view, int[] indices, WeakReference array, int offset)
+    {
+        view.Set(indices, (byte)42);
+        Assert.Equal(42, Assert.IsType<byte[]>(array.Target)[offset]);
     }
 }
