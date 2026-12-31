@@ -30,4 +30,27 @@ public class MultiTrackerTLDTest : LegacyTrackerTestBase
         Assert.True(boxes[0].Width > 0);
         Assert.True(boxes[0].Height > 0);
     }
+
+    [Fact]
+    public void DisposeTwice()
+    {
+        var multiTracker = new MultiTrackerTLD();
+        multiTracker.Dispose();
+        multiTracker.Dispose();
+        Assert.True(multiTracker.IsDisposed);
+    }
+
+    [Fact]
+    public void UseAfterDisposeThrows()
+    {
+        var multiTracker = new MultiTrackerTLD();
+        multiTracker.Dispose();
+
+        using var image = LoadImage("lenna.png");
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.Update(image));
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.UpdateOpt(image));
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.TargetNum);
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.BoundingBoxes);
+    }
+
 }

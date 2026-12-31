@@ -23,40 +23,21 @@ public class MultiTrackerAlt : CvObject
     {
         NativeMethods.HandleException(
             NativeMethods.tracking_legacy_MultiTracker_Alt_new(out var p));
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: true,
+            releaseAction: static h => NativeMethods.HandleException(NativeMethods.tracking_legacy_MultiTracker_Alt_delete(h))));
     }
 
     /// <summary>
     /// Constructor for a subclass (<see cref="MultiTrackerTLD"/>) that has already allocated the
     /// native object via its own, distinct native constructor.
     /// </summary>
-    /// <param name="ptr">Already-allocated native pointer.</param>
-    private protected MultiTrackerAlt(IntPtr ptr)
+    /// <param name="handle">
+    /// Owning handle. Its release action must delete the object through its own static type:
+    /// <c>cv::legacy::MultiTracker_Alt</c> has no virtual destructor.
+    /// </param>
+    private protected MultiTrackerAlt(OpenCvSafeHandle handle)
+        : base(handle)
     {
-        SetSafeHandle(new OpenCvPtrSafeHandle(ptr, ownsHandle: false, releaseAction: null));
-    }
-
-    /// <summary>
-    /// Releases unmanaged resources
-    /// </summary>
-    protected override void DisposeUnmanaged()
-    {
-        DeleteNative(CvPtr);
-        base.DisposeUnmanaged();
-    }
-
-    /// <summary>
-    /// Deletes the native object through its own static type. Overridden by
-    /// <see cref="MultiTrackerTLD"/>: <c>cv::legacy::MultiTracker_Alt</c> has no virtual destructor,
-    /// so deleting a derived object (e.g. <c>cv::legacy::MultiTrackerTLD</c>) through this base
-    /// pointer type would be undefined behavior in C++, regardless of the two types' layout
-    /// compatibility.
-    /// </summary>
-    /// <param name="obj">The native pointer to delete.</param>
-    private protected virtual void DeleteNative(IntPtr obj)
-    {
-        NativeMethods.HandleException(
-            NativeMethods.tracking_legacy_MultiTracker_Alt_delete(obj));
     }
 
     /// <summary>
@@ -78,7 +59,6 @@ public class MultiTrackerAlt : CvObject
         NativeMethods.HandleException(
             NativeMethods.tracking_legacy_MultiTracker_Alt_addTarget(
                 Handle, image.CvPtr, boundingBox, trackerAlgorithm.SmartPtr, out var ret));
-        GC.KeepAlive(this);
         GC.KeepAlive(image);
         GC.KeepAlive(trackerAlgorithm);
 
@@ -102,7 +82,6 @@ public class MultiTrackerAlt : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.tracking_legacy_MultiTracker_Alt_update(Handle, image.CvPtr, out var ret));
-        GC.KeepAlive(this);
         GC.KeepAlive(image);
 
         return ret != 0;
@@ -133,7 +112,6 @@ public class MultiTrackerAlt : CvObject
             using var result = new StdVector<Rect2d>();
             NativeMethods.HandleException(
                 NativeMethods.tracking_legacy_MultiTracker_Alt_boundingBoxes(Handle, result.CvPtr));
-            GC.KeepAlive(this);
             return result.ToArray();
         }
     }

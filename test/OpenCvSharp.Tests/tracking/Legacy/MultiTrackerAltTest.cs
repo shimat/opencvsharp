@@ -34,4 +34,26 @@ public class MultiTrackerAltTest : LegacyTrackerTestBase
             Assert.True(box.Height > 0);
         }
     }
+
+    [Fact]
+    public void DisposeTwice()
+    {
+        var multiTracker = new MultiTrackerAlt();
+        multiTracker.Dispose();
+        multiTracker.Dispose();
+        Assert.True(multiTracker.IsDisposed);
+    }
+
+    [Fact]
+    public void UseAfterDisposeThrows()
+    {
+        var multiTracker = new MultiTrackerAlt();
+        multiTracker.Dispose();
+
+        using var image = LoadImage("lenna.png");
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.Update(image));
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.TargetNum);
+        Assert.Throws<ObjectDisposedException>(() => multiTracker.BoundingBoxes);
+    }
+
 }
