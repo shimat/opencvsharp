@@ -8,7 +8,7 @@ Confirm that the OpenCV CMake configuration summary reports `OpenGL support: YES
 
 When switching OpenCV installations, CMake can reuse a cached `OpenCV_DIR`. Use either of the following approaches.
 
-- Configure `OpenCvSharpExtern` in a fresh build directory by replacing `-B src/build` (or `-B src\build` on Windows) with `-B src/build-opengl`. Use the same directory in the subsequent `cmake --build` command. Also use it when setting up the runtime library path: replace `src\build` with `src\build-opengl` in the Windows `PATH` entry (or copy `OpenCvSharpExtern.dll` from the new directory), and `src/build` with `src/build-opengl` in the Ubuntu `LD_LIBRARY_PATH` entry. Remove any entry for the old directory so the application does not load the previous library.
+- Configure `OpenCvSharpExtern` in a fresh build directory by replacing `-B src/build` (or `-B src\build` on Windows) with `-B src/build-opengl`. Use the same directory in the subsequent `cmake --build` command. Also use it when setting up the runtime library path: replace `src\build` with `src\build-opengl` in the Windows `PATH` entry (or copy `OpenCvSharpExtern.dll` from the new directory), and `src/build` with `src/build-opengl` in the Ubuntu `LD_LIBRARY_PATH` entry. Remove any entry for the old directory so the application does not load the previous library. On Windows, build the managed library with the `dotnet build` command below instead of building `OpenCvSharp.slnx`, because the native project in the solution always builds `src\build`.
 - To reuse the wrapper build directory, add `-D "OpenCV_DIR=<directory-containing-OpenCVConfig.cmake>"` to the `OpenCvSharpExtern` configure command, using the directory from the new OpenCV installation.
 
 ## Windows
