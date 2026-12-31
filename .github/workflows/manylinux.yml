@@ -361,10 +361,71 @@ jobs:
           gcc -I./ -L./ test.c -o test -lOpenCvSharpExtern
           LD_LIBRARY_PATH=. ./test
 
+          # Run the same binary on a distroless image: no shell, no package manager, and only the
+          # base system libraries that the slim binary is allowed to depend on.
+          docker run --rm \
+            --volume "${PWD}:/smoke:ro" \
+            --env LD_LIBRARY_PATH=/smoke \
+            mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled /smoke/test
+
       - uses: actions/upload-artifact@v7
         with:
           name: test-results-manylinux${{ matrix.artifact_suffix }}
           path: test/OpenCvSharp.Tests/TestResults/test-results*.trx
+
+  # ---------------------------------------------------------------------------
+  # Publish a NativeAOT app with the headless binary and run it on a chiseled
+  # (distroless) image. The host is Ubuntu 24.04 so that the published executable
+  # targets the same glibc as the noble-chiseled image.
+  # ---------------------------------------------------------------------------
+  test_chiseled:
+    name: Linux (NativeAOT, chiseled${{ matrix.name_suffix }})
+    needs: build_headless
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            rid: linux-x64
+            artifact_suffix: ''
+            name_suffix: ''
+          - runner: ubuntu-24.04-arm
+            rid: linux-arm64
+            artifact_suffix: '-arm64'
+            name_suffix: ', arm64'
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: false
+          persist-credentials: false
+
+      - name: Download headless artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: libOpenCvSharpExtern-headless${{ matrix.artifact_suffix }}
+          path: nuget-headless/
+
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      # Restore and publish as separate steps: see windows.yml's "Test NativeAOT publish" step.
+      - name: Publish NativeAOT smoke test
+        run: |
+          cd test/OpenCvSharp.Tests.NativeAot
+          dotnet restore -r ${{ matrix.rid }}
+          dotnet publish -c Release -f net10.0 --runtime ${{ matrix.rid }} -p:PublishAot=true --no-restore
+          cp ${GITHUB_WORKSPACE}/nuget-headless/libOpenCvSharpExtern-headless.so \
+            bin/Release/net10.0/${{ matrix.rid }}/publish/libOpenCvSharpExtern.so
+
+      - name: Run on chiseled image
+        run: |
+          docker run --rm \
+            --volume "${GITHUB_WORKSPACE}/test/OpenCvSharp.Tests.NativeAot/bin/Release/net10.0/${{ matrix.rid }}/publish:/app:ro" \
+            mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled /app/OpenCvSharp.Tests.NativeAot
 
   # ---------------------------------------------------------------------------
   # Create NuGet packages from the manylinux-built binaries.
@@ -372,7 +433,7 @@ jobs:
   # ---------------------------------------------------------------------------
   nuget:
     name: Linux (nuget)
-    needs: test
+    needs: [test, test_chiseled]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-26.04
 
