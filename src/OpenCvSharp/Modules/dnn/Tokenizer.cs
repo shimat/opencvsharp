@@ -5,7 +5,8 @@ namespace OpenCvSharp.Dnn;
 
 /// <summary>
 /// Tokenizer for LLM / VLM text (OpenCV 5). Provides a simple API to encode text to token ids
-/// and decode token ids back to text (BPE, e.g. gpt2 / gpt4 families).
+/// and decode token ids back to text. Supports the BPE (e.g. GPT-2 / GPT-4), Gemma, SentencePiece,
+/// Unigram and WordPiece families.
 /// </summary>
 public class Tokenizer : CvObject
 {
@@ -16,11 +17,12 @@ public class Tokenizer : CvObject
     }
 
     /// <summary>
-    /// Loads a tokenizer from a model directory. The directory must contain a config.json
-    /// (with a supported <c>model_type</c>, e.g. "gpt2" or "gpt4") and a tokenizer.json.
+    /// Loads a tokenizer from a model directory. The directory must contain a config.json and a tokenizer.json.
+    /// The optional <c>method</c> field of config.json ("BPE", "Gemma", "SentencePiece", "Unigram" or "WordPiece")
+    /// selects the tokenizer family; without it, the family is detected from tokenizer.json,
+    /// so a stock Hugging Face config works unmodified.
     /// </summary>
-    /// <param name="modelConfig">Path prefix to the model directory. File names are concatenated directly,
-    /// so it must end with an appropriate path separator.</param>
+    /// <param name="modelConfig">Path to the model directory, or to its config.json.</param>
     /// <returns>A ready-to-use Tokenizer.</returns>
     public static Tokenizer Load(string modelConfig)
     {
