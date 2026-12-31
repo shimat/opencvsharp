@@ -1039,4 +1039,100 @@ public class Calib3DTest(ITestOutputHelper output) : TestBase
         x = -.5; y = -.5; z = .5;
         yield return new Point3d(x, y, z);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InitCameraMatrix2DRecoversFocalLengths(bool useMats)
+    {
+        const double fx = 800, fy = 700;
+        var imageSize = new Size(640, 480);
+        var cx = (imageSize.Width - 1) * 0.5;
+        var cy = (imageSize.Height - 1) * 0.5;
+        var board = (from y in Enumerable.Range(0, 5)
+                     from x in Enumerable.Range(0, 6)
+                     select new Point3f(x - 2.5f, y - 2f, 0)).ToArray();
+        var views = new[] { (Rx: 0.4, Ry: 0.2), (Rx: -0.3, Ry: 0.5), (Rx: 0.2, Ry: -0.45) }
+            .Select(pose => board.Select(p =>
+            {
+                // Rotate about x, then y, then move the board 12 units in front of the camera.
+                var y1 = Math.Cos(pose.Rx) * p.Y;
+                var z1 = Math.Sin(pose.Rx) * p.Y;
+                var x2 = Math.Cos(pose.Ry) * p.X + Math.Sin(pose.Ry) * z1;
+                var z2 = -Math.Sin(pose.Ry) * p.X + Math.Cos(pose.Ry) * z1 + 12;
+                return new Point2f((float)(fx * x2 / z2 + cx), (float)(fy * y1 / z2 + cy));
+            }).ToArray())
+            .ToArray();
+
+        Mat cameraMatrix;
+        if (useMats)
+        {
+            Mat[] objectMats = views.Select(Mat (_) => Mat.FromArray(board)).ToArray();
+            Mat[] imageMats = views.Select(Mat (v) => Mat.FromArray(v)).ToArray();
+            try
+            {
+                cameraMatrix = Cv2.InitCameraMatrix2D(objectMats, imageMats, imageSize, aspectRatio: 0);
+                GC.KeepAlive(objectMats);
+                GC.KeepAlive(imageMats);
+            }
+            finally
+            {
+                foreach (var mat in objectMats.Concat(imageMats))
+                    mat.Dispose();
+            }
+        }
+        else
+        {
+            cameraMatrix = Cv2.InitCameraMatrix2D(views.Select(_ => board), views, imageSize, aspectRatio: 0);
+        }
+
+        using (cameraMatrix)
+        {
+            Assert.Equal(new Size(3, 3), cameraMatrix.Size());
+            Assert.Equal(fx, cameraMatrix.At<double>(0, 0), 0.1);
+            Assert.Equal(fy, cameraMatrix.At<double>(1, 1), 0.1);
+            Assert.Equal(cx, cameraMatrix.At<double>(0, 2), 1e-9);
+            Assert.Equal(cy, cameraMatrix.At<double>(1, 2), 1e-9);
+            Assert.Equal(1, cameraMatrix.At<double>(2, 2), 1e-9);
+        }
+    }
+
+    [Fact]
+    public void EstimateChessboardSharpnessReflectsBlur()
+    {
+        const int square = 40, margin = 40, black = 30, white = 220;
+        var patternSize = new Size(5, 4);
+        using var sharp = new Mat(
+            (patternSize.Height + 1) * square + 2 * margin,
+            (patternSize.Width + 1) * square + 2 * margin,
+            MatType.CV_8UC1, Scalar.All(white));
+        for (var row = 0; row <= patternSize.Height; row++)
+        {
+            for (var col = 0; col <= patternSize.Width; col++)
+            {
+                if ((row + col) % 2 == 0)
+                {
+                    Cv2.Rectangle(sharp,
+                        new Rect(margin + col * square, margin + row * square, square, square),
+                        Scalar.All(black), -1);
+                }
+            }
+        }
+        using var blurred = new Mat();
+        Cv2.GaussianBlur(sharp, blurred, new Size(0, 0), 2);
+        var corners = (from row in Enumerable.Range(1, patternSize.Height)
+                       from col in Enumerable.Range(1, patternSize.Width)
+                       select new Point2f(margin + col * square - 0.5f, margin + row * square - 0.5f)).ToArray();
+        using var cornersMat = Mat.FromArray(corners);
+
+        var sharpResult = Cv2.EstimateChessboardSharpness(sharp, patternSize, cornersMat);
+        var blurredResult = Cv2.EstimateChessboardSharpness(blurred, patternSize, cornersMat);
+
+        // (average 10%-90% edge rise distance in pixels, average dark level, average bright level)
+        Assert.InRange(sharpResult.Val0, 0, 2);
+        Assert.Equal(black, sharpResult.Val1, 5.0);
+        Assert.Equal(white, sharpResult.Val2, 5.0);
+        // For a Gaussian-blurred step the 10%-90% rise distance is 2.563 * sigma.
+        Assert.Equal(2.563 * 2, blurredResult.Val0, 1.0);
+    }
 }
