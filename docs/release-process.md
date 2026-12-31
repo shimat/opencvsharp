@@ -63,7 +63,7 @@ Run `pwsh -File scripts/nuget/Test-PublishPlan.ps1` to test retry handling offli
 ## Upgrading OpenCV
 
 1. Update the `opencv` and `opencv_contrib` submodules to the new tag.
-2. Update `.github/opencv-version`, `OPENCV_VERSION` in the platform build workflows, and the Docker build contexts and image names.
+2. Update `.github/opencv-version` and `OPENCV_VERSION` in the platform build workflows.
 3. If the FFmpeg DLL name changed, update its filename in `.github/workflows/windows.yml`, `test/OpenCvSharp.Tests/OpenCvSharp.Tests.csproj`, and `packaging/nuget/OpenCvSharp5.runtime.win.csproj` (e.g. `opencv_videoio_ffmpeg500_64.dll` → `opencv_videoio_ffmpeg510_64.dll`).
 4. Run the full CI pipeline and verify all tests pass.
 5. `AssemblyVersion` does **not** need to be changed for a minor/patch OpenCV upgrade.

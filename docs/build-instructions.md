@@ -1,5 +1,16 @@
 # OpenCvSharp Build Instructions
 
+## OpenGL support
+
+The HighGUI OpenGL APIs and `Viz3d` require a native OpenCV build with `WITH_OPENGL=ON`. Add `-D WITH_OPENGL=ON` to the CMake configure command for OpenCV. If you use the [Windows build script](../scripts/build_opencv_windows.ps1), add the option to its OpenCV configure command. Use an OpenGL-capable HighGUI backend and install the OpenGL development libraries required by your platform.
+
+Confirm that the OpenCV CMake configuration summary reports `OpenGL support: YES`. When configuring `OpenCvSharpExtern`, set `CMAKE_PREFIX_PATH` to that OpenCV installation as shown in the platform steps below.
+
+When switching OpenCV installations, CMake can reuse a cached `OpenCV_DIR`. Use either of the following approaches.
+
+- Configure `OpenCvSharpExtern` in a fresh build directory by replacing `-B src/build` (or `-B src\build` on Windows) with `-B src/build-opengl`. Use the same directory in the subsequent `cmake --build` command. Also use it when setting up the runtime library path: replace `src\build` with `src\build-opengl` in the Windows `PATH` entry (or copy `OpenCvSharpExtern.dll` from the new directory), and `src/build` with `src/build-opengl` in the Ubuntu `LD_LIBRARY_PATH` entry. Remove any entry for the old directory so the application does not load the previous library. On Windows, build the managed library with the `dotnet build` command below instead of building `OpenCvSharp.slnx`, because the native project in the solution always builds `src\build`.
+- To reuse the wrapper build directory, add `-D "OpenCV_DIR=<directory-containing-OpenCVConfig.cmake>"` to the `OpenCvSharpExtern` configure command, using the directory from the new OpenCV installation.
+
 ## Windows
 
 ### Prerequisites
@@ -55,6 +66,25 @@
    ```
    > **Note on the native DLL:** Step 3 automatically copies `OpenCvSharpExtern.dll` into `test/OpenCvSharp.Tests/` as a post-build step, so `dotnet test` works out of the box.
    > For your own application, either add `src\build\OpenCvSharpExtern\Release` to `PATH`, or copy `OpenCvSharpExtern.dll` alongside your app's output directory.
+
+## Docker
+
+[packaging/docker/Dockerfile](../packaging/docker/Dockerfile) builds OpenCV, `OpenCvSharpExtern` and the managed library from your checkout on Ubuntu 24.04. Submodules are not needed; the OpenCV sources are downloaded during the build.
+
+```bash
+docker build -f packaging/docker/Dockerfile --output type=local,dest=out .
+```
+
+`out/` then contains `libOpenCvSharpExtern.so` and `OpenCvSharp.dll`. To change the OpenCV configuration, edit `cmake/opencv_build_options.cmake` or pass extra arguments:
+
+```bash
+docker build -f packaging/docker/Dockerfile --output type=local,dest=out \
+  --build-arg OPENCV_CMAKE_ARGS="-D WITH_TBB=OFF" .
+```
+
+If you turn off OpenCV modules, you also need to exclude their bindings with `OPENCVSHARP_CMAKE_ARGS`, and not every combination builds. CI only checks the reduced module sets that [manylinux.yml](../.github/workflows/manylinux.yml) uses for the slim and headless builds.
+
+The other build arguments and the run-time requirements are listed at the top of the Dockerfile. The library links against Ubuntu packages, so it does not run on chiseled images.
 
 ## Ubuntu
 

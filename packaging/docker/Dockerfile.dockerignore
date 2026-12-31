@@ -1,0 +1,11 @@
+# Exclude everything by default; only allow what the Dockerfile COPYs.
+**
+
+!.editorconfig
+!global.json
+!.github/opencv-version
+!cmake/
+!src/
+src/build*/
+src/**/bin/
+src/**/obj/

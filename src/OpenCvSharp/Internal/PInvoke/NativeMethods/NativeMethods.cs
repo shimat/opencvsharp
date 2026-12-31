@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 
-[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+// AssemblyDirectory is needed on .NET 10+: NativeAOT and single-file apps no longer look next to the
+// executable on Linux and macOS unless it is listed. SafeDirectories alone does not include it.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories | DllImportSearchPath.AssemblyDirectory)]
 
 // ReSharper disable InconsistentNaming
 #pragma warning disable 1591
