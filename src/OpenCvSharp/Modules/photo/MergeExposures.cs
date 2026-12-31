@@ -23,7 +23,8 @@ public abstract class MergeExposures : Algorithm
         ArgumentNullException.ThrowIfNull(src);
         ArgumentNullException.ThrowIfNull(times);
 
-        var srcArray = src.Select(s => s.CvPtr).ToArray();
+        var srcMats = src as Mat[] ?? [.. src];
+        var srcArray = srcMats.Select(s => s.CvPtr).ToArray();
         var timesArray = times as float[] ?? times.ToArray();
         if (srcArray.Length != timesArray.Length)
             throw new OpenCvSharpException("src.Count() != times.Count");
@@ -31,7 +32,7 @@ public abstract class MergeExposures : Algorithm
         NativeMethods.HandleException(
             NativeMethods.photo_MergeExposures_process(Handle, srcArray, srcArray.Length, dst.Proxy, timesArray, response.Proxy));
 
-        GC.KeepAlive(src);
+        GC.KeepAlive(srcMats);
         GC.KeepAlive(dst.Source);
         GC.KeepAlive(response.Source);
         GC.KeepAlive(srcArray);

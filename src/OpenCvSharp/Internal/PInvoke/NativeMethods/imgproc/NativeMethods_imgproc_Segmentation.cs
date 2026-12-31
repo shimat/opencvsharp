@@ -20,34 +20,34 @@ partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_setWeights(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         float weight_non_edge, float weight_gradient_direction, float weight_gradient_magnitude);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_setGradientMagnitudeMaxLimit(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         float gradient_magnitude_threshold_max);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_setEdgeFeatureZeroCrossingParameters(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         float gradient_magnitude_min_value);
 
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_setEdgeFeatureCannyParameters(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         double threshold1, double threshold2,
         int apertureSize, int L2gradient);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_applyImage(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         in InputArrayProxy image);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_applyImageFeatures(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         in InputArrayProxy non_edge,
         in InputArrayProxy gradient_direction,
         in InputArrayProxy gradient_magnitude,
@@ -55,11 +55,11 @@ partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_buildMap(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         Point sourcePt);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus imgproc_segmentation_IntelligentScissorsMB_getContour(
-        IntPtr obj,
+        OpenCvSafeHandle obj,
         Point targetPt, in OutputArrayProxy contour, int backward);
 }

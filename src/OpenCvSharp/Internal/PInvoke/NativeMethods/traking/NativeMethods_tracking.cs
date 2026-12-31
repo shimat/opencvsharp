@@ -54,5 +54,5 @@ partial class NativeMethods
     public static partial ExceptionStatus tracking_Ptr_TrackerCSRT_get(IntPtr ptr, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus tracking_TrackerCSRT_setInitialMask(IntPtr tracker, in InputArrayProxy mask);
+    internal static partial ExceptionStatus tracking_TrackerCSRT_setInitialMask(OpenCvSafeHandle tracker, in InputArrayProxy mask);
 }

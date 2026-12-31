@@ -69,6 +69,8 @@ public abstract class FeaturesMatcher : CvObject
                 out var numInliers,
                 h.CvPtr,
                 out var confidence));
+        GC.KeepAlive(features1.Descriptors);
+        GC.KeepAlive(features2.Descriptors);
 
         return new MatchesInfo(
             srcImgIdx, dstImgIdx, matchesVec.ToArray(), inliersMaskVec.ToArray(), 
@@ -131,6 +133,8 @@ public abstract class FeaturesMatcher : CvObject
                     hVecs.CvPtr,
                     confidenceVecs.CvPtr
                 ));
+            GC.KeepAlive(featuresArray);
+            GC.KeepAlive(mask);
 
             var srcImgIndices = srcImgIndexVecs.ToArray();
             var dstImgIndices = dstImgIndexVecs.ToArray();

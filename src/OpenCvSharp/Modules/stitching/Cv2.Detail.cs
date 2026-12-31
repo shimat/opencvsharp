@@ -34,7 +34,8 @@ public static partial class Cv2
                 throw new ArgumentException("Empty array", nameof(images));
             
             var imagesPointers = imagesArray.Select(i => i.CvPtr).ToArray();
-            var masksPointers = masks?.Select(i => i.CvPtr).ToArray();
+            var masksArray = masks?.ToArray();
+            var masksPointers = masksArray?.Select(i => i.CvPtr).ToArray();
             if (masksPointers is not null && imagesPointers.Length != masksPointers.Length)
                 throw new ArgumentException("size of images != size of masks");
 
@@ -48,9 +49,8 @@ public static partial class Cv2
                     masksPointers));
             
             GC.KeepAlive(featuresFinder);
-            GC.KeepAlive(images);
-            GC.KeepAlive(masks);
-            GC.KeepAlive(imagesPointers);
+            GC.KeepAlive(imagesArray);
+            GC.KeepAlive(masksArray);
 
             return wImageFeaturesVec.ToArray();
         }

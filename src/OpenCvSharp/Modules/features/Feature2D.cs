@@ -151,9 +151,10 @@ public class Feature2D : Algorithm
 
         using var keypoints = new VectorOfVectorKeyPoint();
         IntPtr[]? masksPtr = null;
-        if (masks is not null)
+        var masksArray = masks?.ToArray();
+        if (masksArray is not null)
         {
-            masksPtr = masks.Select(x => x.CvPtr).ToArray();
+            masksPtr = masksArray.Select(x => x.CvPtr).ToArray();
             if (masksPtr.Length != imagesArray.Length)
                 throw new ArgumentException("masks.Length != images.Length");
         }
@@ -161,8 +162,7 @@ public class Feature2D : Algorithm
         NativeMethods.HandleException(
         NativeMethods.features_Feature2D_detect_Mat2(
             Handle, imagesPtr, imagesArray.Length, keypoints.CvPtr, masksPtr));
-        GC.KeepAlive(masks);
-
+        GC.KeepAlive(masksArray);
         GC.KeepAlive(imagesArray);
         return keypoints.ToArray();
     }

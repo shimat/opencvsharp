@@ -73,7 +73,7 @@ partial class NativeMethods
     public static partial ExceptionStatus dnn_Net_setPreferableTarget(OpenCvSafeHandle net, int targetId);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus dnn_Net_setInput(OpenCvSafeHandle net, IntPtr blob, [MarshalAs(UnmanagedType.LPStr)] string name);
+    public static partial ExceptionStatus dnn_Net_setInput(OpenCvSafeHandle net, OpenCvSafeHandle blob, [MarshalAs(UnmanagedType.LPStr)] string name);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus dnn_Net_getUnconnectedOutLayers(OpenCvSafeHandle net, IntPtr result);

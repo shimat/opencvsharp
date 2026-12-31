@@ -63,7 +63,7 @@ public class TrackerCSRT : Tracker
     public virtual void SetInitialMask(InputArray mask)
     {
         NativeMethods.HandleException(
-            NativeMethods.tracking_TrackerCSRT_setInitialMask(RawPtr, mask.Proxy));
+            NativeMethods.tracking_TrackerCSRT_setInitialMask(Handle, mask.Proxy));
 
         GC.KeepAlive(mask.Source);
     }

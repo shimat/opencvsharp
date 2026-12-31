@@ -2981,14 +2981,15 @@ static partial class Cv2
         ArgumentNullException.ThrowIfNull(contours);
 
         var offset0 = offset.GetValueOrDefault(new Point());
-        var contoursPtr = contours.Select(x => x.CvPtr).ToArray();
+        var contoursArray = contours as Mat[] ?? [.. contours];
+        var contoursPtr = contoursArray.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.imgproc_drawContours_InputArray(
                 image.Proxy, contoursPtr, contoursPtr.Length,
                 contourIdx, color, thickness, (int) lineType, hierarchy.Proxy, maxLevel, offset0));
         GC.KeepAlive(image.Source);
-        GC.KeepAlive(contours);
+        GC.KeepAlive(contoursArray);
         GC.KeepAlive(hierarchy.Source);
     }
 

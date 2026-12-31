@@ -48,8 +48,8 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus text_OCRTesseract_run2(
         OpenCvSafeHandle obj,
-        IntPtr image,
-        IntPtr mask,
+        OpenCvSafeHandle image,
+        OpenCvSafeHandle mask,
         IntPtr outputText,
         IntPtr componentRects,
         IntPtr componentTexts,

@@ -100,14 +100,16 @@ namespace OpenCvSharp.LineDescriptor
         {
             ArgumentNullException.ThrowIfNull(images);
 
-            var imagesPtrs = images.Select(i =>
+            var imagesArray = images.ToArray();
+            var imagesPtrs = imagesArray.Select(i =>
             {
                 if (i is null)
                     throw new ArgumentException($"'{nameof(images)}' contains null", nameof(images));
                 i.ThrowIfDisposed();
                 return i.CvPtr;
             }).ToArray();
-            var masksPtrs = masks?.Select(i =>
+            var masksArray = masks?.ToArray();
+            var masksPtrs = masksArray?.Select(i =>
             {
                 if (i is null)
                     throw new ArgumentException($"'{nameof(images)}' contains null", nameof(images));
@@ -123,8 +125,8 @@ namespace OpenCvSharp.LineDescriptor
                     keypointsVec.CvPtr, scale, numOctaves,
                     masksPtrs, masksPtrs.Length));
 
-            GC.KeepAlive(images);
-            GC.KeepAlive(masks);
+            GC.KeepAlive(imagesArray);
+            GC.KeepAlive(masksArray);
 
             return keypointsVec.ToArray();
         }

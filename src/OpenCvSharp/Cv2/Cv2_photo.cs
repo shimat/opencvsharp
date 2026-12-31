@@ -91,7 +91,8 @@ static partial class Cv2
     {
         ArgumentNullException.ThrowIfNull(srcImgs);
 
-        var srcImgPtrs = srcImgs.Select(x => x.CvPtr).ToArray();
+        var srcImgArray = srcImgs as Mat[] ?? [.. srcImgs];
+        var srcImgPtrs = srcImgArray.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.photo_fastNlMeansDenoisingMulti(
@@ -99,7 +100,7 @@ static partial class Cv2
                 imgToDenoiseIndex,
                 temporalWindowSize, h, templateWindowSize, searchWindowSize));
 
-        GC.KeepAlive(srcImgs);
+        GC.KeepAlive(srcImgArray);
     }
 
     /// <summary>
@@ -123,14 +124,15 @@ static partial class Cv2
         int templateWindowSize = 7, int searchWindowSize = 21)
     {
         ArgumentNullException.ThrowIfNull(srcImgs);
-        var srcImgPtrs = srcImgs.Select(x => x.CvPtr).ToArray();
+        var srcImgArray = srcImgs as Mat[] ?? [.. srcImgs];
+        var srcImgPtrs = srcImgArray.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.photo_fastNlMeansDenoisingColoredMulti(
                 srcImgPtrs, srcImgPtrs.Length, dst.Proxy, imgToDenoiseIndex,
                 temporalWindowSize, h, hColor, templateWindowSize, searchWindowSize));
 
-        GC.KeepAlive(srcImgs);
+        GC.KeepAlive(srcImgArray);
     }
 
     /// <summary>

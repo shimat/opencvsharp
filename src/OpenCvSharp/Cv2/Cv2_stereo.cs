@@ -358,8 +358,10 @@ static partial class Cv2
         ArgumentNullException.ThrowIfNull(imgpt1);
         ArgumentNullException.ThrowIfNull(imgpt3);
 
-        var imgpt1Ptrs = imgpt1.Select(x => x.CvPtr).ToArray();
-        var imgpt3Ptrs = imgpt3.Select(x => x.CvPtr).ToArray();
+        var imgpt1Array = imgpt1 as Mat[] ?? [.. imgpt1];
+        var imgpt1Ptrs = imgpt1Array.Select(x => x.CvPtr).ToArray();
+        var imgpt3Array = imgpt3 as Mat[] ?? [.. imgpt3];
+        var imgpt3Ptrs = imgpt3Array.Select(x => x.CvPtr).ToArray();
         NativeMethods.HandleException(
             NativeMethods.stereo_rectify3Collinear_InputArray(
                 cameraMatrix1.Proxy, distCoeffs1.Proxy,
@@ -376,8 +378,8 @@ static partial class Cv2
         GC.KeepAlive(distCoeffs2.Source);
         GC.KeepAlive(cameraMatrix3.Source);
         GC.KeepAlive(distCoeffs3.Source);
-        GC.KeepAlive(imgpt1);
-        GC.KeepAlive(imgpt3);
+        GC.KeepAlive(imgpt1Array);
+        GC.KeepAlive(imgpt3Array);
         GC.KeepAlive(R12.Source);
         GC.KeepAlive(T12.Source);
         GC.KeepAlive(R13.Source);

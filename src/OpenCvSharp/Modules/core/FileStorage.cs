@@ -737,7 +737,7 @@ public class FileStorage : CvObject
         ThrowIfDisposed();
         val.ThrowIfDisposed();
         NativeMethods.HandleException(
-            NativeMethods.core_FileStorage_shift_Mat(Handle, val.CvPtr));
+            NativeMethods.core_FileStorage_shift_Mat(Handle, val.Handle));
         return this;
     }
 
@@ -751,7 +751,7 @@ public class FileStorage : CvObject
         ThrowIfDisposed();
         val.ThrowIfDisposed();
         NativeMethods.HandleException( 
-            NativeMethods.core_FileStorage_shift_SparseMat(Handle, val.CvPtr));
+            NativeMethods.core_FileStorage_shift_SparseMat(Handle, val.Handle));
         return this;
     }
 

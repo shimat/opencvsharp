@@ -53,7 +53,7 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ml_DTrees_getPriors(OpenCvSafeHandle obj, out IntPtr returnValue);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus ml_DTrees_setPriors(OpenCvSafeHandle obj, IntPtr val);
+    public static partial ExceptionStatus ml_DTrees_setPriors(OpenCvSafeHandle obj, OpenCvSafeHandle val);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus ml_DTrees_getRoots(OpenCvSafeHandle obj, IntPtr result);

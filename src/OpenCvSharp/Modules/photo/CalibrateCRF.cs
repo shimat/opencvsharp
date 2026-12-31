@@ -23,7 +23,8 @@ public abstract class CalibrateCRF : Algorithm
         ArgumentNullException.ThrowIfNull(src);
         ArgumentNullException.ThrowIfNull(times);
 
-        var srcArray = src.Select(x => x.CvPtr).ToArray();
+        var srcMats = src as Mat[] ?? [.. src];
+        var srcArray = srcMats.Select(x => x.CvPtr).ToArray();
         var timesArray = times.ToArray();
         if (srcArray.Length != timesArray.Length)
             throw new OpenCvSharpException("src.Count() != times.Count");
@@ -31,7 +32,7 @@ public abstract class CalibrateCRF : Algorithm
         NativeMethods.HandleException(
             NativeMethods.photo_CalibrateCRF_process(Handle, srcArray, srcArray.Length, dst.Proxy, timesArray));
 
-        GC.KeepAlive(src);
+        GC.KeepAlive(srcMats);
         GC.KeepAlive(dst.Source);
     }
 }

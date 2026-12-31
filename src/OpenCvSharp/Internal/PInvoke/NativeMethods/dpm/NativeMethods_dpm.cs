@@ -20,17 +20,17 @@ partial class NativeMethods
     internal static partial ExceptionStatus dpm_Ptr_DPMDetector_delete(IntPtr ptr);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus dpm_DPMDetector_isEmpty(IntPtr obj, out int returnValue);
+    internal static partial ExceptionStatus dpm_DPMDetector_isEmpty(OpenCvSafeHandle obj, out int returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus dpm_DPMDetector_getClassCount(IntPtr obj, out int returnValue);
+    internal static partial ExceptionStatus dpm_DPMDetector_getClassCount(OpenCvSafeHandle obj, out int returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    internal static partial ExceptionStatus dpm_DPMDetector_getClassNames(IntPtr obj, IntPtr returnValue);
+    internal static partial ExceptionStatus dpm_DPMDetector_getClassNames(OpenCvSafeHandle obj, IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus dpm_DPMDetector_detect(
-        IntPtr obj, IntPtr image, out IntPtr returnValue);
+        OpenCvSafeHandle obj, OpenCvSafeHandle image, out IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus dpm_detections_count(IntPtr detections, out int returnValue);
