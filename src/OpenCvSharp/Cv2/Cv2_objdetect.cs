@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using OpenCvSharp.Internal;
+using OpenCvSharp.Internal.Util;
 using OpenCvSharp.Internal.Vectors;
 
 namespace OpenCvSharp;
@@ -96,23 +97,33 @@ static partial class Cv2
     }
 
     /// <summary>
-    /// 
+    /// Groups the object candidate rectangles using meanshift clustering.
     /// </summary>
-    /// <param name="rectList"></param>
-    /// <param name="foundWeights"></param>
-    /// <param name="foundScales"></param>
-    /// <param name="detectThreshold"></param>
-    /// <param name="winDetSize"></param>
-    public static void GroupRectanglesMeanshift(IList<Rect> rectList, out double[] foundWeights,
-        out double[] foundScales, double detectThreshold = 0.0, Size? winDetSize = null)
+    /// <param name="rectList">Input/output list of rectangles.</param>
+    /// <param name="foundWeights">Input/output array of detection weights. On input it must hold one weight per rectangle in <paramref name="rectList"/>;
+    /// on output it holds one weight per grouped rectangle.</param>
+    /// <param name="foundScales">Detection scales, one per rectangle in <paramref name="rectList"/>. Each scale must be positive.</param>
+    /// <param name="detectThreshold">Grouped rectangles whose weight does not exceed this value are discarded.</param>
+    /// <param name="winDetSize">Detection window size. Default is (64, 128).</param>
+    /// <exception cref="ArgumentException">The number of weights or scales differs from the number of rectangles.</exception>
+    public static void GroupRectanglesMeanshift(IList<Rect> rectList, ref double[] foundWeights,
+        IEnumerable<double> foundScales, double detectThreshold = 0.0, Size? winDetSize = null)
     {
         ArgumentNullException.ThrowIfNull(rectList);
+        ArgumentNullException.ThrowIfNull(foundWeights);
+        ArgumentNullException.ThrowIfNull(foundScales);
+
+        var foundScalesArray = foundScales.CastOrToArray();
+        if (foundWeights.Length != rectList.Count)
+            throw new ArgumentException("The number of weights must equal the number of rectangles.", nameof(foundWeights));
+        if (foundScalesArray.Length != rectList.Count)
+            throw new ArgumentException("The number of scales must equal the number of rectangles.", nameof(foundScales));
 
         var winDetSize0 = winDetSize.GetValueOrDefault(new Size(64, 128));
 
         using var rectListVec = new StdVector<Rect>(rectList);
-        using var foundWeightsVec = new StdVector<double>();
-        using var foundScalesVec = new StdVector<double>();
+        using var foundWeightsVec = new StdVector<double>(foundWeights);
+        using var foundScalesVec = new StdVector<double>(foundScalesArray);
 
         NativeMethods.HandleException(
             NativeMethods.objdetect_groupRectangles_meanshift(
@@ -120,7 +131,6 @@ static partial class Cv2
 
         ClearAndAddRange(rectList, rectListVec.ToArray());
         foundWeights = foundWeightsVec.ToArray();
-        foundScales = foundScalesVec.ToArray();
     }
 
     private static void ClearAndAddRange<T>(ICollection<T> list, IEnumerable<T> values)
