@@ -71,7 +71,7 @@ docker build -f packaging/docker/Dockerfile --output type=local,dest=out \
   --build-arg OPENCV_CMAKE_ARGS="-D WITH_TBB=OFF" .
 ```
 
-If you turn off an OpenCV module, also exclude its bindings with `OPENCVSHARP_CMAKE_ARGS`, or the native build fails on a missing header. Without the dnn module, pass both `-D NO_DNN=ON` and `-D NO_CONTRIB=ON`; the latter also removes all contrib bindings.
+If you turn off OpenCV modules, you also need to exclude their bindings with `OPENCVSHARP_CMAKE_ARGS`, and not every combination builds. CI only checks the reduced module sets that [manylinux.yml](../.github/workflows/manylinux.yml) uses for the slim and headless builds.
 
 The other build arguments and the run-time requirements are listed at the top of the Dockerfile. The library links against Ubuntu packages, so it does not run on chiseled images.
 
