@@ -274,8 +274,11 @@ static partial class Cv2
         else
         {
             var matchesMaskArray = matchesMask.Select(m => m.ToArray()).ToArray();
-            var matchesMaskSize1 = matches1To2Array.Length;
+            var matchesMaskSize1 = matchesMaskArray.Length;
             var matchesMaskSize2 = matchesMaskArray.Select(dm => dm.Length).ToArray();
+            // OpenCV rejects a different number of rows, but does not check the length of each row.
+            if (matchesMaskSize1 == matches1To2Size1 && !matchesMaskSize2.SequenceEqual(matches1To2Size2))
+                throw new ArgumentException("Each row of the mask must have the same length as the corresponding row of matches.", nameof(matchesMask));
             using var matchesMaskPtr = new ArrayAddress2<byte>(matchesMaskArray);
             NativeMethods.HandleException(
                 NativeMethods.features_drawMatchesKnn_Output(
