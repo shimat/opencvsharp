@@ -67,6 +67,25 @@ When switching OpenCV installations, CMake can reuse a cached `OpenCV_DIR`. Use 
    > **Note on the native DLL:** Step 3 automatically copies `OpenCvSharpExtern.dll` into `test/OpenCvSharp.Tests/` as a post-build step, so `dotnet test` works out of the box.
    > For your own application, either add `src\build\OpenCvSharpExtern\Release` to `PATH`, or copy `OpenCvSharpExtern.dll` alongside your app's output directory.
 
+## Docker
+
+[packaging/docker/Dockerfile](../packaging/docker/Dockerfile) builds OpenCV, `OpenCvSharpExtern` and the managed library from your checkout on Ubuntu 24.04. Submodules are not needed; the OpenCV sources are downloaded during the build.
+
+```bash
+docker build -f packaging/docker/Dockerfile --output type=local,dest=out .
+```
+
+`out/` then contains `libOpenCvSharpExtern.so` and `OpenCvSharp.dll`. To change the OpenCV configuration, edit `cmake/opencv_build_options.cmake` or pass extra arguments:
+
+```bash
+docker build -f packaging/docker/Dockerfile --output type=local,dest=out \
+  --build-arg OPENCV_CMAKE_ARGS="-D WITH_TBB=OFF" .
+```
+
+If you turn off OpenCV modules, you also need to exclude their bindings with `OPENCVSHARP_CMAKE_ARGS`, and not every combination builds. CI only checks the reduced module sets that [manylinux.yml](../.github/workflows/manylinux.yml) uses for the slim and headless builds.
+
+The other build arguments and the run-time requirements are listed at the top of the Dockerfile. The library links against Ubuntu packages, so it does not run on chiseled images.
+
 ## Ubuntu
 
 Tesseract and image libraries (libjpeg-turbo, libpng, libtiff, libwebp) can be managed either via **vcpkg** (recommended, consistent with Windows) or via the system package manager.
