@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Xunit;
 
@@ -746,5 +748,60 @@ public class FileStorageTest : TestBase
             Assert.Throws<ArgumentException>(() => root.GetPath(Array.Empty<object>()));
             Assert.Throws<ArgumentException>(() => root.GetPath(new object[] { 3.14 })); // unsupported segment type
         }
+    }
+
+    // FileStorage.Add must keep a temporary argument alive until the native write returns.
+    // Without that, a concurrent finalizer releases the pixels and the test host crashes.
+    // The hazard needs optimized code, so a Release build of OpenCvSharp is required to observe it.
+    [Fact]
+    public void AddTemporaryMatUnderGarbageCollection()
+    {
+        // Call Add often enough, then pause, so that tiered compilation replaces the unoptimized code.
+        for (var round = 0; round < 2; round++)
+        {
+            for (var i = 0; i < 100; i++)
+            {
+                using var fs = new FileStorage(".yml", FileStorage.Modes.Write | FileStorage.Modes.Memory);
+                using var mat = new Mat(1, 1, MatType.CV_8UC1, Scalar.All(1));
+                fs.Write("dummy", 1);
+                fs.Add("m");
+                fs.Add(mat);
+            }
+            Thread.Sleep(300);
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        var collector = new Thread(() =>
+        {
+            while (!cancellation.IsCancellationRequested)
+            {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+            }
+        });
+        collector.Start();
+        try
+        {
+            var stopwatch = Stopwatch.StartNew();
+            while (stopwatch.Elapsed < TimeSpan.FromSeconds(3))
+            {
+                AddTemporaryMat();
+            }
+        }
+        finally
+        {
+            cancellation.Cancel();
+            collector.Join();
+        }
+    }
+
+    // Unoptimized code would keep the temporary alive in the caller and hide the hazard.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void AddTemporaryMat()
+    {
+        using var fs = new FileStorage(".yml", FileStorage.Modes.Write | FileStorage.Modes.Memory);
+        fs.Write("dummy", 1);
+        fs.Add("m");
+        fs.Add(new Mat(1000, 1000, MatType.CV_8UC1, Scalar.All(1)));
     }
 }
