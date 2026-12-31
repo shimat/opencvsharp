@@ -53,5 +53,6 @@ public class FastGlobalSmootherFilter : Algorithm
                 Handle, src.Proxy, dst.Proxy));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 }

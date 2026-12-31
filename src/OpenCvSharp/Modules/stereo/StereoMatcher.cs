@@ -44,6 +44,7 @@ public class StereoMatcher : Algorithm
 
         GC.KeepAlive(left.Source);
         GC.KeepAlive(right.Source);
+        GC.KeepAlive(disparity.Source);
     }
 
     /// <summary>

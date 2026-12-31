@@ -56,6 +56,7 @@ public class RegionGrowing3D : Algorithm
         GC.KeepAlive(inputPts.Source);
         GC.KeepAlive(normals.Source);
         GC.KeepAlive(nnIdx.Source);
+        GC.KeepAlive(labels.Source);
         regionsIdx = regionsIdxVec.ToArray();
         return ret;
     }
@@ -248,6 +249,7 @@ public class RegionGrowing3D : Algorithm
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.geometry_RegionGrowing3D_getSeeds(Handle, seeds.Proxy));
+        GC.KeepAlive(seeds.Source);
     }
 
     /// <summary>
@@ -269,5 +271,6 @@ public class RegionGrowing3D : Algorithm
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.geometry_RegionGrowing3D_getCurvatures(Handle, curvatures.Proxy));
+        GC.KeepAlive(curvatures.Source);
     }
 }

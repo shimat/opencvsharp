@@ -27,13 +27,14 @@ public abstract class FaceRecognizer : Algorithm
         ArgumentNullException.ThrowIfNull(src);
         ArgumentNullException.ThrowIfNull(labels);
 
-        var srcArray = src.Select(x => x.CvPtr).ToArray();
+        var srcMats = src as Mat[] ?? [.. src];
+        var srcArray = srcMats.Select(x => x.CvPtr).ToArray();
         var labelsArray = labels.ToArray();
         NativeMethods.HandleException(
             NativeMethods.face_FaceRecognizer_train(
                 Handle, srcArray, srcArray.Length, labelsArray, labelsArray.Length));
 
-        GC.KeepAlive(src);
+        GC.KeepAlive(srcMats);
     }
 
     /// <summary>
@@ -47,12 +48,13 @@ public abstract class FaceRecognizer : Algorithm
         ArgumentNullException.ThrowIfNull(src);
         ArgumentNullException.ThrowIfNull(labels);
 
-        var srcArray = src.Select(x => x.CvPtr).ToArray();
+        var srcMats = src as Mat[] ?? [.. src];
+        var srcArray = srcMats.Select(x => x.CvPtr).ToArray();
         var labelsArray = labels.ToArray();
         NativeMethods.HandleException(
             NativeMethods.face_FaceRecognizer_update(
                 Handle, srcArray, srcArray.Length, labelsArray, labelsArray.Length));
-        GC.KeepAlive(src);
+        GC.KeepAlive(srcMats);
     }
 
     /// <summary>

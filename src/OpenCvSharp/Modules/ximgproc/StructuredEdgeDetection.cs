@@ -66,6 +66,7 @@ public class StructuredEdgeDetection : Algorithm
             NativeMethods.ximgproc_StructuredEdgeDetection_detectEdges(Handle, src.Proxy, dst.Proxy));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -81,6 +82,7 @@ public class StructuredEdgeDetection : Algorithm
             NativeMethods.ximgproc_StructuredEdgeDetection_computeOrientation(Handle, src.Proxy, dst.Proxy));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -104,6 +106,7 @@ public class StructuredEdgeDetection : Algorithm
 
         GC.KeepAlive(edgeImage.Source);
         GC.KeepAlive(orientationImage.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     }

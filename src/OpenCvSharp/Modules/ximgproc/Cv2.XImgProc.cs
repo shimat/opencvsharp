@@ -138,6 +138,7 @@ public static partial class Cv2
                     NativeMethods.ximgproc_rl_threshold(src.Proxy, rlDest.Proxy, thresh, (int)type));
 
                 GC.KeepAlive(src.Source);
+                GC.KeepAlive(rlDest.Source);
             }
 
             /// <summary>
@@ -157,6 +158,7 @@ public static partial class Cv2
 
                 GC.KeepAlive(rlSrc.Source);
                 GC.KeepAlive(rlKernel.Source);
+                GC.KeepAlive(rlDest.Source);
             }
 
             /// <summary>
@@ -179,6 +181,7 @@ public static partial class Cv2
 
                 GC.KeepAlive(rlSrc.Source);
                 GC.KeepAlive(rlKernel.Source);
+                GC.KeepAlive(rlDest.Source);
             }
 
             /// <summary>
@@ -207,6 +210,7 @@ public static partial class Cv2
                     NativeMethods.ximgproc_rl_paint(image.Proxy, rlSrc.Proxy, value));
                 
                 GC.KeepAlive(rlSrc.Source);
+                GC.KeepAlive(image.Source);
             }
 
             /// <summary>
@@ -239,6 +243,7 @@ public static partial class Cv2
                                 
                 NativeMethods.HandleException(
                     NativeMethods.ximgproc_rl_createRLEImage(runsArray, runsArray.Length, res.Proxy, sizeValue));
+                GC.KeepAlive(res.Source);
 
             }
 
@@ -263,6 +268,7 @@ public static partial class Cv2
 
                 GC.KeepAlive(rlSrc.Source);
                 GC.KeepAlive(rlKernel.Source);
+                GC.KeepAlive(rlDest.Source);
             }
         }
 
@@ -324,6 +330,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_thinning(src.Proxy, dst.Proxy, (int)thinningType));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -341,6 +348,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_anisotropicDiffusion(src.Proxy, dst.Proxy, alpha, k, niters));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         #region brightedges.hpp
@@ -382,6 +390,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_createQuaternionImage(img.Proxy, qimg.Proxy));
 
             GC.KeepAlive(img.Source);
+            GC.KeepAlive(qimg.Source);
         }
 
         /// <summary>
@@ -395,6 +404,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_qconj(qimg.Proxy, qcimg.Proxy));
 
             GC.KeepAlive(qimg.Source);
+            GC.KeepAlive(qcimg.Source);
         }
 
         /// <summary>
@@ -408,6 +418,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_qunitary(qimg.Proxy, qnimg.Proxy));
 
             GC.KeepAlive(qimg.Source);
+            GC.KeepAlive(qnimg.Source);
         }
 
         /// <summary>
@@ -423,6 +434,7 @@ public static partial class Cv2
 
             GC.KeepAlive(src1.Source);
             GC.KeepAlive(src2.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -438,6 +450,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_qdft(img.Proxy, qimg.Proxy, (int)flags, sideLeft ? 1 : 0));
 
             GC.KeepAlive(img.Source);
+            GC.KeepAlive(qimg.Source);
         }
 
         /// <summary>
@@ -453,6 +466,7 @@ public static partial class Cv2
 
             GC.KeepAlive(img.Source);
             GC.KeepAlive(templ.Source);
+            GC.KeepAlive(result.Source);
         }
 
         #endregion
@@ -472,6 +486,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_GradientDericheY(op.Proxy, dst.Proxy, alpha, omega));
 
             GC.KeepAlive(op.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -487,6 +502,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_GradientDericheX(op.Proxy, dst.Proxy, alpha, omega));
 
             GC.KeepAlive(op.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         #endregion
@@ -707,6 +723,7 @@ public static partial class Cv2
 
             GC.KeepAlive(guide.Source);
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -747,6 +764,7 @@ public static partial class Cv2
 
             GC.KeepAlive(guide.Source);
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -786,6 +804,7 @@ public static partial class Cv2
 
             GC.KeepAlive(joint.Source);
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -814,6 +833,7 @@ public static partial class Cv2
 
             GC.KeepAlive(joint.Source);
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -836,6 +856,7 @@ public static partial class Cv2
                     src.Proxy, dst.Proxy, fr, numIter, sigmaAlpha, sigmaAvg));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -863,6 +884,7 @@ public static partial class Cv2
                     src.Proxy, dst.Proxy, d, sigmaColor, sigmaSpace, numOfIter, (int)borderType));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -891,6 +913,7 @@ public static partial class Cv2
             GC.KeepAlive(guide.Source);
             GC.KeepAlive(src.Source);
             GC.KeepAlive(confidence.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -931,6 +954,7 @@ public static partial class Cv2
 
             GC.KeepAlive(guide.Source);
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         /// <summary>
@@ -947,6 +971,7 @@ public static partial class Cv2
                     src.Proxy, dst.Proxy, lambda, kappa));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         #endregion
@@ -966,6 +991,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_edgePreservingFilter(src.Proxy, dst.Proxy, d, threshold));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         #endregion
@@ -1256,6 +1282,7 @@ public static partial class Cv2
                 NativeMethods.ximgproc_PeiLinNormalization_OutputArray(i.Proxy, t.Proxy));
 
             GC.KeepAlive(i.Source);
+            GC.KeepAlive(t.Source);
         }
 
         #endregion

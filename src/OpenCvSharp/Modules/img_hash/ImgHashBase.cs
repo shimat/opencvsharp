@@ -26,6 +26,7 @@ public abstract class ImgHashBase : Algorithm
             NativeMethods.img_hash_ImgHashBase_compute(Handle, inputArr.Proxy, outputArr.Proxy));
 
         GC.KeepAlive(inputArr.Source);
+        GC.KeepAlive(outputArr.Source);
     }
 
     /// <summary>
@@ -42,6 +43,7 @@ public abstract class ImgHashBase : Algorithm
             NativeMethods.img_hash_ImgHashBase_compare(Handle, hashOne.Proxy, hashTwo.Proxy, out var ret));
         GC.KeepAlive(hashOne.Source);
         GC.KeepAlive(hashOne.Source);
+        GC.KeepAlive(hashTwo.Source);
         return ret;
     }
 }

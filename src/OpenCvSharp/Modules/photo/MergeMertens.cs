@@ -41,12 +41,14 @@ public sealed class MergeMertens : MergeExposures
     {
         ArgumentNullException.ThrowIfNull(src);
 
-        var srcArray = src.Select(s => s.CvPtr).ToArray();
+        var srcMats = src as Mat[] ?? [.. src];
+        var srcArray = srcMats.Select(s => s.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.photo_MergeMertens_process(Handle, srcArray, srcArray.Length, dst.Proxy));
 
-        GC.KeepAlive(src);
+        GC.KeepAlive(srcMats);
         GC.KeepAlive(srcArray);
+        GC.KeepAlive(dst.Source);
     }
 }

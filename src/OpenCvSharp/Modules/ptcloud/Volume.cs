@@ -123,6 +123,8 @@ public class Volume : CvObject
         NativeMethods.HandleException(
             NativeMethods.ptcloud_Volume_raycast(Handle, cameraPose.Proxy, points.Proxy, normals.Proxy));
         GC.KeepAlive(cameraPose.Source);
+        GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
     }
 
     /// <summary>
@@ -138,6 +140,9 @@ public class Volume : CvObject
         NativeMethods.HandleException(
             NativeMethods.ptcloud_Volume_raycastColor(Handle, cameraPose.Proxy, points.Proxy, normals.Proxy, colors.Proxy));
         GC.KeepAlive(cameraPose.Source);
+        GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
+        GC.KeepAlive(colors.Source);
     }
 
     /// <summary>
@@ -156,6 +161,8 @@ public class Volume : CvObject
             NativeMethods.ptcloud_Volume_raycastEx(Handle, cameraPose.Proxy, height, width, K.Proxy, points.Proxy, normals.Proxy));
         GC.KeepAlive(cameraPose.Source);
         GC.KeepAlive(K.Source);
+        GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
     }
 
     /// <summary>
@@ -175,6 +182,9 @@ public class Volume : CvObject
             NativeMethods.ptcloud_Volume_raycastExColor(Handle, cameraPose.Proxy, height, width, K.Proxy, points.Proxy, normals.Proxy, colors.Proxy));
         GC.KeepAlive(cameraPose.Source);
         GC.KeepAlive(K.Source);
+        GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
+        GC.KeepAlive(colors.Source);
     }
 
     #endregion
@@ -192,6 +202,7 @@ public class Volume : CvObject
         NativeMethods.HandleException(
             NativeMethods.ptcloud_Volume_fetchNormals(Handle, points.Proxy, normals.Proxy));
         GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
     }
 
     /// <summary>
@@ -204,6 +215,8 @@ public class Volume : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_Volume_fetchPointsNormals(Handle, points.Proxy, normals.Proxy));
+        GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
     }
 
     /// <summary>
@@ -217,6 +230,9 @@ public class Volume : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_Volume_fetchPointsNormalsColors(Handle, points.Proxy, normals.Proxy, colors.Proxy));
+        GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
+        GC.KeepAlive(colors.Source);
     }
 
     #endregion
@@ -265,6 +281,7 @@ public class Volume : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_Volume_getBoundingBox(Handle, bb.Proxy, (int)precision));
+        GC.KeepAlive(bb.Source);
     }
 
     /// <summary>

@@ -66,6 +66,7 @@ static partial class Cv2
         NativeMethods.HandleException(
             NativeMethods.video_buildOpticalFlowPyramid1(img.Proxy, pyramid.Proxy, winSize, maxLevel, withDerivatives ? 1 : 0, (int) pyrBorder, (int) derivBorder, tryReuseInputImage ? 1 : 0, out var ret));
         GC.KeepAlive(img.Source);
+        GC.KeepAlive(pyramid.Source);
         return ret;
     }
 
@@ -135,6 +136,9 @@ static partial class Cv2
         GC.KeepAlive(prevImg.Source);
         GC.KeepAlive(nextImg.Source);
         GC.KeepAlive(prevPts.Source);
+        GC.KeepAlive(nextPts.Source);
+        GC.KeepAlive(status.Source);
+        GC.KeepAlive(err.Source);
     }
     /// <summary>
     /// computes sparse optical flow using multi-scale Lucas-Kanade algorithm
@@ -210,6 +214,7 @@ static partial class Cv2
             NativeMethods.video_calcOpticalFlowFarneback(prev.Proxy, next.Proxy, flow.Proxy, pyrScale, levels, winsize, iterations, polyN, polySigma, (int) flags));
         GC.KeepAlive(prev.Source);
         GC.KeepAlive(next.Source);
+        GC.KeepAlive(flow.Source);
     }
 
     /// <summary>

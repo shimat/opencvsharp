@@ -50,6 +50,9 @@ public sealed class LargeKinfuParams
                 out var pod, intrArray.Proxy, rgbIntrArray.Proxy, icpIterations.CvPtr,
                 out var volumePod, volumePoseArray.Proxy));
             GC.KeepAlive(intr); GC.KeepAlive(rgbIntr); GC.KeepAlive(volumePose);
+            GC.KeepAlive(intrArray.Source);
+            GC.KeepAlive(rgbIntrArray.Source);
+            GC.KeepAlive(volumePoseArray.Source);
             var volumeParams = new LargeKinfuVolumeParams(volumePod, volumePose);
             return new LargeKinfuParams(pod, intr, rgbIntr, icpIterations.ToArray(), volumeParams);
         }

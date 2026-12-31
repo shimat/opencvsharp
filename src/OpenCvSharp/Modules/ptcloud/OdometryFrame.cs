@@ -64,6 +64,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getImage(Handle, image.Proxy));
+        GC.KeepAlive(image.Source);
     }
 
     /// <summary>
@@ -74,6 +75,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getGrayImage(Handle, image.Proxy));
+        GC.KeepAlive(image.Source);
     }
 
     /// <summary>
@@ -84,6 +86,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getDepth(Handle, depth.Proxy));
+        GC.KeepAlive(depth.Source);
     }
 
     /// <summary>
@@ -94,6 +97,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getProcessedDepth(Handle, depth.Proxy));
+        GC.KeepAlive(depth.Source);
     }
 
     /// <summary>
@@ -104,6 +108,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getMask(Handle, mask.Proxy));
+        GC.KeepAlive(mask.Source);
     }
 
     /// <summary>
@@ -114,6 +119,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getNormals(Handle, normals.Proxy));
+        GC.KeepAlive(normals.Source);
     }
 
     /// <summary>
@@ -138,6 +144,7 @@ public class OdometryFrame : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometryFrame_getPyramidAt(Handle, img.Proxy, (int)pyrType, new IntPtr(level)));
+        GC.KeepAlive(img.Source);
     }
 
     #endregion

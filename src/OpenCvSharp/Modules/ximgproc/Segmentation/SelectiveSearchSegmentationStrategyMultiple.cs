@@ -85,6 +85,7 @@ public class SelectiveSearchSegmentationStrategyMultiple : SelectiveSearchSegmen
         ArgumentNullException.ThrowIfNull(s1);
         NativeMethods.HandleException(
             NativeMethods.ximgproc_segmentation_createSelectiveSearchSegmentationStrategyMultiple1(s1.PtrObj, out var smartPtr));
+        GC.KeepAlive(s1);
         NativeMethods.HandleException(NativeMethods.ximgproc_segmentation_Ptr_SelectiveSearchSegmentationStrategyMultiple_get(smartPtr, out var rawPtr));
         return new SelectiveSearchSegmentationStrategyMultiple(smartPtr, rawPtr);
     }
@@ -102,6 +103,8 @@ public class SelectiveSearchSegmentationStrategyMultiple : SelectiveSearchSegmen
         ArgumentNullException.ThrowIfNull(s2);
         NativeMethods.HandleException(
             NativeMethods.ximgproc_segmentation_createSelectiveSearchSegmentationStrategyMultiple2(s1.PtrObj, s2.PtrObj, out var smartPtr));
+        GC.KeepAlive(s1);
+        GC.KeepAlive(s2);
         NativeMethods.HandleException(NativeMethods.ximgproc_segmentation_Ptr_SelectiveSearchSegmentationStrategyMultiple_get(smartPtr, out var rawPtr));
         return new SelectiveSearchSegmentationStrategyMultiple(smartPtr, rawPtr);
     }
@@ -121,6 +124,9 @@ public class SelectiveSearchSegmentationStrategyMultiple : SelectiveSearchSegmen
         ArgumentNullException.ThrowIfNull(s3);
         NativeMethods.HandleException(
             NativeMethods.ximgproc_segmentation_createSelectiveSearchSegmentationStrategyMultiple3(s1.PtrObj, s2.PtrObj, s3.PtrObj, out var smartPtr));
+        GC.KeepAlive(s1);
+        GC.KeepAlive(s2);
+        GC.KeepAlive(s3);
         NativeMethods.HandleException(NativeMethods.ximgproc_segmentation_Ptr_SelectiveSearchSegmentationStrategyMultiple_get(smartPtr, out var rawPtr));
         return new SelectiveSearchSegmentationStrategyMultiple(smartPtr, rawPtr);
     }
@@ -142,6 +148,10 @@ public class SelectiveSearchSegmentationStrategyMultiple : SelectiveSearchSegmen
         ArgumentNullException.ThrowIfNull(s4);
         NativeMethods.HandleException(
             NativeMethods.ximgproc_segmentation_createSelectiveSearchSegmentationStrategyMultiple4(s1.PtrObj, s2.PtrObj, s3.PtrObj, s4.PtrObj, out var smartPtr));
+        GC.KeepAlive(s1);
+        GC.KeepAlive(s2);
+        GC.KeepAlive(s3);
+        GC.KeepAlive(s4);
         NativeMethods.HandleException(NativeMethods.ximgproc_segmentation_Ptr_SelectiveSearchSegmentationStrategyMultiple_get(smartPtr, out var rawPtr));
         return new SelectiveSearchSegmentationStrategyMultiple(smartPtr, rawPtr);
     }

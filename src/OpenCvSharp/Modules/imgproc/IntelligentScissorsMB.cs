@@ -54,7 +54,7 @@ public class IntelligentScissorsMB : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_setWeights(
-                CvPtr, weightNonEdge, weightGradientDirection, weightGradientMagnitude));
+                Handle, weightNonEdge, weightGradientDirection, weightGradientMagnitude));
 
         return this;
     }
@@ -76,7 +76,7 @@ public class IntelligentScissorsMB : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_setGradientMagnitudeMaxLimit(
-                CvPtr, gradientMagnitudeThresholdMax));
+                Handle, gradientMagnitudeThresholdMax));
 
         return this;
     }
@@ -102,7 +102,7 @@ public class IntelligentScissorsMB : CvObject
             
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_setEdgeFeatureZeroCrossingParameters(
-                CvPtr, gradientMagnitudeMinValue));
+                Handle, gradientMagnitudeMinValue));
 
         return this;
     }
@@ -124,7 +124,7 @@ public class IntelligentScissorsMB : CvObject
             
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_setEdgeFeatureCannyParameters(
-                CvPtr, threshold1, threshold2, apertureSize, l2gradient ? 1 : 0));
+                Handle, threshold1, threshold2, apertureSize, l2gradient ? 1 : 0));
 
         return this;
     }
@@ -140,7 +140,8 @@ public class IntelligentScissorsMB : CvObject
             
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_applyImage(
-                CvPtr, image.Proxy));
+                Handle, image.Proxy));
+        GC.KeepAlive(image.Source);
 
         return this;
     }
@@ -162,7 +163,11 @@ public class IntelligentScissorsMB : CvObject
             
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_applyImageFeatures(
-                CvPtr, nonEdge.Proxy, gradientDirection.Proxy, gradientMagnitude.Proxy, image.Proxy));
+                Handle, nonEdge.Proxy, gradientDirection.Proxy, gradientMagnitude.Proxy, image.Proxy));
+        GC.KeepAlive(nonEdge.Source);
+        GC.KeepAlive(gradientDirection.Source);
+        GC.KeepAlive(gradientMagnitude.Source);
+        GC.KeepAlive(image.Source);
 
         return this;
     }
@@ -178,7 +183,7 @@ public class IntelligentScissorsMB : CvObject
             
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_buildMap(
-                CvPtr, sourcePt));
+                Handle, sourcePt));
     }
 
     /// <summary>
@@ -195,6 +200,7 @@ public class IntelligentScissorsMB : CvObject
             
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_getContour(
-                CvPtr, targetPt, contour.Proxy, backward ? 1 : 0));
+                Handle, targetPt, contour.Proxy, backward ? 1 : 0));
+        GC.KeepAlive(contour.Source);
     }
 }

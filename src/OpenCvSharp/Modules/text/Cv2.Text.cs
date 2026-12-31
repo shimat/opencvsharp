@@ -39,6 +39,8 @@ public static partial class Cv2
                     chainBBs.Proxy));
             
             GC.KeepAlive(input.Source);
+            GC.KeepAlive(draw.Source);
+            GC.KeepAlive(chainBBs.Source);
 
             return result.ToArray();
         }

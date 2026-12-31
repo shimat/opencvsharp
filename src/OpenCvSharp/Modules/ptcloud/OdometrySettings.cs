@@ -61,6 +61,7 @@ public class OdometrySettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometrySettings_getCameraMatrix(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>
@@ -82,6 +83,7 @@ public class OdometrySettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometrySettings_getIterCounts(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>
@@ -103,6 +105,7 @@ public class OdometrySettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_OdometrySettings_getMinGradientMagnitudes(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     #endregion

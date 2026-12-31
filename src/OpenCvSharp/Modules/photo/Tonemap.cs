@@ -46,6 +46,7 @@ public class Tonemap : Algorithm
             NativeMethods.photo_Tonemap_process(Handle, src.Proxy, dst.Proxy));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>

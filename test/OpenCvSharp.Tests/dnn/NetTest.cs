@@ -25,4 +25,13 @@ public class NetTest : TestBase
         using var net = new Net();
         Assert.Empty(net.GetLayerNames());
     }
+
+    [Fact]
+    public void SetInputDisposedBlob()
+    {
+        using var net = new Net();
+        var blob = new Mat();
+        blob.Dispose();
+        Assert.Throws<ObjectDisposedException>(() => net.SetInput(blob));
+    }
 }

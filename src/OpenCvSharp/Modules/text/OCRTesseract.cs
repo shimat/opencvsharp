@@ -128,8 +128,8 @@ public sealed class OCRTesseract : BaseOCR
         NativeMethods.HandleException(
             NativeMethods.text_OCRTesseract_run2(
                 Handle,
-                image.CvPtr,
-                mask.CvPtr,
+                image.Handle,
+                mask.Handle,
                 outputTextString.CvPtr,
                 componentRectsVector.CvPtr,
                 componentTextsVector.CvPtr,
@@ -139,8 +139,6 @@ public sealed class OCRTesseract : BaseOCR
         componentRects = componentRectsVector.ToArray();
         componentTexts = componentTextsVector.ToArray();
         componentConfidences = componentConfidencesVector.ToArray();
-
-        GC.KeepAlive(image);
     }
 
     /// <summary>

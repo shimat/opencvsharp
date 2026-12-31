@@ -1630,7 +1630,8 @@ public class VideoCapture : CvObject
     {
         ArgumentNullException.ThrowIfNull(streams);
 
-        var streamPtrs = streams.Select(s =>
+        var streamArray = streams.ToArray();
+        var streamPtrs = streamArray.Select(s =>
         {
             if (s is null)
                 throw new ArgumentException($"{nameof(streams)} contains null", nameof(streams));
@@ -1647,7 +1648,7 @@ public class VideoCapture : CvObject
                 timeoutNs,
                 out var ret));
 
-        GC.KeepAlive(streams);
+        GC.KeepAlive(streamArray);
         readyIndex = readyIndexVec.ToArray();
         return ret != 0;
     }

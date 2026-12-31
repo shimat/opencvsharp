@@ -67,6 +67,8 @@ public class ANNIndex : CvPtrObject
         NativeMethods.HandleException(
             NativeMethods.features_ANNIndex_knnSearch(Handle, query.Proxy, indices.Proxy, dists.Proxy, knn, searchK));
         GC.KeepAlive(query.Source);
+        GC.KeepAlive(indices.Source);
+        GC.KeepAlive(dists.Source);
     }
 
     /// <summary>

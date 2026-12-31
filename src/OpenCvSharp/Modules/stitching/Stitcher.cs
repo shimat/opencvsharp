@@ -303,13 +303,14 @@ namespace OpenCvSharp
         {
             ArgumentNullException.ThrowIfNull(images);
 
-            var imagesPtrs = images.Select(x => x.CvPtr).ToArray();
+            var imagesArray = images as Mat[] ?? [.. images];
+            var imagesPtrs = imagesArray.Select(x => x.CvPtr).ToArray();
 
             NativeMethods.HandleException(
                 NativeMethods.stitching_Stitcher_estimateTransform_MatArray1(
                     Handle, imagesPtrs, imagesPtrs.Length, out var ret));
 
-            GC.KeepAlive(images);
+            GC.KeepAlive(imagesArray);
             return (Status)ret;
         }
 
@@ -325,7 +326,8 @@ namespace OpenCvSharp
             ArgumentNullException.ThrowIfNull(images);
             ArgumentNullException.ThrowIfNull(rois);
 
-            var imagesPtrs = images.Select(x => x.CvPtr).ToArray();
+            var imagesArray = images as Mat[] ?? [.. images];
+            var imagesPtrs = imagesArray.Select(x => x.CvPtr).ToArray();
             using var roisPointer = new ArrayAddress2<Rect>(rois);
             NativeMethods.HandleException(
                 NativeMethods.stitching_Stitcher_estimateTransform_MatArray2(
@@ -333,7 +335,7 @@ namespace OpenCvSharp
                     roisPointer.GetPointer(), roisPointer.GetDim1Length(), roisPointer.GetDim2Lengths(),
                     out var ret));
 
-            GC.KeepAlive(images);
+            GC.KeepAlive(imagesArray);
             return (Status)ret;
         }
 
@@ -383,11 +385,12 @@ namespace OpenCvSharp
         {
             ArgumentNullException.ThrowIfNull(images);
 
-            var imagesPtrs = images.Select(x => x.CvPtr).ToArray();
+            var imagesArray = images as Mat[] ?? [.. images];
+            var imagesPtrs = imagesArray.Select(x => x.CvPtr).ToArray();
             NativeMethods.HandleException(
                 NativeMethods.stitching_Stitcher_composePanorama2_MatArray(Handle, imagesPtrs, imagesPtrs.Length, pano.Proxy, out var ret));
 
-            GC.KeepAlive(images);
+            GC.KeepAlive(imagesArray);
             GC.KeepAlive(pano.Source);
             return (Status)ret;
         }
@@ -419,12 +422,13 @@ namespace OpenCvSharp
         {
             ArgumentNullException.ThrowIfNull(images);
 
-            var imagesPtrs = images.Select(x => x.CvPtr).ToArray();
+            var imagesArray = images as Mat[] ?? [.. images];
+            var imagesPtrs = imagesArray.Select(x => x.CvPtr).ToArray();
 
             NativeMethods.HandleException(
                 NativeMethods.stitching_Stitcher_stitch1_MatArray(Handle, imagesPtrs, imagesPtrs.Length, pano.Proxy, out var ret));
 
-            GC.KeepAlive(images);
+            GC.KeepAlive(imagesArray);
             GC.KeepAlive(pano.Source);
 
             return (Status)ret;
@@ -462,13 +466,14 @@ namespace OpenCvSharp
             ArgumentNullException.ThrowIfNull(images);
             ArgumentNullException.ThrowIfNull(rois);
 
-            var imagesPtrs = images.Select(x => x.CvPtr).ToArray();
+            var imagesArray = images as Mat[] ?? [.. images];
+            var imagesPtrs = imagesArray.Select(x => x.CvPtr).ToArray();
 
             using var roisPointer = new ArrayAddress2<Rect>(rois);
             NativeMethods.HandleException(
                 NativeMethods.stitching_Stitcher_stitch2_MatArray(Handle, imagesPtrs, imagesPtrs.Length, roisPointer.GetPointer(), roisPointer.GetDim1Length(), roisPointer.GetDim2Lengths(), pano.Proxy, out var ret));
 
-            GC.KeepAlive(images);
+            GC.KeepAlive(imagesArray);
             GC.KeepAlive(pano.Source);
             return (Status)ret;
         }

@@ -40,6 +40,7 @@ public class StaticSaliencySpectralResidual : Algorithm
             NativeMethods.saliency_StaticSaliencySpectralResidual_computeSaliency(
                 Handle, image.Proxy, saliencyMap.Proxy, out var ret));
         GC.KeepAlive(image.Source);
+        GC.KeepAlive(saliencyMap.Source);
         return ret != 0;
     }
 
@@ -57,6 +58,7 @@ public class StaticSaliencySpectralResidual : Algorithm
             NativeMethods.saliency_StaticSaliencySpectralResidual_computeBinaryMap(
                 Handle, saliencyMap.Proxy, binaryMap.Proxy, out var ret));
         GC.KeepAlive(saliencyMap.Source);
+        GC.KeepAlive(binaryMap.Source);
         return ret != 0;
     }
 

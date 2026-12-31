@@ -31,14 +31,18 @@ static partial class Cv2
         ArgumentNullException.ThrowIfNull(objectPoints);
         ArgumentNullException.ThrowIfNull(imagePoints);
 
-        var objectPointsPtrs = objectPoints.Select(x => x.CvPtr).ToArray();
-        var imagePointsPtrs = imagePoints.Select(x => x.CvPtr).ToArray();
+        var objectPointsArray = objectPoints as Mat[] ?? [.. objectPoints];
+        var objectPointsPtrs = objectPointsArray.Select(x => x.CvPtr).ToArray();
+        var imagePointsArray = imagePoints as Mat[] ?? [.. imagePoints];
+        var imagePointsPtrs = imagePointsArray.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.calib_initCameraMatrix2D_Mat(
                 objectPointsPtrs, objectPointsPtrs.Length,
                 imagePointsPtrs, imagePointsPtrs.Length, imageSize, aspectRatio,
                 out var matPtr));
+        GC.KeepAlive(imagePointsArray);
+        GC.KeepAlive(objectPointsArray);
         return new Mat(matPtr);
     }
 
@@ -89,6 +93,7 @@ static partial class Cv2
             NativeMethods.calib_findChessboardCorners_InputArray(
                 image.Proxy, patternSize, corners.Proxy, (int) flags, out var ret));
         GC.KeepAlive(image.Source);
+        GC.KeepAlive(corners.Source);
         return ret != 0;
     }
     /// <summary>
@@ -263,8 +268,10 @@ static partial class Cv2
         var criteria0 = criteria.GetValueOrDefault(
             new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 30, Double.Epsilon));
 
-        var objectPointsPtrs = objectPoints.Select(x => x.CvPtr).ToArray();
-        var imagePointsPtrs = imagePoints.Select(x => x.CvPtr).ToArray();
+        var objectPointsArray = objectPoints as Mat[] ?? [.. objectPoints];
+        var objectPointsPtrs = objectPointsArray.Select(x => x.CvPtr).ToArray();
+        var imagePointsArray = imagePoints as Mat[] ?? [.. imagePoints];
+        var imagePointsPtrs = imagePointsArray.Select(x => x.CvPtr).ToArray();
 
         using var rvecsVec = new VectorOfMat();
         using var tvecsVec = new VectorOfMat();
@@ -276,8 +283,8 @@ static partial class Cv2
                 rvecsVec.CvPtr, tvecsVec.CvPtr, (int) flags, criteria0, out var ret));
         GC.KeepAlive(cameraMatrix.Source);
         GC.KeepAlive(distCoeffs.Source);
-        GC.KeepAlive(objectPoints);
-        GC.KeepAlive(imagePoints);
+        GC.KeepAlive(objectPointsArray);
+        GC.KeepAlive(imagePointsArray);
         rvecs = rvecsVec.ToArray();
         tvecs = tvecsVec.ToArray();
 
@@ -388,8 +395,10 @@ static partial class Cv2
         var criteria0 = criteria.GetValueOrDefault(
             new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 30, Double.Epsilon));
 
-        var objectPointsPtrs = objectPoints.Select(x => x.CvPtr).ToArray();
-        var imagePointsPtrs = imagePoints.Select(x => x.CvPtr).ToArray();
+        var objectPointsArray = objectPoints as Mat[] ?? [.. objectPoints];
+        var objectPointsPtrs = objectPointsArray.Select(x => x.CvPtr).ToArray();
+        var imagePointsArray = imagePoints as Mat[] ?? [.. imagePoints];
+        var imagePointsPtrs = imagePointsArray.Select(x => x.CvPtr).ToArray();
 
         using var rvecsVec = new VectorOfMat();
         using var tvecsVec = new VectorOfMat();
@@ -402,8 +411,8 @@ static partial class Cv2
         GC.KeepAlive(cameraMatrix.Source);
         GC.KeepAlive(distCoeffs.Source);
         GC.KeepAlive(newObjPoints.Source);
-        GC.KeepAlive(objectPoints);
-        GC.KeepAlive(imagePoints);
+        GC.KeepAlive(objectPointsArray);
+        GC.KeepAlive(imagePointsArray);
         rvecs = rvecsVec.ToArray();
         tvecs = tvecsVec.ToArray();
 
@@ -447,10 +456,14 @@ static partial class Cv2
 
         var criteria0 = criteria.GetValueOrDefault(
             new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 100, 1e-6));
-        var op1 = objectPoints1.Select(x => x.CvPtr).ToArray();
-        var op2 = objectPoints2.Select(x => x.CvPtr).ToArray();
-        var ip1 = imagePoints1.Select(x => x.CvPtr).ToArray();
-        var ip2 = imagePoints2.Select(x => x.CvPtr).ToArray();
+        var objectPoints1Array = objectPoints1 as Mat[] ?? [.. objectPoints1];
+        var op1 = objectPoints1Array.Select(x => x.CvPtr).ToArray();
+        var objectPoints2Array = objectPoints2 as Mat[] ?? [.. objectPoints2];
+        var op2 = objectPoints2Array.Select(x => x.CvPtr).ToArray();
+        var imagePoints1Array = imagePoints1 as Mat[] ?? [.. imagePoints1];
+        var ip1 = imagePoints1Array.Select(x => x.CvPtr).ToArray();
+        var imagePoints2Array = imagePoints2 as Mat[] ?? [.. imagePoints2];
+        var ip2 = imagePoints2Array.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.calib_registerCameras(
@@ -463,10 +476,15 @@ static partial class Cv2
         GC.KeepAlive(distCoeffs1.Source);
         GC.KeepAlive(cameraMatrix2.Source);
         GC.KeepAlive(distCoeffs2.Source);
-        GC.KeepAlive(objectPoints1);
-        GC.KeepAlive(objectPoints2);
-        GC.KeepAlive(imagePoints1);
-        GC.KeepAlive(imagePoints2);
+        GC.KeepAlive(objectPoints1Array);
+        GC.KeepAlive(objectPoints2Array);
+        GC.KeepAlive(imagePoints1Array);
+        GC.KeepAlive(imagePoints2Array);
+        GC.KeepAlive(r.Source);
+        GC.KeepAlive(t.Source);
+        GC.KeepAlive(e.Source);
+        GC.KeepAlive(f.Source);
+        GC.KeepAlive(perViewErrors.Source);
         return ret;
     }
 
@@ -513,16 +531,17 @@ static partial class Cv2
         var criteria0 = criteria.GetValueOrDefault(
             new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 100, double.Epsilon));
 
-        var objPointsPtrs = objPoints.Select(x => x.CvPtr).ToArray();
+        var objPointsArray = objPoints as Mat[] ?? [.. objPoints];
+        var objPointsPtrs = objPointsArray.Select(x => x.CvPtr).ToArray();
 
         var framesPerCamera = new int[imagePoints.Count];
-        var flatImagePoints = new List<IntPtr>();
+        var flatImagePoints = new List<Mat>();
         for (var c = 0; c < imagePoints.Count; c++)
         {
             var frames = imagePoints[c];
             framesPerCamera[c] = frames.Count;
             for (var fr = 0; fr < frames.Count; fr++)
-                flatImagePoints.Add(frames[fr].CvPtr);
+                flatImagePoints.Add(frames[fr]);
         }
 
         var imageSizeArray = imageSize as Size[] ?? imageSize.ToArray();
@@ -532,10 +551,11 @@ static partial class Cv2
         using var rsVec = new VectorOfMat();
         using var tsVec = new VectorOfMat();
 
+        var flatImagePointsPtrs = flatImagePoints.Select(x => x.CvPtr).ToArray();
         NativeMethods.HandleException(
             NativeMethods.calib_calibrateMultiview(
                 objPointsPtrs, objPointsPtrs.Length,
-                flatImagePoints.ToArray(), framesPerCamera.Length, framesPerCamera,
+                flatImagePointsPtrs, framesPerCamera.Length, framesPerCamera,
                 imageSizeArray, imageSizeArray.Length,
                 detectionMask.Proxy, models.Proxy,
                 ksVec.CvPtr, distVec.CvPtr, rsVec.CvPtr, tsVec.CvPtr,
@@ -546,8 +566,8 @@ static partial class Cv2
         rs = rsVec.ToArray();
         ts = tsVec.ToArray();
 
-        GC.KeepAlive(objPoints);
-        GC.KeepAlive(imagePoints);
+        GC.KeepAlive(objPointsArray);
+        GC.KeepAlive(flatImagePoints);
         GC.KeepAlive(detectionMask.Source);
         GC.KeepAlive(models.Source);
         GC.KeepAlive(flagsForIntrinsics.Source);
@@ -588,9 +608,12 @@ static partial class Cv2
         ArgumentNullException.ThrowIfNull(imagePoints1);
         ArgumentNullException.ThrowIfNull(imagePoints2);
 
-        var opPtrs = objectPoints.Select(x => x.CvPtr).ToArray();
-        var ip1Ptrs = imagePoints1.Select(x => x.CvPtr).ToArray();
-        var ip2Ptrs = imagePoints2.Select(x => x.CvPtr).ToArray();
+        var objectPointsArray = objectPoints as Mat[] ?? [.. objectPoints];
+        var opPtrs = objectPointsArray.Select(x => x.CvPtr).ToArray();
+        var imagePoints1Array = imagePoints1 as Mat[] ?? [.. imagePoints1];
+        var ip1Ptrs = imagePoints1Array.Select(x => x.CvPtr).ToArray();
+        var imagePoints2Array = imagePoints2 as Mat[] ?? [.. imagePoints2];
+        var ip2Ptrs = imagePoints2Array.Select(x => x.CvPtr).ToArray();
 
         var criteria0 = criteria.GetValueOrDefault(
             new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 30, 1e-6));
@@ -612,9 +635,9 @@ static partial class Cv2
         GC.KeepAlive(T.Source);
         GC.KeepAlive(E.Source);
         GC.KeepAlive(F.Source);
-        GC.KeepAlive(objectPoints);
-        GC.KeepAlive(imagePoints1);
-        GC.KeepAlive(imagePoints2);
+        GC.KeepAlive(objectPointsArray);
+        GC.KeepAlive(imagePoints1Array);
+        GC.KeepAlive(imagePoints2Array);
 
         return ret;
     }
@@ -764,6 +787,8 @@ static partial class Cv2
         GC.KeepAlive(t_gripper2base);
         GC.KeepAlive(R_target2cam);
         GC.KeepAlive(t_target2cam);
+        GC.KeepAlive(R_cam2gripper.Source);
+        GC.KeepAlive(t_cam2gripper.Source);
 
         foreach (var mat in R_gripper2baseArray) GC.KeepAlive(mat);
         foreach (var mat in t_gripper2baseArray) GC.KeepAlive(mat);
@@ -839,6 +864,10 @@ static partial class Cv2
                 t_base2gripperPtrArray, t_base2gripperPtrArray.Length,
                 R_base2world.Proxy, t_base2world.Proxy, R_gripper2cam.Proxy, t_gripper2cam.Proxy,
                 (int)method));
+        GC.KeepAlive(R_base2world.Source);
+        GC.KeepAlive(t_base2world.Source);
+        GC.KeepAlive(R_gripper2cam.Source);
+        GC.KeepAlive(t_gripper2cam.Source);
 
         foreach (var mat in R_world2camArray) GC.KeepAlive(mat);
         foreach (var mat in t_world2camArray) GC.KeepAlive(mat);

@@ -245,7 +245,7 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus aruco_Dictionary_identify(
         OpenCvSafeHandle obj,
-        IntPtr onlyBits,
+        OpenCvSafeHandle onlyBits,
         out int idx,
         out int rotation,
         double maxCorrectionRate,
@@ -254,7 +254,7 @@ partial class NativeMethods
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus aruco_Dictionary_identify_withThreshold(
         OpenCvSafeHandle obj,
-        IntPtr onlyCellPixelRatio,
+        OpenCvSafeHandle onlyCellPixelRatio,
         out int idx,
         out int rotation,
         double maxCorrectionRate,
@@ -288,15 +288,15 @@ partial class NativeMethods
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus aruco_Dictionary_getByteListFromBits(
-        IntPtr bits,
-        IntPtr returnValue);
+        OpenCvSafeHandle bits,
+        OpenCvSafeHandle returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus aruco_Dictionary_getBitsFromByteList(
-        IntPtr byteList,
+        OpenCvSafeHandle byteList,
         int markerSize,
         int rotationId,
-        IntPtr returnValue);
+        OpenCvSafeHandle returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus aruco_Dictionary_getMarkerBits(

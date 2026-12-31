@@ -20,6 +20,7 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(inpaintMask.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -43,6 +44,7 @@ static partial class Cv2
             NativeMethods.photo_fastNlMeansDenoising(src.Proxy, dst.Proxy, h, templateWindowSize, searchWindowSize));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -67,6 +69,7 @@ static partial class Cv2
             NativeMethods.photo_fastNlMeansDenoisingColored(src.Proxy, dst.Proxy, h, hColor, templateWindowSize, searchWindowSize));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -91,7 +94,8 @@ static partial class Cv2
     {
         ArgumentNullException.ThrowIfNull(srcImgs);
 
-        var srcImgPtrs = srcImgs.Select(x => x.CvPtr).ToArray();
+        var srcImgArray = srcImgs as Mat[] ?? [.. srcImgs];
+        var srcImgPtrs = srcImgArray.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.photo_fastNlMeansDenoisingMulti(
@@ -99,7 +103,8 @@ static partial class Cv2
                 imgToDenoiseIndex,
                 temporalWindowSize, h, templateWindowSize, searchWindowSize));
 
-        GC.KeepAlive(srcImgs);
+        GC.KeepAlive(srcImgArray);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -123,14 +128,16 @@ static partial class Cv2
         int templateWindowSize = 7, int searchWindowSize = 21)
     {
         ArgumentNullException.ThrowIfNull(srcImgs);
-        var srcImgPtrs = srcImgs.Select(x => x.CvPtr).ToArray();
+        var srcImgArray = srcImgs as Mat[] ?? [.. srcImgs];
+        var srcImgPtrs = srcImgArray.Select(x => x.CvPtr).ToArray();
 
         NativeMethods.HandleException(
             NativeMethods.photo_fastNlMeansDenoisingColoredMulti(
                 srcImgPtrs, srcImgPtrs.Length, dst.Proxy, imgToDenoiseIndex,
                 temporalWindowSize, h, hColor, templateWindowSize, searchWindowSize));
 
-        GC.KeepAlive(srcImgs);
+        GC.KeepAlive(srcImgArray);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -180,6 +187,8 @@ static partial class Cv2
             NativeMethods.photo_decolor(src.Proxy, grayscale.Proxy, colorBoost.Proxy));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(grayscale.Source);
+        GC.KeepAlive(colorBoost.Source);
     }
 
     /// <summary>
@@ -207,6 +216,7 @@ static partial class Cv2
         GC.KeepAlive(src.Source);
         GC.KeepAlive(dst.Source);
         GC.KeepAlive(mask.Source);
+        GC.KeepAlive(blend.Source);
     }
 
     /// <summary>
@@ -229,6 +239,7 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(mask.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -254,6 +265,7 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(mask.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -278,6 +290,7 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(mask.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -299,6 +312,7 @@ static partial class Cv2
                 src.Proxy, dst.Proxy, (int) flags, sigmaS, sigmaR));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -317,6 +331,7 @@ static partial class Cv2
                 src.Proxy, dst.Proxy, sigmaS, sigmaR));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -337,6 +352,8 @@ static partial class Cv2
                 src.Proxy, dst1.Proxy, dst2.Proxy, sigmaS, sigmaR, shadeFactor));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst1.Source);
+        GC.KeepAlive(dst2.Source);
     }
 
     /// <summary>
@@ -358,6 +375,7 @@ static partial class Cv2
                 src.Proxy, dst.Proxy, sigmaS, sigmaR));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>

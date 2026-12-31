@@ -40,6 +40,7 @@ public class MotionSaliencyBinWangApr2014 : Algorithm
             NativeMethods.saliency_MotionSaliencyBinWangApr2014_computeSaliency(
                 Handle, image.Proxy, saliencyMap.Proxy, out var ret));
         GC.KeepAlive(image.Source);
+        GC.KeepAlive(saliencyMap.Source);
         return ret != 0;
     }
 

@@ -481,9 +481,11 @@ public class Net : CvObject
     public void SetInput(Mat blob, string name = "")
     {
         ArgumentNullException.ThrowIfNull(blob);
+        ThrowIfDisposed();
+        blob.ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.dnn_Net_setInput(Handle, blob.CvPtr, name));
+            NativeMethods.dnn_Net_setInput(Handle, blob.Handle, name));
     }
 
     /// <summary>

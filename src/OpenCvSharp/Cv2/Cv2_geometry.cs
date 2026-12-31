@@ -352,6 +352,8 @@ static partial class Cv2
             NativeMethods.geometry_matMulDeriv(a.Proxy, b.Proxy, dABdA.Proxy, dABdB.Proxy));
         GC.KeepAlive(a.Source);
         GC.KeepAlive(b.Source);
+        GC.KeepAlive(dABdA.Source);
+        GC.KeepAlive(dABdB.Source);
     }
 
     /// <summary>
@@ -623,6 +625,8 @@ static partial class Cv2
         GC.KeepAlive(imagePoints.Source);
         GC.KeepAlive(cameraMatrix.Source);
         GC.KeepAlive(distCoeffs.Source);
+        GC.KeepAlive(rvec.Source);
+        GC.KeepAlive(tvec.Source);
     }
 
     /// <summary>
@@ -796,6 +800,9 @@ static partial class Cv2
         GC.KeepAlive(imagePoints.Source);
         GC.KeepAlive(cameraMatrix.Source);
         GC.KeepAlive(distCoeffs.Source);
+        GC.KeepAlive(rvec.Source);
+        GC.KeepAlive(tvec.Source);
+        GC.KeepAlive(inliers.Source);
     }
 
     /// <summary>
@@ -1079,6 +1086,7 @@ static partial class Cv2
         NativeMethods.HandleException(
             NativeMethods.geometry_convertPointsFromHomogeneous_InputArray(src.Proxy, dst.Proxy));
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -1125,6 +1133,7 @@ static partial class Cv2
         NativeMethods.HandleException(
             NativeMethods.geometry_convertPointsHomogeneous(src.Proxy, dst.Proxy));
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -1155,6 +1164,7 @@ static partial class Cv2
                 param1, param2, mask.Proxy, out var ret));
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
+        GC.KeepAlive(mask.Source);
         return new Mat(ret);
     }
 
@@ -1194,6 +1204,7 @@ static partial class Cv2
                 points1Array, points1Array.Length,
                 points2Array, points2Array.Length, (int) method,
                 param1, param2, mask.Proxy, out var ret));
+        GC.KeepAlive(mask.Source);
         return new Mat(ret);
     }
 
@@ -1233,6 +1244,7 @@ static partial class Cv2
                 points1Array, points1Array.Length,
                 points2Array, points2Array.Length, (int) method,
                 param1, param2, mask.Proxy, out var ret));
+        GC.KeepAlive(mask.Source);
         return new Mat(ret);
     }
 
@@ -1277,6 +1289,7 @@ static partial class Cv2
 
         GC.KeepAlive(F.Source);
         GC.KeepAlive(points.Source);
+        GC.KeepAlive(lines.Source);
     }
 
     /// <summary>
@@ -1370,6 +1383,7 @@ static partial class Cv2
         GC.KeepAlive(projMatr2.Source);
         GC.KeepAlive(projPoints1.Source);
         GC.KeepAlive(projPoints2.Source);
+        GC.KeepAlive(points4D.Source);
     }
 
 
@@ -1440,6 +1454,8 @@ static partial class Cv2
         GC.KeepAlive(F.Source);
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
+        GC.KeepAlive(newPoints1.Source);
+        GC.KeepAlive(newPoints2.Source);
     }
 
     /// <summary>
@@ -1509,6 +1525,9 @@ static partial class Cv2
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
         GC.KeepAlive(cameraMatrix.Source);
+        GC.KeepAlive(R.Source);
+        GC.KeepAlive(t.Source);
+        GC.KeepAlive(mask.Source);
 
         return ret;
     }
@@ -1543,6 +1562,9 @@ static partial class Cv2
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
         GC.KeepAlive(pp);
+        GC.KeepAlive(R.Source);
+        GC.KeepAlive(t.Source);
+        GC.KeepAlive(mask.Source);
 
         return ret;
     }
@@ -1578,6 +1600,10 @@ static partial class Cv2
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
         GC.KeepAlive(cameraMatrix.Source);
+        GC.KeepAlive(R.Source);
+        GC.KeepAlive(t.Source);
+        GC.KeepAlive(mask.Source);
+        GC.KeepAlive(triangulatedPoints.Source);
 
         return ret;
     }
@@ -1613,6 +1639,7 @@ static partial class Cv2
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
         GC.KeepAlive(cameraMatrix.Source);
+        GC.KeepAlive(mask.Source);
         return new Mat(ret);
     }
 
@@ -1647,6 +1674,7 @@ static partial class Cv2
 
         GC.KeepAlive(points1.Source);
         GC.KeepAlive(points2.Source);
+        GC.KeepAlive(mask.Source);
         return new Mat(ret);
     }
 
@@ -1672,6 +1700,8 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(dst.Source);
+        GC.KeepAlive(outVal.Source);
+        GC.KeepAlive(inliers.Source);
         return ret;
     }
 
@@ -1690,6 +1720,7 @@ static partial class Cv2
 
         GC.KeepAlive(pt1.Source);
         GC.KeepAlive(pt2.Source);
+        GC.KeepAlive(f.Source);
 
         return ret;
     }
@@ -2049,6 +2080,8 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(dst.Source);
+        GC.KeepAlive(outVal.Source);
+        GC.KeepAlive(inliers.Source);
         return ret != 0;
     }
 

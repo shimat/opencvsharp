@@ -98,6 +98,7 @@ public class SuperpixelLSC : Algorithm
         NativeMethods.HandleException(
             NativeMethods.ximgproc_SuperpixelLSC_getLabels(
                 Handle, labelsOut.Proxy));
+        GC.KeepAlive(labelsOut.Source);
     }
 
     /// <summary>
@@ -113,6 +114,7 @@ public class SuperpixelLSC : Algorithm
         NativeMethods.HandleException(
             NativeMethods.ximgproc_SuperpixelLSC_getLabelContourMask(
                 Handle, image.Proxy, thickLine ? 1 : 0));
+        GC.KeepAlive(image.Source);
     }
 
     /// <summary>

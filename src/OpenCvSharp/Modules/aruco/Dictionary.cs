@@ -1,4 +1,4 @@
-﻿using OpenCvSharp.Internal;
+using OpenCvSharp.Internal;
 
 namespace OpenCvSharp.Aruco;
 
@@ -167,7 +167,7 @@ public class Dictionary : CvObject
         ThrowIfDisposed();
 
         NativeMethods.HandleException(
-            NativeMethods.aruco_Dictionary_identify(Handle, onlyBits.CvPtr, out idx, out rotation, maxCorrectionRate, out var ret));
+            NativeMethods.aruco_Dictionary_identify(Handle, onlyBits.Handle, out idx, out rotation, maxCorrectionRate, out var ret));
 
         var identified = ret != 0;
         if (!identified)
@@ -193,7 +193,7 @@ public class Dictionary : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.aruco_Dictionary_identify_withThreshold(
-                Handle, onlyCellPixelRatio.CvPtr, out idx, out rotation, maxCorrectionRate, validBitIdThreshold, out var ret));
+                Handle, onlyCellPixelRatio.Handle, out idx, out rotation, maxCorrectionRate, validBitIdThreshold, out var ret));
 
         var identified = ret != 0;
         if (!identified)
@@ -215,6 +215,7 @@ public class Dictionary : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.aruco_Dictionary_getDistanceToId(Handle, bits.Proxy, id, allRotations ? 1 : 0, out var ret));
+        GC.KeepAlive(bits.Source);
         
         return ret;
     }
@@ -254,6 +255,7 @@ public class Dictionary : CvObject
         
         NativeMethods.HandleException(
             NativeMethods.aruco_Dictionary_generateImageMarker(Handle, id, sidePixels, img.Proxy, borderBits));
+        GC.KeepAlive(img.Source);
         
     }
     
@@ -269,7 +271,7 @@ public class Dictionary : CvObject
 
         var ret = new Mat();
         NativeMethods.HandleException(
-            NativeMethods.aruco_Dictionary_getByteListFromBits(bits.CvPtr, ret.CvPtr));
+            NativeMethods.aruco_Dictionary_getByteListFromBits(bits.Handle, ret.Handle));
         return ret;
     }
     
@@ -287,7 +289,7 @@ public class Dictionary : CvObject
 
         var ret = new Mat();
         NativeMethods.HandleException(
-            NativeMethods.aruco_Dictionary_getBitsFromByteList(byteList.CvPtr, markerSize, rotationId, ret.CvPtr));
+            NativeMethods.aruco_Dictionary_getBitsFromByteList(byteList.Handle, markerSize, rotationId, ret.Handle));
         return ret;
     }
 

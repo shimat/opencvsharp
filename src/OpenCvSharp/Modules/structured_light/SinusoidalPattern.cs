@@ -88,6 +88,7 @@ public sealed class SinusoidalPattern : StructuredLightPattern
         GC.KeepAlive(wrappedPhaseMap.Source);
         GC.KeepAlive(shadowMask.Source);
         GC.KeepAlive(fundamental.Source);
+        GC.KeepAlive(effectiveMask.Source);
     }
 
     /// <summary>Unwraps a phase map to remove phase ambiguities.</summary>
@@ -117,6 +118,7 @@ public sealed class SinusoidalPattern : StructuredLightPattern
         GC.KeepAlive(wrappedPhaseMap.Source);
         GC.KeepAlive(unwrappedPhaseMap.Source);
         GC.KeepAlive(shadowMask.Source);
+        GC.KeepAlive(effectiveMask.Source);
     }
 
     /// <summary>OpenCV 5.0.0 does not implement projector-camera matching.</summary>

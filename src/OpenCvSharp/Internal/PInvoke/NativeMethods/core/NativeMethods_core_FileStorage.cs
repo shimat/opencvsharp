@@ -135,10 +135,10 @@ partial class NativeMethods
     public static partial ExceptionStatus core_FileStorage_shift_double(OpenCvSafeHandle fs, double val);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_FileStorage_shift_Mat(OpenCvSafeHandle fs, IntPtr val);
+    public static partial ExceptionStatus core_FileStorage_shift_Mat(OpenCvSafeHandle fs, OpenCvSafeHandle val);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-    public static partial ExceptionStatus core_FileStorage_shift_SparseMat(OpenCvSafeHandle fs, IntPtr val);
+    public static partial ExceptionStatus core_FileStorage_shift_SparseMat(OpenCvSafeHandle fs, OpenCvSafeHandle val);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus core_FileStorage_shift_Range(OpenCvSafeHandle fs, Range val);

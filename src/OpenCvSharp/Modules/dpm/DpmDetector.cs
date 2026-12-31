@@ -48,7 +48,7 @@ public sealed class DpmDetector : CvPtrObject
         get
         {
             ThrowIfDisposed();
-            NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_isEmpty(RawPtr, out var value));
+            NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_isEmpty(Handle, out var value));
             return value != 0;
         }
     }
@@ -59,7 +59,7 @@ public sealed class DpmDetector : CvPtrObject
         get
         {
             ThrowIfDisposed();
-            NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_getClassCount(RawPtr, out var value));
+            NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_getClassCount(Handle, out var value));
             return value;
         }
     }
@@ -71,7 +71,7 @@ public sealed class DpmDetector : CvPtrObject
         {
             ThrowIfDisposed();
             using var names = new VectorOfString();
-            NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_getClassNames(RawPtr, names.CvPtr));
+            NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_getClassNames(Handle, names.CvPtr));
             return names.ToArray();
         }
     }
@@ -85,8 +85,7 @@ public sealed class DpmDetector : CvPtrObject
         if (image.Type() != MatType.CV_8UC1 && image.Type() != MatType.CV_8UC3)
             throw new ArgumentException("Expected an 8-bit grayscale or BGR image.", nameof(image));
 
-        NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_detect(RawPtr, image.CvPtr, out var detections));
-        GC.KeepAlive(image);
+        NativeMethods.HandleException(NativeMethods.dpm_DPMDetector_detect(Handle, image.Handle, out var detections));
         try
         {
             NativeMethods.HandleException(NativeMethods.dpm_detections_count(detections, out var count));

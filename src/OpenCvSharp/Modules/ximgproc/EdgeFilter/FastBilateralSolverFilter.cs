@@ -57,5 +57,6 @@ public class FastBilateralSolverFilter : Algorithm
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(confidence.Source);
+        GC.KeepAlive(dst.Source);
     }
 }

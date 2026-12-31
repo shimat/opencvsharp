@@ -152,6 +152,7 @@ public class DAISY : Feature2D
             InputArray h = value;
             NativeMethods.HandleException(NativeMethods.xfeatures2d_DAISY_setH(Handle, h.Proxy));
             GC.KeepAlive(value);
+            GC.KeepAlive(h.Source);
         }
     }
 

@@ -239,7 +239,7 @@ public class DTrees : StatModel
             ArgumentNullException.ThrowIfNull(value);
 
             NativeMethods.HandleException(
-                NativeMethods.ml_DTrees_setPriors(Handle, value.CvPtr));
+                NativeMethods.ml_DTrees_setPriors(Handle, value.Handle));
         }
     }
 
