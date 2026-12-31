@@ -35,6 +35,7 @@ public sealed class LargeKinfuVolumeParams
             OutputArray poseArray = pose;
             NativeMethods.HandleException(factory((int)volumeType, out var pod, poseArray.Proxy));
             GC.KeepAlive(pose);
+            GC.KeepAlive(poseArray.Source);
             return new LargeKinfuVolumeParams(pod, pose);
         }
         catch

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using OpenCvSharp.Dnn;
 using OpenCvSharp.Internal;
 using OpenCvSharp.Internal.Vectors;
@@ -144,6 +144,7 @@ public class DnnSuperResImpl : CvObject
             NativeMethods.dnn_superres_DnnSuperResImpl_upsample(Handle, img.Proxy, result.Proxy));
 
         GC.KeepAlive(img.Source);
+        GC.KeepAlive(result.Source);
     }
         
     /// <summary>
@@ -169,6 +170,7 @@ public class DnnSuperResImpl : CvObject
                 Handle, img.Proxy, imgsNewVec.CvPtr,
                 scaleFactorsArray, scaleFactorsArray.Length, 
                 nodeNamesArray, nodeNamesArray.Length));
+        GC.KeepAlive(img.Source);
 
         imgsNew = imgsNewVec.ToArray();
     }

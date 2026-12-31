@@ -93,6 +93,7 @@ static partial class Cv2
             NativeMethods.calib_findChessboardCorners_InputArray(
                 image.Proxy, patternSize, corners.Proxy, (int) flags, out var ret));
         GC.KeepAlive(image.Source);
+        GC.KeepAlive(corners.Source);
         return ret != 0;
     }
     /// <summary>
@@ -479,6 +480,11 @@ static partial class Cv2
         GC.KeepAlive(objectPoints2Array);
         GC.KeepAlive(imagePoints1Array);
         GC.KeepAlive(imagePoints2Array);
+        GC.KeepAlive(r.Source);
+        GC.KeepAlive(t.Source);
+        GC.KeepAlive(e.Source);
+        GC.KeepAlive(f.Source);
+        GC.KeepAlive(perViewErrors.Source);
         return ret;
     }
 
@@ -781,6 +787,8 @@ static partial class Cv2
         GC.KeepAlive(t_gripper2base);
         GC.KeepAlive(R_target2cam);
         GC.KeepAlive(t_target2cam);
+        GC.KeepAlive(R_cam2gripper.Source);
+        GC.KeepAlive(t_cam2gripper.Source);
 
         foreach (var mat in R_gripper2baseArray) GC.KeepAlive(mat);
         foreach (var mat in t_gripper2baseArray) GC.KeepAlive(mat);
@@ -856,6 +864,10 @@ static partial class Cv2
                 t_base2gripperPtrArray, t_base2gripperPtrArray.Length,
                 R_base2world.Proxy, t_base2world.Proxy, R_gripper2cam.Proxy, t_gripper2cam.Proxy,
                 (int)method));
+        GC.KeepAlive(R_base2world.Source);
+        GC.KeepAlive(t_base2world.Source);
+        GC.KeepAlive(R_gripper2cam.Source);
+        GC.KeepAlive(t_gripper2cam.Source);
 
         foreach (var mat in R_world2camArray) GC.KeepAlive(mat);
         foreach (var mat in t_world2camArray) GC.KeepAlive(mat);

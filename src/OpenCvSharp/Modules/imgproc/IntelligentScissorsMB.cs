@@ -141,6 +141,7 @@ public class IntelligentScissorsMB : CvObject
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_applyImage(
                 Handle, image.Proxy));
+        GC.KeepAlive(image.Source);
 
         return this;
     }
@@ -163,6 +164,10 @@ public class IntelligentScissorsMB : CvObject
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_applyImageFeatures(
                 Handle, nonEdge.Proxy, gradientDirection.Proxy, gradientMagnitude.Proxy, image.Proxy));
+        GC.KeepAlive(nonEdge.Source);
+        GC.KeepAlive(gradientDirection.Source);
+        GC.KeepAlive(gradientMagnitude.Source);
+        GC.KeepAlive(image.Source);
 
         return this;
     }
@@ -196,5 +201,6 @@ public class IntelligentScissorsMB : CvObject
         NativeMethods.HandleException(
             NativeMethods.imgproc_segmentation_IntelligentScissorsMB_getContour(
                 Handle, targetPt, contour.Proxy, backward ? 1 : 0));
+        GC.KeepAlive(contour.Source);
     }
 }

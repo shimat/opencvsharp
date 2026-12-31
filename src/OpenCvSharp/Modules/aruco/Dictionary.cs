@@ -1,4 +1,4 @@
-﻿using OpenCvSharp.Internal;
+using OpenCvSharp.Internal;
 
 namespace OpenCvSharp.Aruco;
 
@@ -215,6 +215,7 @@ public class Dictionary : CvObject
 
         NativeMethods.HandleException(
             NativeMethods.aruco_Dictionary_getDistanceToId(Handle, bits.Proxy, id, allRotations ? 1 : 0, out var ret));
+        GC.KeepAlive(bits.Source);
         
         return ret;
     }
@@ -254,6 +255,7 @@ public class Dictionary : CvObject
         
         NativeMethods.HandleException(
             NativeMethods.aruco_Dictionary_generateImageMarker(Handle, id, sidePixels, img.Proxy, borderBits));
+        GC.KeepAlive(img.Source);
         
     }
     

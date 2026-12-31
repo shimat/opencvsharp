@@ -78,6 +78,7 @@ public class RgbdNormals : CvPtrObject
         NativeMethods.HandleException(
             NativeMethods.ptcloud_RgbdNormals_apply(Handle, points.Proxy, normals.Proxy));
         GC.KeepAlive(points.Source);
+        GC.KeepAlive(normals.Source);
     }
 
     /// <summary>
@@ -174,6 +175,7 @@ public class RgbdNormals : CvPtrObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_RgbdNormals_getK(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>

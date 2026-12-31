@@ -33,6 +33,8 @@ public class SyntheticSequenceGenerator : Algorithm
         NativeMethods.HandleException(
             NativeMethods.bgsegm_SyntheticSequenceGenerator_new(
                 background.Proxy, @object.Proxy, amplitude, wavelength, wavespeed, objspeed, out var p));
+        GC.KeepAlive(background.Source);
+        GC.KeepAlive(@object.Source);
         return p;
     }
 

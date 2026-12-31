@@ -216,6 +216,8 @@ public class FaceDetectorYN : Algorithm
         OutputArray oaFaces = faces;
         NativeMethods.HandleException(
             NativeMethods.objdetect_FaceDetectorYN_detect(Handle, iaImage.Proxy, oaFaces.Proxy, out var result));
+        GC.KeepAlive(iaImage.Source);
+        GC.KeepAlive(oaFaces.Source);
         return result;
     }
 }

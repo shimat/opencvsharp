@@ -123,6 +123,7 @@ public class Odometry : CvObject
             NativeMethods.ptcloud_Odometry_compute_Frame(Handle, srcFrame.CvPtr, dstFrame.CvPtr, Rt.Proxy, out var ret));
         GC.KeepAlive(srcFrame);
         GC.KeepAlive(dstFrame);
+        GC.KeepAlive(Rt.Source);
         return ret != 0;
     }
 
@@ -140,6 +141,7 @@ public class Odometry : CvObject
             NativeMethods.ptcloud_Odometry_compute_Depth(Handle, srcDepth.Proxy, dstDepth.Proxy, Rt.Proxy, out var ret));
         GC.KeepAlive(srcDepth.Source);
         GC.KeepAlive(dstDepth.Source);
+        GC.KeepAlive(Rt.Source);
         return ret != 0;
     }
 
@@ -161,6 +163,7 @@ public class Odometry : CvObject
         GC.KeepAlive(srcRGB.Source);
         GC.KeepAlive(dstDepth.Source);
         GC.KeepAlive(dstRGB.Source);
+        GC.KeepAlive(Rt.Source);
         return ret != 0;
     }
 

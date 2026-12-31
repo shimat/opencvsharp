@@ -191,5 +191,6 @@ public class AdaptiveManifoldFilter : Algorithm
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(joint.Source);
+        GC.KeepAlive(dst.Source);
     }
 }

@@ -202,6 +202,7 @@ static partial class Cv2
             NativeMethods.objdetect_find4QuadCornerSubpix_InputArray(
                 img.Proxy, corners.Proxy, regionSize, out var ret));
         GC.KeepAlive(img.Source);
+        GC.KeepAlive(corners.Source);
         return ret != 0;
     }
     /// <summary>
@@ -244,6 +245,7 @@ static partial class Cv2
             NativeMethods.objdetect_drawChessboardCorners_InputArray(
                 image.Proxy, patternSize, corners.Proxy, patternWasFound ? 1 : 0));
         GC.KeepAlive(corners.Source);
+        GC.KeepAlive(image.Source);
     }
 
     /// <summary>
@@ -264,6 +266,7 @@ static partial class Cv2
             NativeMethods.objdetect_drawChessboardCorners_array(
                 image.Proxy, patternSize, cornersArray, cornersArray.Length,
                 patternWasFound ? 1 : 0));
+        GC.KeepAlive(image.Source);
     }
 
     /// <summary>

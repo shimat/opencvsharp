@@ -88,6 +88,8 @@ public class SACSegmentation : Algorithm
         NativeMethods.HandleException(
             NativeMethods.geometry_SACSegmentation_segment(Handle, inputPts.Proxy, labels.Proxy, modelsCoefficients.Proxy, out var ret));
         GC.KeepAlive(inputPts.Source);
+        GC.KeepAlive(labels.Source);
+        GC.KeepAlive(modelsCoefficients.Source);
         return ret;
     }
 

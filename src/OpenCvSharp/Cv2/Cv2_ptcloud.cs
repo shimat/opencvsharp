@@ -84,6 +84,7 @@ static partial class Cv2
         GC.KeepAlive(registeredDistCoeffs.Source);
         GC.KeepAlive(Rt.Source);
         GC.KeepAlive(unregisteredDepth.Source);
+        GC.KeepAlive(registeredDepth.Source);
     }
 
     /// <summary>
@@ -101,6 +102,7 @@ static partial class Cv2
         GC.KeepAlive(depth.Source);
         GC.KeepAlive(inK.Source);
         GC.KeepAlive(inPoints.Source);
+        GC.KeepAlive(points3d.Source);
     }
 
     /// <summary>
@@ -118,6 +120,7 @@ static partial class Cv2
         GC.KeepAlive(depth.Source);
         GC.KeepAlive(K.Source);
         GC.KeepAlive(mask.Source);
+        GC.KeepAlive(points3d.Source);
     }
 
     /// <summary>
@@ -134,6 +137,7 @@ static partial class Cv2
             NativeMethods.ptcloud_rescaleDepth(src.Proxy, type, dst.Proxy, depthFactor));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -162,6 +166,9 @@ static partial class Cv2
         GC.KeepAlive(mask.Source);
         GC.KeepAlive(Rt.Source);
         GC.KeepAlive(cameraMatrix.Source);
+        GC.KeepAlive(warpedDepth.Source);
+        GC.KeepAlive(warpedImage.Source);
+        GC.KeepAlive(warpedMask.Source);
     }
 
     /// <summary>
@@ -192,6 +199,8 @@ static partial class Cv2
 
         GC.KeepAlive(points3d.Source);
         GC.KeepAlive(normals.Source);
+        GC.KeepAlive(mask.Source);
+        GC.KeepAlive(planeCoefficients.Source);
     }
 
     /// <summary>
@@ -207,6 +216,9 @@ static partial class Cv2
 
         NativeMethods.HandleException(
             NativeMethods.ptcloud_loadPointCloud(filename, vertices.Proxy, normals.Proxy, rgb.Proxy));
+        GC.KeepAlive(vertices.Source);
+        GC.KeepAlive(normals.Source);
+        GC.KeepAlive(rgb.Source);
 
     }
 
@@ -248,6 +260,10 @@ static partial class Cv2
         NativeMethods.HandleException(
             NativeMethods.ptcloud_loadMesh(
                 filename, vertices.Proxy, indicesVec.CvPtr, normals.Proxy, colors.Proxy, texCoords.Proxy));
+        GC.KeepAlive(vertices.Source);
+        GC.KeepAlive(normals.Source);
+        GC.KeepAlive(colors.Source);
+        GC.KeepAlive(texCoords.Source);
 
         indices = indicesVec.ToArray();
     }

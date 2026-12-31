@@ -377,6 +377,8 @@ static partial class Cv2
             NativeMethods.imgproc_spatialGradient(src.Proxy, dx.Proxy, dy.Proxy, ksize, (int)borderType));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dx.Source);
+        GC.KeepAlive(dy.Source);
     }
 
     /// <summary>
@@ -463,6 +465,7 @@ static partial class Cv2
 
         GC.KeepAlive(dx.Source);
         GC.KeepAlive(dy.Source);
+        GC.KeepAlive(edges.Source);
     }
 
     /// <summary>
@@ -738,6 +741,7 @@ static partial class Cv2
                 point.Proxy, lines.Proxy, linesMax, threshold, minRho, maxRho, rhoStep, minTheta, maxTheta, thetaStep));
 
         GC.KeepAlive(point.Source);
+        GC.KeepAlive(lines.Source);
     }
 
     /// <summary>
@@ -1859,6 +1863,7 @@ static partial class Cv2
         GC.KeepAlive(src2.Source);
         GC.KeepAlive(weights1.Source);
         GC.KeepAlive(weights2.Source);
+        GC.KeepAlive(dst.Source);
     }
         
     /// <summary>
@@ -2483,6 +2488,7 @@ static partial class Cv2
 
         GC.KeepAlive(src.Source);
         GC.KeepAlive(userColor.Source);
+        GC.KeepAlive(dst.Source);
     }
 
     #region Drawing

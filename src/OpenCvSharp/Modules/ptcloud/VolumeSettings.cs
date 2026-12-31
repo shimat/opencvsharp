@@ -268,6 +268,7 @@ public class VolumeSettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_VolumeSettings_getVolumePose(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>
@@ -291,6 +292,7 @@ public class VolumeSettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_VolumeSettings_getVolumeResolution(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>
@@ -302,6 +304,7 @@ public class VolumeSettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_VolumeSettings_getVolumeStrides(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>
@@ -325,6 +328,7 @@ public class VolumeSettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_VolumeSettings_getCameraIntegrateIntrinsics(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     /// <summary>
@@ -348,6 +352,7 @@ public class VolumeSettings : CvObject
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ptcloud_VolumeSettings_getCameraRaycastIntrinsics(Handle, val.Proxy));
+        GC.KeepAlive(val.Source);
     }
 
     #endregion

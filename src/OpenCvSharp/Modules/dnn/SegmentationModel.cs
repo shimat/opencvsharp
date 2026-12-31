@@ -56,5 +56,6 @@ public class SegmentationModel : Model
         NativeMethods.HandleException(
             NativeMethods.dnn_SegmentationModel_segment(Handle, frame.Proxy, mask.Proxy));
         GC.KeepAlive(frame.Source);
+        GC.KeepAlive(mask.Source);
     }
 }

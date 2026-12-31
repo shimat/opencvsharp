@@ -42,6 +42,7 @@ public abstract class HistogramCostExtractor : Algorithm
 
         GC.KeepAlive(descriptors1.Source);
         GC.KeepAlive(descriptors2.Source);
+        GC.KeepAlive(costMatrix.Source);
     }
 
     /// <summary>

@@ -50,6 +50,7 @@ public abstract class Facemark : Algorithm
         {
             NativeMethods.HandleException(
                 NativeMethods.face_Facemark_fit(Handle, image.Proxy, faces.Proxy, landmarx.CvPtr, out ret));
+            GC.KeepAlive(faces.Source);
             landmarks = landmarx.ToArray();
         }
 

@@ -25,6 +25,9 @@ public class ColoredKinFu : CvPtrObject
         NativeMethods.HandleException(NativeMethods.rgbd_colored_kinfu_ColoredKinFu_create(
             in native, intr.Proxy, rgbIntr.Proxy, volumePose.Proxy, icpIterations.CvPtr, out var smartPtr));
         GC.KeepAlive(parameters.Intr); GC.KeepAlive(parameters.RgbIntr); GC.KeepAlive(parameters.VolumePose);
+        GC.KeepAlive(intr.Source);
+        GC.KeepAlive(rgbIntr.Source);
+        GC.KeepAlive(volumePose.Source);
         NativeMethods.HandleException(NativeMethods.rgbd_colored_kinfu_Ptr_ColoredKinFu_get(smartPtr, out var rawPtr));
         return new ColoredKinFu(smartPtr, rawPtr);
     }
@@ -45,6 +48,9 @@ public class ColoredKinFu : CvPtrObject
             NativeMethods.HandleException(NativeMethods.rgbd_colored_kinfu_ColoredKinFu_getParams(
                 Handle, out var pod, intrArray.Proxy, rgbIntrArray.Proxy, volumePoseArray.Proxy, icpIterations.CvPtr));
             GC.KeepAlive(intr); GC.KeepAlive(rgbIntr); GC.KeepAlive(volumePose);
+            GC.KeepAlive(intrArray.Source);
+            GC.KeepAlive(rgbIntrArray.Source);
+            GC.KeepAlive(volumePoseArray.Source);
             return new ColoredKinFuParams(pod, intr, rgbIntr, volumePose, icpIterations.ToArray());
         }
         catch
@@ -111,6 +117,7 @@ public class ColoredKinFu : CvPtrObject
             OutputArray poseArray = pose;
             NativeMethods.HandleException(NativeMethods.rgbd_colored_kinfu_ColoredKinFu_getPose(Handle, poseArray.Proxy));
             GC.KeepAlive(pose);
+            GC.KeepAlive(poseArray.Source);
             return pose;
         }
         catch

@@ -61,6 +61,8 @@ public static partial class Cv2
                 NativeMethods.xphoto_bm3dDenoising1(src.Proxy, dstStep1.Proxy, dstStep2.Proxy, h, templateWindowSize, searchWindowSize, blockMatchingStep1, blockMatchingStep2, groupSize, slidingStep, beta, (int) normType, (int) step, (int) transformType));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dstStep1.Source);
+            GC.KeepAlive(dstStep2.Source);
         }
 
         /// <summary>
@@ -106,6 +108,7 @@ public static partial class Cv2
                 NativeMethods.xphoto_bm3dDenoising2(src.Proxy, dst.Proxy, h, templateWindowSize, searchWindowSize, blockMatchingStep1, blockMatchingStep2, groupSize, slidingStep, beta, (int) normType, (int) step, (int) transformType));
 
             GC.KeepAlive(src.Source);
+            GC.KeepAlive(dst.Source);
         }
 
         #endregion

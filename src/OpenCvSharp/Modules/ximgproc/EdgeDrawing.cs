@@ -146,6 +146,7 @@ public class EdgeDrawing : Algorithm
 
         NativeMethods.HandleException(
             NativeMethods.ximgproc_EdgeDrawing_getEdgeImage(Handle, dst.Proxy));
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -158,6 +159,7 @@ public class EdgeDrawing : Algorithm
 
         NativeMethods.HandleException(
             NativeMethods.ximgproc_EdgeDrawing_getGradientImage(Handle, dst.Proxy));
+        GC.KeepAlive(dst.Source);
     }
 
     /// <summary>
@@ -200,6 +202,7 @@ public class EdgeDrawing : Algorithm
 
         NativeMethods.HandleException(
             NativeMethods.ximgproc_EdgeDrawing_detectLines(Handle, lines.Proxy));
+        GC.KeepAlive(lines.Source);
     }
 
     /// <summary>
@@ -231,6 +234,7 @@ public class EdgeDrawing : Algorithm
 
         NativeMethods.HandleException(
             NativeMethods.ximgproc_EdgeDrawing_detectEllipses(Handle, ellipses.Proxy));
+        GC.KeepAlive(ellipses.Source);
     }
 
     /// <summary>

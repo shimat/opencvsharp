@@ -29,6 +29,9 @@ public class LargeKinfu : CvPtrObject
             in native, intr.Proxy, rgbIntr.Proxy, icpIterations.CvPtr, in volumeNative, volumePose.Proxy,
             out var smartPtr));
         GC.KeepAlive(parameters.Intr); GC.KeepAlive(parameters.RgbIntr); GC.KeepAlive(parameters.VolumeParams.Pose);
+        GC.KeepAlive(intr.Source);
+        GC.KeepAlive(rgbIntr.Source);
+        GC.KeepAlive(volumePose.Source);
         NativeMethods.HandleException(NativeMethods.rgbd_large_kinfu_Ptr_LargeKinfu_get(smartPtr, out var rawPtr));
         return new LargeKinfu(smartPtr, rawPtr);
     }
@@ -50,6 +53,9 @@ public class LargeKinfu : CvPtrObject
                 Handle, out var pod, intrArray.Proxy, rgbIntrArray.Proxy, icpIterations.CvPtr,
                 out var volumePod, volumePoseArray.Proxy));
             GC.KeepAlive(intr); GC.KeepAlive(rgbIntr); GC.KeepAlive(volumePose);
+            GC.KeepAlive(intrArray.Source);
+            GC.KeepAlive(rgbIntrArray.Source);
+            GC.KeepAlive(volumePoseArray.Source);
             var volumeParams = new LargeKinfuVolumeParams(volumePod, volumePose);
             return new LargeKinfuParams(pod, intr, rgbIntr, icpIterations.ToArray(), volumeParams);
         }
@@ -117,6 +123,7 @@ public class LargeKinfu : CvPtrObject
             OutputArray poseArray = pose;
             NativeMethods.HandleException(NativeMethods.rgbd_large_kinfu_LargeKinfu_getPose(Handle, poseArray.Proxy));
             GC.KeepAlive(pose);
+            GC.KeepAlive(poseArray.Source);
             return pose;
         }
         catch

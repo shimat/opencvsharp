@@ -57,6 +57,9 @@ public sealed class KinFuParams
             NativeMethods.HandleException(factory(
                 out var pod, intrArray.Proxy, rgbIntrArray.Proxy, volumePoseArray.Proxy, icpIterations.CvPtr));
             GC.KeepAlive(intr); GC.KeepAlive(rgbIntr); GC.KeepAlive(volumePose);
+            GC.KeepAlive(intrArray.Source);
+            GC.KeepAlive(rgbIntrArray.Source);
+            GC.KeepAlive(volumePoseArray.Source);
             return new KinFuParams(pod, intr, rgbIntr, volumePose, icpIterations.ToArray());
         }
         catch

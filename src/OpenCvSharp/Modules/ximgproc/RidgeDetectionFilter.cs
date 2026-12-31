@@ -62,5 +62,7 @@ public class RidgeDetectionFilter : Algorithm
         ThrowIfDisposed();
         NativeMethods.HandleException(
             NativeMethods.ximgproc_RidgeDetectionFilter_getRidgeFilteredImage(Handle, src.Proxy, dst.Proxy));
+        GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 }

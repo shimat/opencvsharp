@@ -49,5 +49,6 @@ public sealed class MergeMertens : MergeExposures
 
         GC.KeepAlive(srcMats);
         GC.KeepAlive(srcArray);
+        GC.KeepAlive(dst.Source);
     }
 }

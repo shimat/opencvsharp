@@ -72,6 +72,7 @@ public abstract class ShapeTransformer : Algorithm
                 Handle, input.Proxy, output.Proxy, out var ret));
 
         GC.KeepAlive(input.Source);
+        GC.KeepAlive(output.Source);
 
         return ret;
     }
@@ -103,6 +104,7 @@ public abstract class ShapeTransformer : Algorithm
                 borderValue.GetValueOrDefault(Scalar.All(0))));
 
         GC.KeepAlive(transformingImage.Source);
+        GC.KeepAlive(output.Source);
     }
 
     private sealed class GenericShapeTransformer : ShapeTransformer

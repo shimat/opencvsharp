@@ -59,5 +59,6 @@ public class DTFilter : Algorithm
                 Handle, src.Proxy, dst.Proxy, dDepth));
 
         GC.KeepAlive(src.Source);
+        GC.KeepAlive(dst.Source);
     }
 }

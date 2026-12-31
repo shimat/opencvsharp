@@ -113,6 +113,7 @@ public class CharucoBoard : Board
 
         NativeMethods.HandleException(
             NativeMethods.aruco_CharucoBoard_generateImage(Handle, outSize, img.Proxy, marginSize, borderBits));
+        GC.KeepAlive(img.Source);
     }
 
     /// <summary>
