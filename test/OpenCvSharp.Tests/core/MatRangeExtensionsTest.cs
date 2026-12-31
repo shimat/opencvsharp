@@ -67,5 +67,7 @@ public class MatRangeExtensionsTest
         Assert.Throws<ArgumentException>(() => source.SubMat([]));
         Assert.Throws<ArgumentOutOfRangeException>(() => source.SubMat([0..2, 0..3, ^5..]));
         Assert.Throws<ArgumentOutOfRangeException>(() => source.SubMat([0..2, 2..1, 0..4]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => source.SubMat([0..2, 1..1, 0..4]));
+        Assert.Throws<ArgumentOutOfRangeException>(() => source.SubMat([0..2, 0..0, 0..4]));
     }
 }

@@ -46,7 +46,17 @@ public static class MatRangeExtensions
             var size = sizeAt(axis);
             var (start, length) = ranges[axis].GetOffsetAndLength(size);
             // OpenCV uses Range.All to select an entire axis, including an empty one.
-            resolved[axis] = length == size ? Range.All : new Range(start, start + length);
+            if (length == size)
+            {
+                resolved[axis] = Range.All;
+                continue;
+            }
+
+            // Native OpenCV rejects empty non-full ranges (start == end), so report it as a managed exception.
+            if (length == 0)
+                throw new ArgumentOutOfRangeException(nameof(ranges), $"Range for axis {axis} selects no elements.");
+
+            resolved[axis] = new Range(start, start + length);
         }
 
         return resolved;
