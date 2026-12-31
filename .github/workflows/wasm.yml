@@ -29,7 +29,7 @@ jobs:
       EM_VERSION: ${{ matrix.emscripten }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
@@ -73,7 +73,7 @@ jobs:
 
       - name: Restore OpenCV cache
         id: opencv-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ github.workspace }}/opencv_wasm/include
@@ -83,11 +83,11 @@ jobs:
 
       - name: Setup Emscripten cache
         id: cache-system-libraries
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{env.EM_CACHE_FOLDER}}
           key: ${{env.EM_VERSION}}-${{ runner.os }}
-      - uses: mymindstorm/setup-emsdk@v16
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
         with:
           version: ${{env.EM_VERSION}}
           actions-cache-folder: ${{env.EM_CACHE_FOLDER}}
@@ -161,7 +161,7 @@ jobs:
 
       - name: Save OpenCV cache
         if: steps.opencv-cache.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ${{ github.workspace }}/opencv_wasm/include
@@ -178,7 +178,7 @@ jobs:
           cmake --build src/build --parallel "$(nproc)"
           cp src/build/OpenCvSharpExtern/libOpenCvSharpExtern.a OpenCvSharpExtern.a
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wasm-native-${{ matrix.emscripten }}
           path: OpenCvSharpExtern.a
@@ -192,16 +192,16 @@ jobs:
     outputs:
       version: ${{ steps.pack.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: wasm-native-*
           path: native-archives
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-wasm
         with:
@@ -233,13 +233,13 @@ jobs:
           unzip -p "$runtime" lib/net8.0/_._ > /dev/null
           unzip -p "managed-test-package/OpenCvSharp5.$VERSION.nupkg" lib/net8.0/OpenCvSharp.dll > /dev/null
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: artifacts_wasm
           path: artifacts_wasm
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wasm-managed-test-package
           path: managed-test-package/*.nupkg
@@ -270,11 +270,11 @@ jobs:
       WORKLOAD_EM_VERSION: ${{ matrix.workload_emscripten || matrix.emscripten }}
       PACKAGE_VERSION: ${{ needs.pack.outputs.version }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         env:
           DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet-wasm
         with:
@@ -292,12 +292,12 @@ jobs:
           fi
           echo "WASM toolchain: ${packs[0]}"
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: artifacts_wasm
           path: wasm-test-feed
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wasm-managed-test-package
           path: wasm-test-feed

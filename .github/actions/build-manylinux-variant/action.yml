@@ -105,7 +105,7 @@ runs:
     - name: Restore vcpkg package cache (${{ inputs.variant_label }})
       if: inputs.clean_build != 'true'
       id: vcpkg-cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ github.workspace }}/vcpkg_installed
         key: vcpkg-${{ inputs.arch }}-linux-static-${{ hashFiles('vcpkg.json') }}-${{ hashFiles(format('cmake/triplets/{0}-linux-static.cmake', inputs.arch)) }}
@@ -120,7 +120,7 @@ runs:
 
     - name: Save vcpkg package cache (${{ inputs.variant_label }})
       if: steps.vcpkg-cache.outputs.cache-hit != 'true' && inputs.save_shared_caches == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ github.workspace }}/vcpkg_installed
         key: vcpkg-${{ inputs.arch }}-linux-static-${{ hashFiles('vcpkg.json') }}-${{ hashFiles(format('cmake/triplets/{0}-linux-static.cmake', inputs.arch)) }}
@@ -129,7 +129,7 @@ runs:
     - name: Restore FFmpeg cache (${{ inputs.variant_label }})
       if: inputs.clean_build != 'true'
       id: ffmpeg-cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: /opt/ffmpeg
         key: manylinux2_28-${{ inputs.arch }}-ffmpeg-${{ hashFiles('packaging/docker/manylinux/build_static_deps.sh') }}
@@ -145,14 +145,14 @@ runs:
 
     - name: Upload FFmpeg feature inventory
       if: inputs.save_shared_caches == 'true'
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ffmpeg-feature-inventory-${{ inputs.arch }}
         path: /opt/ffmpeg/share/opencvsharp/ffmpeg-feature-inventory.txt
 
     - name: Save FFmpeg cache (${{ inputs.variant_label }})
       if: steps.ffmpeg-cache.outputs.cache-hit != 'true' && inputs.save_shared_caches == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: /opt/ffmpeg
         key: manylinux2_28-${{ inputs.arch }}-ffmpeg-${{ hashFiles('packaging/docker/manylinux/build_static_deps.sh') }}
@@ -161,7 +161,7 @@ runs:
     - name: Restore OpenCV cache (${{ inputs.variant_label }})
       if: inputs.clean_build != 'true'
       id: opencv-cache
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ github.workspace }}/${{ inputs.artifacts_dir }}
         key: opencv-${{ inputs.opencv_version }}-manylinux2_28-${{ inputs.arch }}-${{ inputs.variant_label }}-${{ hashFiles('vcpkg.json', 'cmake/opencv_build_options.cmake', 'cmake/opencv-hooks/POST_FINALIZE.cmake', 'packaging/docker/manylinux/build_static_deps.sh', '.github/actions/build-manylinux-variant/action.yml') }}-${{ inputs.extra_opencv_cmake_args }}
@@ -250,7 +250,7 @@ runs:
 
     - name: Save OpenCV cache (${{ inputs.variant_label }})
       if: steps.opencv-cache.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ github.workspace }}/${{ inputs.artifacts_dir }}
         key: opencv-${{ inputs.opencv_version }}-manylinux2_28-${{ inputs.arch }}-${{ inputs.variant_label }}-${{ hashFiles('vcpkg.json', 'cmake/opencv_build_options.cmake', 'cmake/opencv-hooks/POST_FINALIZE.cmake', 'packaging/docker/manylinux/build_static_deps.sh', '.github/actions/build-manylinux-variant/action.yml') }}-${{ inputs.extra_opencv_cmake_args }}
@@ -298,7 +298,7 @@ runs:
           exit 1
         fi
 
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ inputs.artifact_name }}
         path: ${{ inputs.output_so_name }}
