@@ -16,7 +16,7 @@ public class ColorCorrectionModel : CvObject
     {
         NativeMethods.HandleException(
             NativeMethods.photo_ccm_ColorCorrectionModel_new1(out var p));
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        InitSafeHandle(p);
     }
 
     /// <summary>
@@ -30,7 +30,7 @@ public class ColorCorrectionModel : CvObject
         NativeMethods.HandleException(
             NativeMethods.photo_ccm_ColorCorrectionModel_new2(src.Proxy, (int)constColor, out var p));
         GC.KeepAlive(src.Source);
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        InitSafeHandle(p);
     }
 
     /// <summary>
@@ -47,7 +47,7 @@ public class ColorCorrectionModel : CvObject
             NativeMethods.photo_ccm_ColorCorrectionModel_new3(src.Proxy, colors.Proxy, (int)refColorSpace, out var p));
         GC.KeepAlive(src.Source);
         GC.KeepAlive(colors.Source);
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        InitSafeHandle(p);
     }
 
     /// <summary>
@@ -67,17 +67,13 @@ public class ColorCorrectionModel : CvObject
         GC.KeepAlive(src.Source);
         GC.KeepAlive(colors.Source);
         GC.KeepAlive(coloredPatchesMask.Source);
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        InitSafeHandle(p);
     }
 
-    /// <summary>
-    /// Releases unmanaged resources
-    /// </summary>
-    protected override void DisposeUnmanaged()
+    private void InitSafeHandle(IntPtr p)
     {
-        NativeMethods.HandleException(
-            NativeMethods.photo_ccm_ColorCorrectionModel_delete(CvPtr));
-        base.DisposeUnmanaged();
+        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: true,
+            releaseAction: static h => NativeMethods.HandleException(NativeMethods.photo_ccm_ColorCorrectionModel_delete(h))));
     }
 
     #endregion

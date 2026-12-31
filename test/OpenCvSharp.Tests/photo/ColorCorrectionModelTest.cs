@@ -72,4 +72,26 @@ public class ColorCorrectionModelTest : TestBase
         Assert.False(dst.Empty());
         Assert.Equal(src.Size(), dst.Size());
     }
+
+    [Fact]
+    public void DisposeTwice()
+    {
+        var model = new ColorCorrectionModel();
+        model.Dispose();
+        model.Dispose();
+        Assert.True(model.IsDisposed);
+    }
+
+    [Fact]
+    public void UseAfterDisposeThrows()
+    {
+        using var src = MakeSyntheticPatches();
+        var model = new ColorCorrectionModel(src, ColorCheckerType.Macbeth);
+        model.Dispose();
+
+        Assert.Throws<ObjectDisposedException>(() => model.SetColorSpace(ColorSpace.SRGB));
+        Assert.Throws<ObjectDisposedException>(() => model.Compute());
+        Assert.Throws<ObjectDisposedException>(() => model.GetLoss());
+    }
+
 }

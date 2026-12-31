@@ -27,22 +27,14 @@ public sealed class MultiTrackerTLD : MultiTrackerAlt
     {
     }
 
-    private static IntPtr NewTLD()
+    // cv::legacy::MultiTracker_Alt has no virtual destructor, so the object is deleted through
+    // MultiTrackerTLD's own native delete function rather than the base class's one.
+    private static OpenCvPtrSafeHandle NewTLD()
     {
         NativeMethods.HandleException(
             NativeMethods.tracking_legacy_MultiTrackerTLD_new(out var p));
-        return p;
-    }
-
-    /// <summary>
-    /// Deletes through <c>tracking_legacy_MultiTrackerTLD_delete</c> (this object's own static
-    /// type) rather than the inherited <see cref="MultiTrackerAlt"/> delete: see
-    /// <see cref="MultiTrackerAlt.DeleteNative"/> for why.
-    /// </summary>
-    private protected override void DeleteNative(IntPtr obj)
-    {
-        NativeMethods.HandleException(
-            NativeMethods.tracking_legacy_MultiTrackerTLD_delete(obj));
+        return new OpenCvPtrSafeHandle(p, ownsHandle: true,
+            releaseAction: static h => NativeMethods.HandleException(NativeMethods.tracking_legacy_MultiTrackerTLD_delete(h)));
     }
 
     /// <summary>
@@ -65,7 +57,6 @@ public sealed class MultiTrackerTLD : MultiTrackerAlt
 
         NativeMethods.HandleException(
             NativeMethods.tracking_legacy_MultiTrackerTLD_updateOpt(Handle, image.CvPtr, out var ret));
-        GC.KeepAlive(this);
         GC.KeepAlive(image);
 
         return ret != 0;

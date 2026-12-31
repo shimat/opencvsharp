@@ -281,4 +281,27 @@ public class KalmanTest : TestBase
         using Mat diff = lhs - rhs;
         Assert.Equal(Scalar.Black, Cv2.Sum(diff));
     }
+
+    [Fact]
+    public void DisposeTwice()
+    {
+        var filter = new KalmanFilter(2, 1);
+        filter.Dispose();
+        filter.Dispose();
+        Assert.True(filter.IsDisposed);
+    }
+
+    [Fact]
+    public void UseAfterDisposeThrows()
+    {
+        var filter = new KalmanFilter(2, 1);
+        filter.Dispose();
+
+        using var mat = new Mat(1, 1, MatType.CV_32FC1, Scalar.All(1));
+        Assert.Throws<ObjectDisposedException>(() => filter.Init(2, 1));
+        Assert.Throws<ObjectDisposedException>(() => filter.Predict());
+        Assert.Throws<ObjectDisposedException>(() => filter.Correct(mat));
+        Assert.Throws<ObjectDisposedException>(() => filter.StatePost = mat);
+    }
+
 }

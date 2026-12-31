@@ -35,7 +35,7 @@ public class KalmanFilter : CvObject
     {
         NativeMethods.HandleException(
             NativeMethods.video_KalmanFilter_new1(out var p));
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        InitSafeHandle(p);
     }
 
     /// <summary>
@@ -50,17 +50,13 @@ public class KalmanFilter : CvObject
         NativeMethods.HandleException(
             NativeMethods.video_KalmanFilter_new2(
                 dynamParams, measureParams, controlParams, type, out var p));
-        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: false, releaseAction: null));
+        InitSafeHandle(p);
     }
 
-    /// <summary>
-    /// Releases unmanaged resources
-    /// </summary>
-    protected override void DisposeUnmanaged()
+    private void InitSafeHandle(IntPtr p)
     {
-        NativeMethods.HandleException(
-            NativeMethods.video_KalmanFilter_delete(CvPtr));
-        base.DisposeUnmanaged();
+        SetSafeHandle(new OpenCvPtrSafeHandle(p, ownsHandle: true,
+            releaseAction: static h => NativeMethods.HandleException(NativeMethods.video_KalmanFilter_delete(h))));
     }
 
     #endregion
