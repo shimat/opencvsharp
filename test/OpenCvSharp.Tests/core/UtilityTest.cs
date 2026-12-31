@@ -131,4 +131,40 @@ public class UtilityTest : TestBase
         testOutputHelper.WriteLine("Dump: {0}", format);
         testOutputHelper.WriteLine(result);
     }
+
+    [Fact]
+    public void SetUseOptimizedRoundTrips()
+    {
+        var original = Cv2.UseOptimized();
+        try
+        {
+            Cv2.SetUseOptimized(false);
+            Assert.False(Cv2.UseOptimized());
+
+            Cv2.SetUseOptimized(true);
+            Assert.True(Cv2.UseOptimized());
+        }
+        finally
+        {
+            Cv2.SetUseOptimized(original);
+        }
+    }
+
+    [Fact]
+    public void SetLogLevelReturnsPreviousLevel()
+    {
+        var original = Cv2.GetLogLevel();
+        try
+        {
+            Assert.Equal(original, Cv2.SetLogLevel(LogLevel.ERROR));
+            Assert.Equal(LogLevel.ERROR, Cv2.GetLogLevel());
+
+            Assert.Equal(LogLevel.ERROR, Cv2.SetLogLevel(LogLevel.SILENT));
+            Assert.Equal(LogLevel.SILENT, Cv2.GetLogLevel());
+        }
+        finally
+        {
+            Cv2.SetLogLevel(original);
+        }
+    }
 }

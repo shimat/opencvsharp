@@ -174,4 +174,28 @@ public class PhotoTest
 
         Assert.Equal(src.Size(), dst.Size());
     }
+
+    [Fact]
+    public void DenoiseTVL1ReducesImpulseNoise()
+    {
+        using var clean = new Mat(32, 32, MatType.CV_8UC1, Scalar.All(100));
+        using var noisy1 = clean.Clone();
+        using var noisy2 = clean.Clone();
+        using var noisy3 = clean.Clone();
+        for (var i = 2; i < 30; i += 3)
+        {
+            noisy1.Set(i, i, (byte)255);
+            noisy2.Set(i, 31 - i, (byte)255);
+            noisy3.Set(31 - i, i, (byte)0);
+        }
+        using var result = new Mat();
+
+        Cv2.DenoiseTVL1([noisy1, noisy2, noisy3], result);
+
+        Assert.Equal(clean.Size(), result.Size());
+        Assert.Equal(MatType.CV_8UC1, result.Type());
+        // Each input has impulses that are up to 155 levels away from the background; the output has none.
+        Assert.Equal(155, Cv2.Norm(noisy1, clean, NormTypes.INF));
+        Assert.InRange(Cv2.Norm(result, clean, NormTypes.INF), 0, 20);
+    }
 }

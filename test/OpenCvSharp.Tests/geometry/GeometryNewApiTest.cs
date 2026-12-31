@@ -55,4 +55,27 @@ public class GeometryNewApiTest : TestBase
         foreach (var mat in mats)
             mat.Dispose();
     }
+
+    [Fact]
+    public void GetRotationMatrix2D()
+    {
+        const double angle = 30, scale = 1.5, cx = 10, cy = 20;
+        var alpha = scale * Math.Cos(angle * Math.PI / 180);
+        var beta = scale * Math.Sin(angle * Math.PI / 180);
+        var expected = new[,]
+        {
+            { alpha, beta, (1 - alpha) * cx - beta * cy },
+            { -beta, alpha, beta * cx + (1 - alpha) * cy }
+        };
+
+        using var actual = Cv2.GetRotationMatrix2D(new Point2f((float)cx, (float)cy), angle, scale);
+
+        Assert.Equal(MatType.CV_64FC1, actual.Type());
+        Assert.Equal(new Size(3, 2), actual.Size());
+        for (var row = 0; row < 2; row++)
+        {
+            for (var col = 0; col < 3; col++)
+                Assert.Equal(expected[row, col], actual.At<double>(row, col), 1e-9);
+        }
+    }
 }

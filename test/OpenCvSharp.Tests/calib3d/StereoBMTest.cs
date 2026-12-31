@@ -24,4 +24,21 @@ public class StereoBMTest : TestBase
             Window.ShowImages(disparityU8);
         }
     }
+
+    [Fact]
+    public void GetValidDisparityROI()
+    {
+        // With minDisparity 0, 16 disparities and a 9x9 window: the maximum disparity is 15 and the half window is 4.
+        var actual = Cv2.GetValidDisparityROI(new Rect(10, 20, 200, 100), new Rect(15, 25, 180, 90), 0, 16, 9);
+
+        Assert.Equal(new Rect(34, 29, 157, 82), actual);
+    }
+
+    [Fact]
+    public void GetValidDisparityROIWithoutOverlapIsEmpty()
+    {
+        var actual = Cv2.GetValidDisparityROI(new Rect(0, 0, 20, 20), new Rect(100, 100, 20, 20), 0, 16, 9);
+
+        Assert.Equal(new Rect(), actual);
+    }
 }

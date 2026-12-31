@@ -1641,4 +1641,176 @@ public class ImgProcTest : TestBase
         Cv2.Rectangle(img, new Rect(5, 5, 10, 10), Scalar.All(255), -1);
         return img;
     }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(64)]
+    public void GetGaussianKernelMatchesNormalizedGaussian(int bits)
+    {
+        const int size = 5;
+        const double sigma = 1.1;
+        var type = bits == 32 ? MatType.CV_32F : MatType.CV_64F;
+        var weights = Enumerable.Range(0, size)
+            .Select(i => Math.Exp(-Math.Pow(i - size / 2, 2) / (2 * sigma * sigma)))
+            .ToArray();
+        var sum = weights.Sum();
+
+        using var kernel = Cv2.GetGaussianKernel(size, sigma, type);
+
+        Assert.NotNull(kernel);
+        Assert.Equal(type, kernel.Type());
+        Assert.Equal(new Size(1, size), kernel.Size());
+        for (var i = 0; i < size; i++)
+        {
+            var actual = bits == 32 ? kernel.At<float>(i) : kernel.At<double>(i);
+            Assert.Equal(weights[i] / sum, actual, 1e-6);
+        }
+    }
+
+    [Fact]
+    public void GetGaborKernelMatchesGaborFunction()
+    {
+        const double sigma = 2.0, theta = 0.4, lambda = 5.0, gamma = 0.5, psi = 0.7;
+
+        using var kernel = Cv2.GetGaborKernel(new Size(5, 7), sigma, theta, lambda, gamma, psi, MatType.CV_64F);
+
+        Assert.Equal(MatType.CV_64FC1, kernel.Type());
+        Assert.Equal(new Size(5, 7), kernel.Size());
+        for (var row = 0; row < kernel.Rows; row++)
+        {
+            for (var col = 0; col < kernel.Cols; col++)
+            {
+                // OpenCV stores the kernel rotated by 180 degrees: the first element is at (+xmax, +ymax).
+                var x = 2 - col;
+                var y = 3 - row;
+                var xr = x * Math.Cos(theta) + y * Math.Sin(theta);
+                var yr = -x * Math.Sin(theta) + y * Math.Cos(theta);
+                var expected = Math.Exp(-(xr * xr + gamma * gamma * yr * yr) / (2 * sigma * sigma))
+                               * Math.Cos(2 * Math.PI * xr / lambda + psi);
+                Assert.Equal(expected, kernel.At<double>(row, col), 1e-9);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(-10, 25, 110, 25, 0, 25, 99, 25)]
+    [InlineData(-10, -10, 60, 60, 0, 0, 49, 49)]
+    [InlineData(5, 6, 7, 8, 5, 6, 7, 8)]
+    public void ClipLineAgainstImageSize(int x1, int y1, int x2, int y2, int ex1, int ey1, int ex2, int ey2)
+    {
+        var pt1 = new Point(x1, y1);
+        var pt2 = new Point(x2, y2);
+
+        Assert.True(Cv2.ClipLine(new Size(100, 50), ref pt1, ref pt2));
+
+        Assert.Equal(new Point(ex1, ey1), pt1);
+        Assert.Equal(new Point(ex2, ey2), pt2);
+    }
+
+    [Fact]
+    public void ClipLineAgainstImageRect()
+    {
+        var rect = new Rect(10, 20, 30, 40);
+        var pt1 = new Point(0, 30);
+        var pt2 = new Point(100, 30);
+
+        Assert.True(Cv2.ClipLine(rect, ref pt1, ref pt2));
+        Assert.Equal(new Point(10, 30), pt1);
+        Assert.Equal(new Point(39, 30), pt2);
+
+        var outside1 = new Point(0, 0);
+        var outside2 = new Point(100, 0);
+        Assert.False(Cv2.ClipLine(rect, ref outside1, ref outside2));
+
+        var above1 = new Point(-10, -10);
+        var above2 = new Point(110, -1);
+        Assert.False(Cv2.ClipLine(new Size(100, 50), ref above1, ref above2));
+    }
+
+    [Fact]
+    public void Ellipse2PolyInt()
+    {
+        var actual = Cv2.Ellipse2Poly(new Point(100, 200), new Size(50, 30), 0, 0, 360, 90);
+
+        Assert.Equal(
+            new[] { new Point(150, 200), new Point(100, 230), new Point(50, 200), new Point(100, 170), new Point(150, 200) },
+            actual);
+    }
+
+    [Fact]
+    public void Ellipse2PolyDoubleWithRotation()
+    {
+        var actual = Cv2.Ellipse2Poly(new Point2d(100.25, 200.5), new Size2d(50, 30), 90, 0, 180, 90);
+
+        var expected = new[] { new Point2d(100.25, 250.5), new Point2d(70.25, 200.5), new Point2d(100.25, 150.5) };
+        Assert.Equal(expected.Length, actual.Length);
+        for (var i = 0; i < expected.Length; i++)
+        {
+            Assert.Equal(expected[i].X, actual[i].X, 1e-4);
+            Assert.Equal(expected[i].Y, actual[i].Y, 1e-4);
+        }
+    }
+
+    [Fact]
+    public void MomentsOfPolygon()
+    {
+        // A 10x10 square whose top-left corner is (2, 3).
+        var points = new[] { new Point(2, 3), new Point(12, 3), new Point(12, 13), new Point(2, 13) };
+        var pointsF = points.Select(p => new Point2f(p.X, p.Y)).ToArray();
+
+        foreach (var moments in new[] { Cv2.Moments(points), Cv2.Moments(pointsF) })
+        {
+            Assert.Equal(100, moments.M00, 1e-9);
+            Assert.Equal(700, moments.M10, 1e-9);
+            Assert.Equal(800, moments.M01, 1e-9);
+            Assert.Equal(10000.0 / 12, moments.Mu20, 1e-8);
+            Assert.Equal(10000.0 / 12, moments.Mu02, 1e-8);
+            Assert.Equal(0, moments.Mu11, 1e-8);
+            Assert.Equal(1.0 / 12, moments.Nu20, 1e-10);
+        }
+    }
+
+    [Fact]
+    public void MomentsOfRaster()
+    {
+        // A 4x6 block of non-zero pixels spanning x = 3..6 and y = 2..7.
+        var bytes = new byte[10, 10];
+        var floats = new float[10, 10];
+        for (var y = 2; y <= 7; y++)
+        {
+            for (var x = 3; x <= 6; x++)
+            {
+                bytes[y, x] = 3;
+                floats[y, x] = 3;
+            }
+        }
+        using var mat = Mat.FromArray(bytes);
+
+        AssertBlockMoments(Cv2.Moments(mat, binaryImage: true), 1);
+        AssertBlockMoments(Cv2.Moments(bytes), 3);
+        AssertBlockMoments(Cv2.Moments(floats), 3);
+
+        static void AssertBlockMoments(Moments moments, double value)
+        {
+            const int count = 4 * 6;
+            Assert.Equal(value * count, moments.M00, 1e-9);
+            Assert.Equal(value * count * 4.5, moments.M10, 1e-9);
+            Assert.Equal(value * count * 4.5, moments.M01, 1e-9);
+            Assert.Equal(value * count * (4 * 4 - 1) / 12.0, moments.Mu20, 1e-8);
+            Assert.Equal(value * count * (6 * 6 - 1) / 12.0, moments.Mu02, 1e-8);
+            Assert.Equal(0, moments.Mu11, 1e-8);
+        }
+    }
+
+    [Theory]
+    [InlineData(HersheyFonts.HersheySimplex, 3.7)]
+    [InlineData(HersheyFonts.HersheyPlain, 6.6)]
+    public void GetFontScaleFromHeight(HersheyFonts font, double hersheyFactor)
+    {
+        // OpenCV 5 renders Hershey fonts with TrueType fonts: size = round(100 * fontScale / factor) pixels.
+        var sizeAtScaleOne = Math.Round(100 / hersheyFactor);
+
+        Assert.Equal(54 / sizeAtScaleOne, Cv2.GetFontScaleFromHeight(font, 54), 1e-9);
+        Assert.Equal(108 / sizeAtScaleOne, Cv2.GetFontScaleFromHeight(font, 108), 1e-9);
+    }
 }

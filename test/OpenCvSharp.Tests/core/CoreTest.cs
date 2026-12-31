@@ -1186,4 +1186,92 @@ public class CoreTest : TestBase
         Assert.Equal(2.0, v.Item0, 3);
         Assert.Equal(3.0, v.Item1, 3);
     }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    [InlineData(11)]
+    [InlineData(13)]
+    [InlineData(101)]
+    [InlineData(1000)]
+    public void GetOptimalDFTSizeReturnsSmallestProductOfTwoThreeFive(int size)
+    {
+        var expected = size;
+        while (!IsProductOfTwoThreeFive(expected))
+            expected++;
+
+        Assert.Equal(expected, Cv2.GetOptimalDFTSize(size));
+
+        static bool IsProductOfTwoThreeFive(int value)
+        {
+            foreach (var factor in new[] { 2, 3, 5 })
+            {
+                while (value % factor == 0)
+                    value /= factor;
+            }
+            return value == 1;
+        }
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(2f)]
+    [InlineData(27f)]
+    [InlineData(-8f)]
+    [InlineData(1000f)]
+    public void CubeRoot(float value)
+    {
+        Assert.Equal(MathF.Cbrt(value), Cv2.CubeRoot(value), 1e-4);
+    }
+
+    [Theory]
+    [InlineData(0f, 1f)]
+    [InlineData(1f, 1f)]
+    [InlineData(1f, 0f)]
+    [InlineData(1f, -2f)]
+    [InlineData(0f, -1f)]
+    [InlineData(-3f, -1f)]
+    [InlineData(-1f, 0f)]
+    [InlineData(-1f, 3f)]
+    public void FastAtan2(float y, float x)
+    {
+        var expected = Math.Atan2(y, x) * 180 / Math.PI;
+        if (expected < 0)
+            expected += 360;
+
+        // Documented accuracy is about 0.3 degrees.
+        Assert.Equal(expected, Cv2.FastAtan2(y, x), 0.3);
+    }
+
+    [Fact]
+    public void MixChannelsSplitsBgraIntoRgbAndAlpha()
+    {
+        using var bgra = new Mat(2, 3, MatType.CV_8UC4, new Scalar(10, 20, 30, 40));
+        using var rgb = new Mat(2, 3, MatType.CV_8UC3);
+        using var alpha = new Mat(2, 3, MatType.CV_8UC1);
+
+        Cv2.MixChannels([bgra], [rgb, alpha], [0, 2, 1, 1, 2, 0, 3, 3]);
+
+        for (var row = 0; row < 2; row++)
+        {
+            for (var col = 0; col < 3; col++)
+            {
+                Assert.Equal(new Vec3b(30, 20, 10), rgb.At<Vec3b>(row, col));
+                Assert.Equal(40, alpha.At<byte>(row, col));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false, new float[] { 1, 2, 3, 2, 5, 6, 3, 6, 9 })]
+    [InlineData(true, new float[] { 1, 4, 7, 4, 5, 8, 7, 8, 9 })]
+    public void CompleteSymm(bool lowerToUpper, float[] expected)
+    {
+        using var mat = Mat.FromArray(new float[,] { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } });
+
+        Cv2.CompleteSymm(mat, lowerToUpper);
+
+        Assert.True(mat.GetArray(out float[] actual));
+        Assert.Equal(expected, actual);
+    }
 }
