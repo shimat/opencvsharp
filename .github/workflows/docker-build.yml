@@ -1,0 +1,34 @@
+name: Docker Build
+
+# Keeps packaging/docker/Dockerfile, the from-source build recipe, working. It publishes nothing
+# and does not run for ordinary source changes: the weekly run catches those.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * 6'
+  pull_request:
+    paths:
+      - '.github/workflows/docker-build.yml'
+      - 'packaging/docker/Dockerfile*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build from source
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - run: docker build -f packaging/docker/Dockerfile --output type=local,dest=out .
+
+      - run: test -s out/libOpenCvSharpExtern.so && test -s out/OpenCvSharp.dll

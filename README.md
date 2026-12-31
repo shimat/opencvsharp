@@ -289,6 +289,8 @@ ENTRYPOINT ["dotnet", "YourApp.dll"]
 
 Use `aspnet:10.0-noble-chiseled` for ASP.NET Core apps. Chiseled images do not include ICU, so set `<InvariantGlobalization>true</InvariantGlobalization>` in your project or use the `-chiseled-extra` tags. The full (non-headless) runtime package requires GTK3 and does not run on chiseled images.
 
+To build OpenCV, the native library and the managed library from source, for example with your own CMake options, use [packaging/docker/Dockerfile](packaging/docker/Dockerfile). See [Build Instructions](docs/build-instructions.md#docker).
+
 The images previously published to [GitHub Packages](https://github.com/shimat?tab=packages) are no longer updated.
 
 ## OpenCvSharp Build Instructions
