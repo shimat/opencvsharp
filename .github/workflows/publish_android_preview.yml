@@ -22,7 +22,7 @@ jobs:
       contents: read
       id-token: write # OIDC token for NuGet trusted publishing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Verify Android run and package
@@ -58,7 +58,7 @@ jobs:
           } else {
               'push=true' >> $env:GITHUB_OUTPUT
           }
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: steps.plan.outputs.push == 'true'
         with:
           dotnet-version: 11.0.x
@@ -67,7 +67,7 @@ jobs:
       # file (publish_android_preview.yml) and environment (nuget-production).
       - name: NuGet login (OIDC -> temporary API key)
         if: steps.plan.outputs.push == 'true'
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}
