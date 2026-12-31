@@ -69,7 +69,7 @@ Check off items as they are resolved.
 
 - **State**: closed (stale)
 - **URL**: https://github.com/shimat/opencvsharp/issues/1743
-- **Resolution**: `OpenCvSharp5.runtime.win-arm64` and `OpenCvSharp5.runtime.win-arm64.slim` are packaged from `packaging/nuget/`. The `build-arm64` job in `.github/workflows/windows.yml` builds and tests them, `.github/workflows/publish_nuget.yml` downloads them for release, and `README.md` documents the installation.
+- **Resolution**: `OpenCvSharp5.runtime.win-arm64` and `OpenCvSharp5.runtime.win-arm64.slim` are packaged from `packaging/nuget/`. The `build-arm64` job in `.github/workflows/windows.yml` builds both variants and tests the full native DLL, `.github/workflows/publish_nuget.yml` downloads them for release, and `README.md` documents the installation.
 
 ---
 
