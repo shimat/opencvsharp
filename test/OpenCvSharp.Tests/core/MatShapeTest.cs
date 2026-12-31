@@ -100,6 +100,65 @@ public class MatShapeTest : TestBase
         Assert.Equal(7, mat.At<byte>(1, 1));
     }
 
+    // The int[] tests below also guard overload resolution: without the int[] constructors these calls
+    // do not compile (CS0121, IEnumerable<int> vs. MatShape).
+    [Fact]
+    public void ConstructFromInt32Array()
+    {
+        int[] sizes = Dims234;
+        using var mat = new Mat(sizes, MatType.CV_32FC1);
+        Assert.Equal(Dims234, mat.Shape().ToArray());
+        Assert.Equal(MatType.CV_32FC1, mat.Type());
+    }
+
+    [Fact]
+    public void ConstructFromInt32ArrayWithScalar()
+    {
+        int[] sizes = Dims23;
+        using var mat = new Mat(sizes, MatType.CV_8UC1, Scalar.All(7));
+        Assert.Equal(Dims23, mat.Shape().ToArray());
+        Assert.Equal(7, mat.At<byte>(1, 2));
+    }
+
+    [Fact]
+    public void ConstructFromOneDimensionalInt32Array()
+    {
+        int[] sizes = { 5 };
+        using var mat = new Mat(sizes, MatType.CV_8UC1, Scalar.All(7));
+        Assert.Equal(1, mat.Dims);
+        Assert.Equal(sizes, mat.Shape().ToArray());
+        Assert.Equal(7, mat.At<byte>(4));
+    }
+
+    [Fact]
+    public void ConstructFromEmptyInt32ArrayCreatesScalarShape()
+    {
+        int[] sizes = Array.Empty<int>();
+        using var mat = new Mat(sizes, MatType.CV_8UC1, Scalar.All(7));
+        Assert.True(mat.Shape().IsScalar);
+        Assert.Equal(1, mat.Total());
+        Assert.Equal(7, mat.AtLinear<byte>(0));
+    }
+
+    [Fact]
+    public void ConstructFromNullInt32ArrayThrows()
+    {
+        int[] sizes = null!;
+        Assert.Throws<ArgumentNullException>(nameof(sizes), () => new Mat(sizes, MatType.CV_8UC1));
+        Assert.Throws<ArgumentNullException>(nameof(sizes), () => new Mat(sizes, MatType.CV_8UC1, Scalar.All(7)));
+    }
+
+    [Fact]
+    public void ConstructFromCollectionExpressionAndList()
+    {
+        using var fromExpression = new Mat([2, 3], MatType.CV_8UC1, Scalar.All(7));
+        using var fromList = new Mat(new List<int> { 2, 3 }, MatType.CV_8UC1, Scalar.All(7));
+        using var fromRowsCols = new Mat(2, 3, MatType.CV_8UC1, Scalar.All(7));
+        Assert.Equal(Dims23, fromExpression.Shape().ToArray());
+        Assert.Equal(Dims23, fromList.Shape().ToArray());
+        Assert.Equal(Dims23, fromRowsCols.Shape().ToArray());
+    }
+
     [Fact]
     public void TypedReshapeKeepsPixelsAndSharesStorage()
     {
