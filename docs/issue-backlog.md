@@ -1,7 +1,7 @@
 # Issue Backlog
 
-> Last updated: 2026-05-30  
-> Scope: issues closed as stale that appear actionable, plus open issues under investigation.
+> Last updated: 2026-12-31  
+> Scope: issues closed as stale that appear actionable or are waiting for more information.
 
 Check off items as they are resolved.
 
@@ -56,21 +56,20 @@ Check off items as they are resolved.
 
 - **State**: closed (stale)
 - **URL**: https://github.com/shimat/opencvsharp/issues/1731
-- **Root cause**: `OpenCvSharp4.runtime.wasm` ships `OpenCvSharpExtern.a` compiled with Emscripten 3.1.32 (.NET 8 era). .NET 9 uses Emscripten 3.1.56, whose C++ stdlib ABI differs, causing `undefined symbol` linker errors.
-- **Fix**: Rebuild `OpenCvSharpExtern.a` with Emscripten 3.1.56 and publish a `net9.0`-targeting package. Add a .NET 9 + Emscripten 3.1.56 build step to `.github/workflows/wasm.yml`.
-- **Effort**: Medium
+- **Root cause**: `OpenCvSharp4.runtime.wasm` shipped `OpenCvSharpExtern.a` compiled with Emscripten 3.1.32 (.NET 8 era). .NET 9 uses Emscripten 3.1.56, whose C++ stdlib ABI differs, causing `undefined symbol` linker errors.
+- **Current state**: `OpenCvSharp5.runtime.wasm` ships archives built with Emscripten 3.1.56 and 6.0.2. The `net8.0` props file, which also applies to `net9.0` projects, references the 3.1.56 archive, and `.github/workflows/wasm.yml` publishes a Release consumer for `net8.0`, `net10.0` and `net11.0` and fails on undefined symbols.
+- **Remaining**: No `net9.0` publish is tested, so the reported scenario is unverified. Add `net9.0` to the browser test matrix in `.github/workflows/wasm.yml` (and to the test project) and check this off once it passes.
+- **Effort**: Low
 
 ---
 
 ## 🏗️ Large effort
 
-### [ ] #1743 — No NuGet runtime package for Windows ARM64
+### [x] #1743 — No NuGet runtime package for Windows ARM64
 
 - **State**: closed (stale)
 - **URL**: https://github.com/shimat/opencvsharp/issues/1743
-- **Note**: A community fork (`xavave/opencvsharp.win.arm64`) has already done this work and can serve as a reference.
-- **Fix**: Build `OpenCvSharpExtern.dll` for ARM64 Windows, package it under `runtimes/win-arm64/native/`, and add an ARM64 Windows CI build.
-- **Effort**: Large
+- **Resolution**: `OpenCvSharp5.runtime.win-arm64` and `OpenCvSharp5.runtime.win-arm64.slim` are packaged from `packaging/nuget/`. The `build-arm64` job in `.github/workflows/windows.yml` builds and tests them, `.github/workflows/publish_nuget.yml` downloads them for release, and `README.md` documents the installation.
 
 ---
 
@@ -90,11 +89,11 @@ Check off items as they are resolved.
 - **URL**: https://github.com/shimat/opencvsharp/issues/1774
 - **Note**: Cannot confirm this is a wrapper bug without a verified minimal repro showing native heap growth (e.g. via a native heap profiler). Revisit if a clean repro is provided.
 
-### #1748 — `libssl.lib` linked in `OpenCvSharpExtern.vcxproj`
+### [x] #1748 — `libssl.lib` linked in `OpenCvSharpExtern.vcxproj`
 
 - **State**: closed (stale)
 - **URL**: https://github.com/shimat/opencvsharp/issues/1748
-- **Note**: Unclear whether this is a stale leftover or a genuine dependency. Needs inspection of the `.vcxproj` linker settings.
+- **Resolution**: `OpenCvSharpExtern.vcxproj` and the CMake files no longer reference `libssl`. The linker entries were removed in commit `08f10f20`.
 
 ### #1745 — Intermittent `AccessViolationException` in `CLAHE.Apply`
 
@@ -102,18 +101,14 @@ Check off items as they are resolved.
 - **URL**: https://github.com/shimat/opencvsharp/issues/1745
 - **Note**: Occurs roughly once every few days. Hard to attribute to the wrapper layer without a repro. Likely a race condition or memory corruption in native OpenCV. Revisit if a repro is found.
 
----
-
-## 📋 Open issues under investigation
-
 ### #1863 — Crash in `BarcodeDetector` (0xc0000409)
 
-- **State**: open
+- **State**: closed (stale)
 - **URL**: https://github.com/shimat/opencvsharp/issues/1863
-- **Note**: Cannot reproduce with our own tests. Waiting for a stack trace and full environment details from the reporter.
+- **Note**: Not reproduced by our tests. The reporter saw the crash with `DetectAndDecode` on a 30x30 black image (OpenCvSharp 4.13.0.20260330, Windows 11, .NET 8 and 9). No fix has been identified. Revisit if the crash is reported on a current release.
 
 ### #1789 — `ConcatLayer` throws "Inconsistent shape"
 
-- **State**: open
+- **State**: closed (stale)
 - **URL**: https://github.com/shimat/opencvsharp/issues/1789
-- **Note**: Reportedly fixed in OpenCV 4.10, but the reporter sees it on 4.11. Likely an ONNX export configuration issue. Cannot investigate without the model file.
+- **Note**: Reportedly fixed in OpenCV 4.10, but the reporter sees it on 4.11. Likely an ONNX export configuration issue. No fix has been verified, and it cannot be investigated without the model file.
