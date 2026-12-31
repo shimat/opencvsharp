@@ -434,8 +434,40 @@ public partial class Mat : CvObject
     /// <summary>
     /// constructs n-dimensional matrix
     /// </summary>
+    /// <param name="sizes">Array of integers specifying an n-dimensional array shape.
+    /// An empty array creates a 0-dimensional scalar (one element), a single size creates a 1-dimensional matrix,
+    /// and a zero size creates an empty matrix.</param>
+    /// <param name="type">Array type. Use MatType.CV_8UC1, ..., CV_64FC4 to create 1-4 channel matrices,
+    /// or MatType. CV_8UC(n), ..., CV_64FC(n) to create multi-channel matrices.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="sizes"/> is null.
+    /// Use <see cref="MatShape.Empty"/> to construct an empty matrix from a shape.</exception>
+    public Mat(int[] sizes, MatType type)
+        : this((IEnumerable<int>)sizes, type)
+    {
+        // Without this overload an int[] argument is ambiguous between IEnumerable<int> and MatShape.
+    }
+
+    /// <summary>
+    /// constructs n-dimensional matrix
+    /// </summary>
+    /// <param name="sizes">Array of integers specifying an n-dimensional array shape.
+    /// An empty array creates a 0-dimensional scalar (one element), a single size creates a 1-dimensional matrix,
+    /// and a zero size creates an empty matrix.</param>
+    /// <param name="type">Array type. Use MatType.CV_8UC1, ..., CV_64FC4 to create 1-4 channel matrices,
+    /// or MatType. CV_8UC(n), ..., CV_64FC(n) to create multi-channel matrices.</param>
+    /// <param name="s">Value to initialize each element with.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="sizes"/> is null.
+    /// Use <see cref="MatShape.Empty"/> to construct an empty matrix from a shape.</exception>
+    public Mat(int[] sizes, MatType type, Scalar s)
+        : this((IEnumerable<int>)sizes, type, s)
+    {
+    }
+
+    /// <summary>
+    /// constructs n-dimensional matrix
+    /// </summary>
     /// <param name="sizes">Array of integers specifying an n-dimensional array shape.</param>
-    /// <param name="type">Array type. Use MatType.CV_8UC1, ..., CV_64FC4 to create 1-4 channel matrices, 
+    /// <param name="type">Array type. Use MatType.CV_8UC1, ..., CV_64FC4 to create 1-4 channel matrices,
     /// or MatType. CV_8UC(n), ..., CV_64FC(n) to create multi-channel matrices.</param>
     public Mat(IEnumerable<int> sizes, MatType type)
     {
