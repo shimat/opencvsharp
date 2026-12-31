@@ -26,14 +26,23 @@ public ref struct ArrayAddress2<T>
         // Convert T[][] into an array of pinned-row pointers (IntPtr[]).
         ptr = new IntPtr[array.Length];
         gch = new GCHandle[array.Length];
-        for (var i = 0; i < array.Length; i++)
+        try
         {
-            var elem = array[i];
-            if (elem is null/* || elem.Length == 0*/)
-                throw new ArgumentException($"array[{i}] is not valid array object.");
+            for (var i = 0; i < array.Length; i++)
+            {
+                var elem = array[i];
+                if (elem is null/* || elem.Length == 0*/)
+                    throw new ArgumentException($"array[{i}] is not valid array object.");
 
-            gch[i] = GCHandle.Alloc(elem, GCHandleType.Pinned);
-            ptr[i] = gch[i].AddrOfPinnedObject();
+                gch[i] = GCHandle.Alloc(elem, GCHandleType.Pinned);
+                ptr[i] = gch[i].AddrOfPinnedObject();
+            }
+        }
+        catch
+        {
+            // The caller never receives this instance, so release the rows pinned so far here.
+            Dispose();
+            throw;
         }
     }
 
