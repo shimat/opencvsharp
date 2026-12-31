@@ -36,6 +36,25 @@ public class PtCloudTest : TestBase
         Assert.False(kOut.Empty());
     }
 
+    [Theory]
+    [InlineData(VolumeType.TSDF)]
+    [InlineData(VolumeType.HashTSDF)]
+    [InlineData(VolumeType.ColorTSDF)]
+    [InlineData(VolumeType.ColorHashTSDF)]
+    public void VolumeSettingsGradientDeltaFactorAndVolumeUnitHideThreshold(VolumeType volumeType)
+    {
+        using var settings = new VolumeSettings(volumeType);
+
+        Assert.Equal(1f, settings.GradientDeltaFactor);
+        Assert.Equal(10, settings.VolumeUnitHideThreshold);
+
+        settings.GradientDeltaFactor = 0.5f;
+        settings.VolumeUnitHideThreshold = 25;
+
+        Assert.Equal(0.5f, settings.GradientDeltaFactor);
+        Assert.Equal(25, settings.VolumeUnitHideThreshold);
+    }
+
     [Fact]
     public void VolumeCreateAndQuery()
     {

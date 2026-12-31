@@ -152,6 +152,32 @@ CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getRaycastStepFactor(cv::VolumeSet
     });
 }
 
+CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setGradientDeltaFactor(cv::VolumeSettings *obj, float val)
+{
+    return cvTry([&] {
+        obj->setGradientDeltaFactor(val);
+    });
+}
+CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getGradientDeltaFactor(cv::VolumeSettings *obj, float *returnValue)
+{
+    return cvTry([&] {
+        *returnValue = obj->getGradientDeltaFactor();
+    });
+}
+
+CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setVolumeUnitHideThreshold(cv::VolumeSettings *obj, int val)
+{
+    return cvTry([&] {
+        obj->setVolumeUnitHideThreshold(val);
+    });
+}
+CVAPI(ExceptionStatus) ptcloud_VolumeSettings_getVolumeUnitHideThreshold(cv::VolumeSettings *obj, int *returnValue)
+{
+    return cvTry([&] {
+        *returnValue = obj->getVolumeUnitHideThreshold();
+    });
+}
+
 CVAPI(ExceptionStatus) ptcloud_VolumeSettings_setVolumePose(cv::VolumeSettings *obj, const interop::InputArrayProxy* val)
 {
     return cvTry([&] {
