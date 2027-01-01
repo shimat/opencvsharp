@@ -31,6 +31,14 @@ CVAPI(ExceptionStatus) dnn_Tokenizer_encode(cv::dnn::Tokenizer *obj, const char 
     });
 }
 
+CVAPI(ExceptionStatus) dnn_Tokenizer_encodeChunks(cv::dnn::Tokenizer *obj, const char **textChunks, int textChunksLength, std::vector<int> *returnValue)
+{
+    return cvTry([&] {
+        const std::vector<std::string> chunks(textChunks, textChunks + textChunksLength);
+        *returnValue = obj->encode(chunks);
+    });
+}
+
 CVAPI(ExceptionStatus) dnn_Tokenizer_decode(cv::dnn::Tokenizer *obj, int *tokens, int tokensLength, std::string *returnValue)
 {
     return cvTry([&] {

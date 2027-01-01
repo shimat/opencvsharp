@@ -33,5 +33,10 @@ partial class NativeMethods
         OpenCvSafeHandle obj, [MarshalAs(UnmanagedType.LPUTF8Str)] string text, IntPtr returnValue);
 
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial ExceptionStatus dnn_Tokenizer_encodeChunks(
+        OpenCvSafeHandle obj, [MarshalAs(UnmanagedType.LPArray, ArraySubType = UnmanagedType.LPUTF8Str)] string[] textChunks,
+        int textChunksLength, IntPtr returnValue);
+
+    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial ExceptionStatus dnn_Tokenizer_decode(OpenCvSafeHandle obj, int[] tokens, int tokensLength, IntPtr returnValue);
 }

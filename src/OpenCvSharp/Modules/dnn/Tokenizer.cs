@@ -5,7 +5,8 @@ namespace OpenCvSharp.Dnn;
 
 /// <summary>
 /// Tokenizer for LLM / VLM text (OpenCV 5). Provides a simple API to encode text to token ids
-/// and decode token ids back to text (BPE, e.g. gpt2 / gpt4 families).
+/// and decode token ids back to text. Supports the BPE (e.g. GPT-2 / GPT-4), Gemma, SentencePiece,
+/// Unigram and WordPiece families.
 /// </summary>
 public class Tokenizer : CvObject
 {
@@ -16,11 +17,12 @@ public class Tokenizer : CvObject
     }
 
     /// <summary>
-    /// Loads a tokenizer from a model directory. The directory must contain a config.json
-    /// (with a supported <c>model_type</c>, e.g. "gpt2" or "gpt4") and a tokenizer.json.
+    /// Loads a tokenizer from a model directory. The directory must contain a config.json and a tokenizer.json.
+    /// The optional <c>method</c> field of config.json ("BPE", "Gemma", "SentencePiece", "Unigram" or "WordPiece")
+    /// selects the tokenizer family; without it, the family is detected from tokenizer.json,
+    /// so a stock Hugging Face config works unmodified.
     /// </summary>
-    /// <param name="modelConfig">Path prefix to the model directory. File names are concatenated directly,
-    /// so it must end with an appropriate path separator.</param>
+    /// <param name="modelConfig">Path to the model directory, or to its config.json.</param>
     /// <returns>A ready-to-use Tokenizer.</returns>
     public static Tokenizer Load(string modelConfig)
     {
@@ -46,6 +48,38 @@ public class Tokenizer : CvObject
         using var vec = new StdVector<int>();
         NativeMethods.HandleException(
             NativeMethods.dnn_Tokenizer_encode(Handle, text, vec.CvPtr));
+        return vec.ToArray();
+    }
+
+    /// <summary>
+    /// Encodes several UTF-8 text chunks as one sequence.
+    /// </summary>
+    /// <remarks>
+    /// <para>The chunks are laid out the way the model's <c>post_processor</c> declares a <c>pair</c> of sequences,
+    /// repeated for as many chunks as are given. For a BERT-family tokenizer that is
+    /// <c>[CLS] chunk0 [SEP] chunk1 [SEP] ... chunkN-1 [SEP]</c>; for T5 it is <c>chunk0 &lt;/s&gt; chunk1 &lt;/s&gt; ...</c>.</para>
+    /// <para>A single chunk is encoded exactly like <see cref="Encode(string)"/>. Two or more chunks require a
+    /// tokenizer with a <c>pair</c> template: BERT, ALBERT, T5 and Gemma have one, while byte-level BPE models
+    /// such as GPT-2 do not.</para>
+    /// </remarks>
+    /// <param name="textChunks">UTF-8 input chunks. Must not be empty or contain null.</param>
+    /// <returns>The token ids.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="textChunks"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="textChunks"/> contains a null element.</exception>
+    /// <exception cref="OpenCVException"><paramref name="textChunks"/> is empty, or it holds more than one chunk
+    /// and the loaded tokenizer has no <c>pair</c> template.</exception>
+    public int[] Encode(IEnumerable<string> textChunks)
+    {
+        ArgumentNullException.ThrowIfNull(textChunks);
+        ThrowIfDisposed();
+
+        var chunksArray = textChunks.ToArray();
+        if (Array.IndexOf(chunksArray, null) >= 0)
+            throw new ArgumentException("textChunks contains null element", nameof(textChunks));
+
+        using var vec = new StdVector<int>();
+        NativeMethods.HandleException(
+            NativeMethods.dnn_Tokenizer_encodeChunks(Handle, chunksArray, chunksArray.Length, vec.CvPtr));
         return vec.ToArray();
     }
 
