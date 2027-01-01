@@ -111,18 +111,37 @@ public class Net : CvObject
     }
 
     /// <summary>
-    /// Reads a network model ONNX https://onnx.ai/
+    /// Reads an ONNX model from a file. External weights are read into memory by default.
     /// </summary>
-    /// <param name="onnxFile">path to the .onnx file with text description of the network architecture.</param>
-    /// <returns>Network object that ready to do forward, throw an exception in failure cases.</returns>
-    /// <param name="engine">DNN engine to use. The default is <see cref="EngineType.Auto"/>.</param>
-    // ReSharper disable once InconsistentNaming
+    /// <param name="onnxFile">Path to the ONNX model.</param>
+    /// <param name="engine">DNN engine to use.</param>
     public static Net? ReadNetFromONNX(string onnxFile, EngineType engine = EngineType.Auto)
     {
         ArgumentNullException.ThrowIfNull(onnxFile);
 
         NativeMethods.HandleException(
             NativeMethods.dnn_readNetFromONNX(onnxFile, (int)engine, out var p));
+        return (p == IntPtr.Zero) ? null : new Net(p);
+    }
+
+    /// <summary>
+    /// Reads an ONNX model from a file, optionally memory-mapping its external weights.
+    /// </summary>
+    /// <param name="onnxFile">Path to the ONNX model. Relative weight paths are resolved from its directory.</param>
+    /// <param name="engine">DNN engine to use.</param>
+    /// <param name="mapExternalData">Request memory mapping of external weights when supported.</param>
+    /// <remarks>
+    /// When mapping is enabled, keep the weight files in place and unmodified until the network and any Mats
+    /// that share mapped storage (such as weights returned by <c>GetParam</c>) have been disposed.
+    /// OpenCV may fall back to reading the weights into memory.
+    /// On Windows, external weights require a model path or short path representable in the active code page.
+    /// </remarks>
+    public static Net? ReadNetFromONNX(string onnxFile, EngineType engine, bool mapExternalData)
+    {
+        ArgumentNullException.ThrowIfNull(onnxFile);
+
+        NativeMethods.HandleException(
+            NativeMethods.dnn_readNetFromONNX(onnxFile, (int)engine, mapExternalData ? 1 : 0, out var p));
         return (p == IntPtr.Zero) ? null : new Net(p);
     }
 

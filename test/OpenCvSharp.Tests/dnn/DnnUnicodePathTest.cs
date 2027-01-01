@@ -5,8 +5,7 @@ using Xunit;
 namespace OpenCvSharp.Tests.Dnn;
 
 // dnn model files with non-ANSI (UTF-8) paths must load on every platform. On Windows the native side
-// reads such paths via a wide stream + the in-memory buffer overload (OpenCV's narrow fopen cannot
-// open them; opencv #4242).
+// can use a short path for ONNX or read self-contained models via a wide stream (opencv #4242).
 public class DnnUnicodePathTest : TestBase
 {
     public static bool IsWindowsOrLinux =>
@@ -19,7 +18,7 @@ public class DnnUnicodePathTest : TestBase
     {
         Assert.True(File.Exists(MnistModelPath), $"'{MnistModelPath}' not found");
 
-        // Emoji cannot be represented in any ANSI code page, so this reliably exercises the Windows wide path.
+        // Emoji are not representable in legacy Windows code pages.
         var unicodePath = Path.Combine("_data", "model", "mnist_😀🍀.onnx");
         try
         {
@@ -39,8 +38,7 @@ public class DnnUnicodePathTest : TestBase
     [Fact(Skip = "Only runs on Windows or Linux", SkipUnless = nameof(IsWindowsOrLinux))]
     public void ReadNetUnicodePath()
     {
-        // Generic ReadNet infers the ONNX from the file extension; on Windows the
-        // non-representable path is read via wide + the framework-explicit buffer overload.
+        // Generic ReadNet must infer ONNX from the original file extension.
         Assert.True(File.Exists(MnistModelPath), $"'{MnistModelPath}' not found");
 
         var unicodePath = Path.Combine("_data", "model", "mnist_readnet_😀🍀.onnx");
