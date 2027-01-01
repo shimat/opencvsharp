@@ -53,7 +53,7 @@ jobs:
       options: --user root
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
 
@@ -101,7 +101,7 @@ jobs:
       options: --user root
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
           persist-credentials: false
@@ -152,7 +152,7 @@ jobs:
       options: --user root
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
 
@@ -163,7 +163,7 @@ jobs:
       - name: Restore OpenCV cache (slim)
         if: ${{ !inputs.clean_build }}
         id: opencv-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/opencv_artifacts_slim
           key: opencv-${{ env.OPENCV_VERSION }}-manylinux2_28-${{ matrix.arch }}-slim-${{ hashFiles('cmake/opencv_build_options_slim.cmake', 'cmake/opencv-hooks/POST_FINALIZE.cmake') }}
@@ -202,7 +202,7 @@ jobs:
         shell: bash
       - name: Save OpenCV cache (slim) - upload
         if: steps.opencv-cache.outputs.cache-hit != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/opencv_artifacts_slim
           key: opencv-${{ env.OPENCV_VERSION }}-manylinux2_28-${{ matrix.arch }}-slim-${{ hashFiles('cmake/opencv_build_options_slim.cmake', 'cmake/opencv-hooks/POST_FINALIZE.cmake') }}
@@ -224,7 +224,7 @@ jobs:
           cmake --build src/build-slim -j
           cp src/build-slim/OpenCvSharpExtern/libOpenCvSharpExtern.so ${GITHUB_WORKSPACE}/libOpenCvSharpExtern-slim.so
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: libOpenCvSharpExtern-slim${{ matrix.artifact_suffix }}
           path: libOpenCvSharpExtern-slim.so
@@ -252,30 +252,30 @@ jobs:
             name_suffix: ', arm64'
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: false
 
       - name: Download full artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: libOpenCvSharpExtern-full${{ matrix.artifact_suffix }}
           path: packaging/nuget/
 
       - name: Download headless artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: libOpenCvSharpExtern-headless${{ matrix.artifact_suffix }}
           path: nuget-headless/
 
       - name: Download slim artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: libOpenCvSharpExtern-slim${{ matrix.artifact_suffix }}
           path: nuget-slim/
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '11.0.x'
 
@@ -368,7 +368,7 @@ jobs:
             --env LD_LIBRARY_PATH=/smoke \
             mcr.microsoft.com/dotnet/runtime-deps:10.0-noble-chiseled /smoke/test
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-manylinux${{ matrix.artifact_suffix }}
           path: test/OpenCvSharp.Tests/TestResults/test-results*.trx
@@ -396,19 +396,19 @@ jobs:
             name_suffix: ', arm64'
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: false
           persist-credentials: false
 
       - name: Download headless artifact
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: libOpenCvSharpExtern-headless${{ matrix.artifact_suffix }}
           path: nuget-headless/
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '11.0.x'
 
@@ -438,16 +438,16 @@ jobs:
     runs-on: ubuntu-26.04
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download native artifacts (x64 + arm64)
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: libOpenCvSharpExtern-*
           path: /tmp/so/
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '11.0.x'
 
@@ -476,7 +476,7 @@ jobs:
 
           ls ${GITHUB_WORKSPACE}/artifacts
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: nuget-packages-manylinux
           path: artifacts

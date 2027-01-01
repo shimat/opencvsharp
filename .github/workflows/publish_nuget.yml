@@ -31,7 +31,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Test partial release recovery offline
         run: ./scripts/nuget/Test-PublishPlan.ps1
@@ -39,7 +39,7 @@ jobs:
       # Every package must come from this release commit. If a producer has not
       # finished successfully, fail instead of publishing an older artifact.
       - name: Download windows artifact
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: windows.yml
@@ -47,7 +47,7 @@ jobs:
           commit: ${{ github.sha }}
 
       - name: Download windows arm64 artifact
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: windows.yml
@@ -56,7 +56,7 @@ jobs:
 
       - name: Download ubuntu arm64 artifact
         if: ${{ !contains(inputs.skip_platforms, 'linux-arm64') }}
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: linux-arm64.yml
@@ -65,7 +65,7 @@ jobs:
 
       - name: Download macos artifact
         if: ${{ !contains(inputs.skip_platforms, 'macos') }}
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: macos.yml
@@ -74,7 +74,7 @@ jobs:
 
       - name: Download wasm artifact
         if: ${{ !contains(inputs.skip_platforms, 'wasm') }}
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: wasm.yml
@@ -83,7 +83,7 @@ jobs:
 
       - name: Download manylinux artifact
         if: ${{ !contains(inputs.skip_platforms, 'manylinux') }}
-        uses: dawidd6/action-download-artifact@v28
+        uses: dawidd6/action-download-artifact@a92c7ae74cf1df8810783758581e485ac3aaa309 # v28
         with:
           github_token: ${{secrets.GITHUB_TOKEN}}
           workflow: manylinux.yml
@@ -234,7 +234,7 @@ jobs:
               Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
       - name: Upload release packages
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-packages
           path: |
@@ -244,7 +244,7 @@ jobs:
 
       - name: Upload Windows x64 linker maps
         if: ${{ !inputs.keep_beta }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-windows-linker-maps
           path: |
@@ -278,16 +278,16 @@ jobs:
     runs-on: ${{ matrix.os }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download release packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-packages
           path: release-packages
 
       - name: Install .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '11.0.x'
 
@@ -317,12 +317,12 @@ jobs:
       id-token: write # OIDC token for NuGet trusted publishing
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Download release packages
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-packages
           path: release-packages
@@ -342,7 +342,7 @@ jobs:
       # Requires a trusted publishing policy on nuget.org for this repo, workflow
       # file (publish_nuget.yml) and environment (nuget-production).
       - name: NuGet login (OIDC -> temporary API key)
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         id: login
         with:
           user: ${{ secrets.NUGET_USER }}
@@ -386,13 +386,13 @@ jobs:
       group: github-release-${{ needs.Prepare.outputs.version }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Download Windows x64 linker maps
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-windows-linker-maps
 

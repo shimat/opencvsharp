@@ -34,7 +34,7 @@ jobs:
           - abi: arm64-v8a
             machine: AArch64
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: true
 
@@ -45,7 +45,7 @@ jobs:
       - name: Install pinned Android NDK
         run: '"${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ANDROID_NDK_VERSION}"'
 
-      - uses: actions/cache/restore@v6
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: opencv-cache
         with:
           path: ${{ runner.temp }}/opencv-install-${{ matrix.abi }}
@@ -69,7 +69,7 @@ jobs:
           cmake --build "$RUNNER_TEMP/opencv-build-${{ matrix.abi }}" --parallel 3
           cmake --install "$RUNNER_TEMP/opencv-build-${{ matrix.abi }}"
 
-      - uses: actions/cache/save@v6
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.opencv-cache.outputs.cache-hit != 'true'
         with:
           path: ${{ runner.temp }}/opencv-install-${{ matrix.abi }}
@@ -121,7 +121,7 @@ jobs:
           done < <(readelf -d "$library" | sed -n 's/.*Shared library: \[\(.*\)\]/\1/p')
           readelf -d "$library" | grep NEEDED
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-native-${{ matrix.abi }}
           path: packaging/nuget/android/${{ matrix.abi }}/libOpenCvSharpExtern.so
@@ -133,16 +133,16 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.value }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-native-x86_64
           path: packaging/nuget/android/x86_64
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-native-arm64-v8a
           path: packaging/nuget/android/arm64-v8a
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
 
@@ -170,12 +170,12 @@ jobs:
             grep -Fx "$asset" "$RUNNER_TEMP/android-package-files.txt"
           done
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-nuget-packages
           path: artifacts/OpenCvSharp5.runtime.android.*.nupkg
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-smoke-packages
           path: artifacts/*.nupkg
@@ -194,12 +194,12 @@ jobs:
       ANDROID_PACKAGE_VERSION: ${{ needs.package.outputs.version }}
       AndroidManagedVersion: ${{ inputs.managed_version }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-smoke-packages
           path: artifacts
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 11.0.x
       - name: Install .NET Android workload
@@ -210,7 +210,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Run managed OpenCvSharp smoke test
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           target: google_apis
