@@ -243,6 +243,52 @@ public class VolumeSettings : CvObject
         }
     }
 
+    /// <summary>
+    /// Gradient delta factor used for normal estimation in TSDF volumes. The default is 1 for every volume type.
+    /// </summary>
+    /// <remarks>
+    /// The value is stored in the settings, but the OpenCV version bundled with this library does not read it: normal estimation always uses a delta of one voxel.
+    /// </remarks>
+    public float GradientDeltaFactor
+    {
+        get
+        {
+            ThrowIfDisposed();
+            NativeMethods.HandleException(
+                NativeMethods.ptcloud_VolumeSettings_getGradientDeltaFactor(Handle, out var ret));
+            return ret;
+        }
+        set
+        {
+            ThrowIfDisposed();
+            NativeMethods.HandleException(
+                NativeMethods.ptcloud_VolumeSettings_setGradientDeltaFactor(Handle, value));
+        }
+    }
+
+    /// <summary>
+    /// Number of frames after which invisible volume units are hidden or removed, intended for HashTSDF and ColorHashTSDF volumes. The default is 10 for every volume type.
+    /// </summary>
+    /// <remarks>
+    /// The value is stored in the settings, but the OpenCV version bundled with this library does not read it: setting it does not change which volume units are kept.
+    /// </remarks>
+    public int VolumeUnitHideThreshold
+    {
+        get
+        {
+            ThrowIfDisposed();
+            NativeMethods.HandleException(
+                NativeMethods.ptcloud_VolumeSettings_getVolumeUnitHideThreshold(Handle, out var ret));
+            return ret;
+        }
+        set
+        {
+            ThrowIfDisposed();
+            NativeMethods.HandleException(
+                NativeMethods.ptcloud_VolumeSettings_setVolumeUnitHideThreshold(Handle, value));
+        }
+    }
+
     #endregion
 
     #region Methods
