@@ -46,7 +46,34 @@ public class DrawMatchesKnnMaskTest : TestBase
         Assert.Throws<ArgumentException>(() => Draw(image, output, mask));
     }
 
-    private static void Draw(Mat image, Mat output, byte[][] mask)
-        => Cv2.DrawMatchesKnn(image, Keypoints1, image, Keypoints2, Matches, output,
+    [Theory]
+    [InlineData(-1, 0, false)]
+    [InlineData(2, 0, false)]
+    [InlineData(0, -1, false)]
+    [InlineData(0, 2, false)]
+    [InlineData(2, 0, true)]
+    [InlineData(0, 2, true)]
+    public void RejectsMatchIndexOutOfRange(int queryIdx, int trainIdx, bool useMask)
+    {
+        using var image = new Mat(60, 60, MatType.CV_8UC3, Scalar.All(0));
+        using var output = new Mat();
+        DMatch[][] matches = [[new(0, 0, 1)], [new(queryIdx, trainIdx, 1)]];
+
+        Assert.Throws<ArgumentException>(() => Draw(image, output, useMask ? [[1], [1]] : null, matches));
+    }
+
+    [Fact]
+    public void IgnoresIndicesOfMaskedOutMatches()
+    {
+        using var image = new Mat(60, 60, MatType.CV_8UC3, Scalar.All(0));
+        using var output = new Mat();
+
+        Draw(image, output, [[1], [0]], [[new(0, 0, 1)], [new(-1, 2, 1)]]);
+
+        Assert.NotEqual(new Vec3b(0, 0, 0), output.At<Vec3b>(10, 55));
+    }
+
+    private static void Draw(Mat image, Mat output, byte[][]? mask, DMatch[][]? matches = null)
+        => Cv2.DrawMatchesKnn(image, Keypoints1, image, Keypoints2, matches ?? Matches, output,
             matchColor: new Scalar(0, 255, 0), matchesMask: mask, flags: DrawMatchesFlags.NotDrawSinglePoints);
 }

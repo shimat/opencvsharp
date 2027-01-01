@@ -230,6 +230,8 @@ static partial class Cv2
     /// have the matches. If singlePointColor==Scalar::all(-1) , the color is generated randomly.</param>
     /// <param name="matchesMask">Mask determining which matches are drawn. If the mask is empty, all matches are drawn.</param>
     /// <param name="flags">Flags setting drawing features. Possible flags bit values are defined by DrawMatchesFlags.</param>
+    /// <exception cref="ArgumentException">A row of <paramref name="matchesMask"/> differs in length from the matches row,
+    /// or a match to be drawn has an index outside the keypoints.</exception>
     public static void DrawMatchesKnn(
         Mat img1, 
         IEnumerable<KeyPoint> keypoints1,
@@ -263,6 +265,7 @@ static partial class Cv2
         using var matches1To2Ptr = new ArrayAddress2<DMatch>(matches1To2Array);
         if (matchesMask is null)
         {
+            ThrowIfMatchIndexOutOfRange(matches1To2Array, null, keypoints1Array.Length, keypoints2Array.Length);
             NativeMethods.HandleException(
                 NativeMethods.features_drawMatchesKnn_Output(
                     img1.CvPtr, keypoints1Array, keypoints1Array.Length,
@@ -279,6 +282,7 @@ static partial class Cv2
             // OpenCV rejects a different number of rows, but does not check the length of each row.
             if (matchesMaskSize1 == matches1To2Size1 && !matchesMaskSize2.SequenceEqual(matches1To2Size2))
                 throw new ArgumentException("Each row of the mask must have the same length as the corresponding row of matches.", nameof(matchesMask));
+            ThrowIfMatchIndexOutOfRange(matches1To2Array, matchesMaskArray, keypoints1Array.Length, keypoints2Array.Length);
             using var matchesMaskPtr = new ArrayAddress2<byte>(matchesMaskArray);
             NativeMethods.HandleException(
                 NativeMethods.features_drawMatchesKnn_Output(
@@ -291,6 +295,29 @@ static partial class Cv2
         GC.KeepAlive(img1);
         GC.KeepAlive(img2);
         GC.KeepAlive(outImg);
+    }
+
+    // The KnnMatch overload of cv::drawMatches, unlike the DMatch one, does not range-check the indices of the matches it draws.
+    private static void ThrowIfMatchIndexOutOfRange(DMatch[][] matches1To2, byte[][]? matchesMask, int keypoints1Length, int keypoints2Length)
+    {
+        // An empty mask draws every match. OpenCV rejects any other mask with a different number of rows.
+        if (matchesMask is { Length: 0 })
+            matchesMask = null;
+        if (matchesMask is not null && matchesMask.Length != matches1To2.Length)
+            return;
+
+        for (var i = 0; i < matches1To2.Length; i++)
+        {
+            for (var j = 0; j < matches1To2[i].Length; j++)
+            {
+                if (matchesMask is not null && matchesMask[i][j] == 0)
+                    continue;
+
+                var match = matches1To2[i][j];
+                if ((uint)match.QueryIdx >= (uint)keypoints1Length || (uint)match.TrainIdx >= (uint)keypoints2Length)
+                    throw new ArgumentException($"The match at [{i}][{j}] has an index outside the keypoints.", nameof(matches1To2));
+            }
+        }
     }
 
     /// <summary>
