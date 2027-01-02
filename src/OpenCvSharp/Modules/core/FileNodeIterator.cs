@@ -45,8 +45,8 @@ public class FileNodeIterator : CvObject, IEquatable<FileNodeIterator>, IEnumera
     /// Usually it is more convenient to use operator `>>` instead of this method.
     /// </summary>
     /// <param name="fmt">Specification of each array element.See @ref format_spec "format specification"</param>
-    /// <param name="vec">Pointer to the destination array.</param>
-    /// <param name="maxCount">Number of elements to read. If it is greater than number of remaining elements then all of them will be read.</param>
+    /// <param name="vec">Pointer to the destination array. The caller must guarantee it has at least <paramref name="maxCount"/> bytes of capacity.</param>
+    /// <param name="maxCount">Maximum number of bytes to write into <paramref name="vec"/> (buffer size limit).</param>
     /// <returns></returns>
     public FileNodeIterator ReadRaw(string fmt, IntPtr vec, long maxCount = int.MaxValue)
     {
@@ -108,18 +108,22 @@ public class FileNodeIterator : CvObject, IEquatable<FileNodeIterator>, IEnumera
     /// </summary>
     /// <param name="fmt">Specification of each array element.See @ref format_spec "format specification"</param>
     /// <param name="vec">Output array the decoded elements are written into, overwritten in place.</param>
-    /// <param name="maxCount">Number of elements to read. If it is greater than number of remaining elements then all of them will be read.</param>
+    /// <param name="maxCount">Maximum number of bytes to write into <paramref name="vec"/> (buffer size limit). Values larger than <c>vec.Length</c> are clamped to it, so the native reader never writes past the array.</param>
     /// <returns></returns>
     public FileNodeIterator ReadRaw(string fmt, byte[] vec, long maxCount = int.MaxValue)
     {
+        ThrowIfDisposed();
         ArgumentNullException.ThrowIfNull(fmt);
         ArgumentNullException.ThrowIfNull(vec);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxCount);
+
+        long capacity = Math.Min(maxCount, vec.Length);
         unsafe
         {
             fixed (byte* vecPtr = vec)
             {
                 NativeMethods.HandleException(
-                    NativeMethods.core_FileNodeIterator_readRaw(Handle, fmt, new IntPtr(vecPtr), new IntPtr(maxCount)));
+                    NativeMethods.core_FileNodeIterator_readRaw(Handle, fmt, new IntPtr(vecPtr), new IntPtr(capacity)));
             }
         }
         return this;
