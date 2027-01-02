@@ -31,6 +31,45 @@ public class ColoredKinFuTest
         Assert.Equal(new Size(32, 24), defaultParams.RgbFrameSize);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(128)]
+    public void GetCloudReturnsColorsForReconstructedPoints(int intensity)
+    {
+        var parameters = ColoredKinFuParams.ColoredTsdfParams(isCoarse: true);
+        parameters.RgbFrameSize = parameters.FrameSize;
+        using var intr = parameters.Intr;
+        using var rgbIntr = parameters.RgbIntr;
+        using var volumePose = parameters.VolumePose;
+        using var kinFu = ColoredKinFu.Create(parameters);
+
+        // A uniformly colored plane two meters in front of the camera.
+        using var depth = new Mat(parameters.FrameSize, MatType.CV_16UC1, Scalar.All(2 * parameters.DepthFactor));
+        using var rgb = new Mat(parameters.RgbFrameSize, MatType.CV_8UC3, Scalar.All(intensity));
+        Assert.True(kinFu.Update(depth, rgb));
+
+        using var points = new Mat();
+        using var normals = new Mat();
+        using var colors = new Mat();
+        kinFu.GetCloud(points, normals, colors);
+
+        Assert.False(points.Empty());
+        Assert.Equal(points.Size(), normals.Size());
+        Assert.Equal(points.Size(), colors.Size());
+        Assert.Equal(MatType.CV_32FC4, points.Type());
+        Assert.Equal(MatType.CV_32FC4, normals.Type());
+        Assert.Equal(MatType.CV_32FC4, colors.Type());
+        Assert.InRange(Cv2.Mean(points).Val2, 1.95, 2.05);
+        // Use the peak because the volume interpolates colors at the surface.
+        Assert.InRange(Cv2.Norm(colors, NormTypes.INF), intensity - 1d, intensity + 1d);
+
+        using var legacyPoints = new Mat();
+        using var legacyNormals = new Mat();
+        kinFu.GetCloud(legacyPoints, legacyNormals);
+        Assert.Equal(points.Size(), legacyPoints.Size());
+        Assert.Equal(normals.Size(), legacyNormals.Size());
+    }
+
     [Fact]
     public void CreateAndUpdateWireUpCorrectly()
     {

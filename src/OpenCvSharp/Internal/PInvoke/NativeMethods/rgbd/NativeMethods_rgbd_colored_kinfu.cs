@@ -78,6 +78,9 @@ partial class NativeMethods
     internal static partial ExceptionStatus rgbd_colored_kinfu_ColoredKinFu_getCloud(
         OpenCvSafeHandle obj, in OutputArrayProxy points, in OutputArrayProxy normals);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    internal static partial ExceptionStatus rgbd_colored_kinfu_ColoredKinFu_getCloudWithColors(
+        OpenCvSafeHandle obj, in OutputArrayProxy points, in OutputArrayProxy normals, in OutputArrayProxy colors);
+    [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus rgbd_colored_kinfu_ColoredKinFu_getPoints(OpenCvSafeHandle obj, in OutputArrayProxy points);
     [LibraryImport(DllExtern), UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     internal static partial ExceptionStatus rgbd_colored_kinfu_ColoredKinFu_getNormals(
