@@ -466,6 +466,72 @@ public class FileStorageTest : TestBase
     }
 
     [Fact]
+    public void ReadRawWithLargerSequenceStopsAtBufferSize()
+    {
+        // The sequence holds 128 values but the destination array holds 4 bytes.
+        // The read must stop after 4 elements, so the iterator points at element 4.
+        const string fileName = "fs_readraw_overflow.yml";
+        WriteCountingSequenceYaml(fileName, count: 128);
+
+        using var fs = new FileStorage(fileName, FileStorage.Modes.Read);
+        using var node = fs["seq"];
+        var it = node.Begin();
+        var buffer = new byte[4];
+        it.ReadRaw("u", buffer);
+        Assert.Equal(new byte[] { 0, 1, 2, 3 }, buffer);
+        Assert.Equal(4, it.Current.ToInt32());
+    }
+
+    [Fact]
+    public void ReadRawWithExplicitMaxCountLargerThanBufferIsClamped()
+    {
+        const string fileName = "fs_readraw_clamp.yml";
+        WriteCountingSequenceYaml(fileName, count: 128);
+
+        using var fs = new FileStorage(fileName, FileStorage.Modes.Read);
+        using var node = fs["seq"];
+        var it = node.Begin();
+        var buffer = new byte[4];
+        it.ReadRaw("u", buffer, maxCount: 128);
+        Assert.Equal(new byte[] { 0, 1, 2, 3 }, buffer);
+        Assert.Equal(4, it.Current.ToInt32());
+    }
+
+    [Fact]
+    public void ReadRawWithLargeSequenceAndSmallBufferIsClamped()
+    {
+        const string fileName = "fs_readraw_large.yml";
+        WriteCountingSequenceYaml(fileName, count: 65536);
+
+        using var fs = new FileStorage(fileName, FileStorage.Modes.Read);
+        using var node = fs["seq"];
+        var it = node.Begin();
+        var buffer = new byte[4];
+        it.ReadRaw("u", buffer);
+        Assert.Equal(new byte[] { 0, 1, 2, 3 }, buffer);
+        Assert.Equal(4, it.Current.ToInt32());
+    }
+
+    [Fact]
+    public void ReadRawRejectsNegativeMaxCount()
+    {
+        const string fileName = "fs_readraw_negative.yml";
+        WriteCountingSequenceYaml(fileName, count: 4);
+
+        using var fs = new FileStorage(fileName, FileStorage.Modes.Read);
+        using var node = fs["seq"];
+        var buffer = new byte[4];
+        Assert.Throws<ArgumentOutOfRangeException>(() => node.Begin().ReadRaw("u", buffer, maxCount: -1));
+    }
+
+    // Writes seq: [ 0, 1, 2, ... ] (values wrap at 256) so each element is identifiable.
+    private static void WriteCountingSequenceYaml(string fileName, int count)
+    {
+        var items = string.Join(", ", Enumerable.Range(0, count).Select(i => (i % 256).ToString()));
+        System.IO.File.WriteAllText(fileName, $"%YAML 1.2\n---\nseq: [ {items} ]\n");
+    }
+
+    [Fact]
     public void WriteStructScopeMatchesManualStartEnd()
     {
         const string fileName = "fs_write_struct_scope.yml";
